@@ -40,8 +40,10 @@ export const WorkerWalletPanel: React.FC = () => {
         <div className="flex justify-between gap-3"><strong>{formatStoredAmount(item.amount, item.currencyUnit)}</strong><span className="text-sm text-slate-700">{item.type === 'COMMISSION' ? 'کمیسیون' : 'شارژ'}{item.orderId ? ` · سفارش ${item.orderId}` : ''}</span></div>
         <p className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleString('fa-IR')}</p>
         {item.grossAmount !== null ? <p className="text-xs text-slate-600">مبلغ کار: {formatStoredAmount(item.grossAmount, item.currencyUnit)}</p> : null}
+        {item.commissionBaseAmount !== null ? <p className="text-xs text-slate-600">دستمزد مشمول کمیسیون: {formatStoredAmount(item.commissionBaseAmount, item.currencyUnit)}</p> : null}
+        {item.grossAmount !== null && item.commissionBaseAmount !== null && item.grossAmount > item.commissionBaseAmount ? <p className="text-xs text-slate-600">هزینه ابزار (بدون کمیسیون): {formatStoredAmount(item.grossAmount - item.commissionBaseAmount, item.currencyUnit)}</p> : null}
         {item.commissionAmount !== null ? <p className="text-xs text-slate-600">کمیسیون: {formatStoredAmount(item.commissionAmount, item.currencyUnit)}</p> : null}
-        {item.netAmount !== null ? <p className="text-xs text-slate-600">خالص کار: {formatStoredAmount(item.netAmount, item.currencyUnit)}</p> : null}
+        {item.netAmount !== null ? <p className="text-xs text-slate-600">دریافتی نهایی متخصص: {formatStoredAmount(item.netAmount, item.currencyUnit)}</p> : null}
         {item.ratePercent !== null ? <p className="text-xs text-slate-600">درصد کمیسیون: {item.ratePercent}٪</p> : null}
       </li>)}</ul> : <p className="text-sm text-slate-500">تراکنشی ثبت نشده است.</p>}</section>
       {!wallet.canAcceptNewOrders ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-800">به‌دلیل مانده منفی، فعلاً امکان پذیرش سفارش جدید ندارید.</p> : null}

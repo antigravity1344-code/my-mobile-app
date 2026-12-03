@@ -45,8 +45,10 @@ export const WorkerWalletNativePanel: React.FC = () => {
         <View style={styles.row}><Text style={styles.amount}>{formatStoredAmount(item.amount, item.currencyUnit)}</Text><Text style={styles.label}>{item.type === 'COMMISSION' ? 'کمیسیون' : 'شارژ'}{item.orderId ? ` · سفارش ${item.orderId}` : ''}</Text></View>
         <Text style={styles.meta}>{new Date(item.createdAt).toLocaleString('fa-IR')}</Text>
         {item.grossAmount !== null ? <Text style={styles.meta}>مبلغ کار: {formatStoredAmount(item.grossAmount, item.currencyUnit)}</Text> : null}
+        {item.commissionBaseAmount !== null ? <Text style={styles.meta}>دستمزد مشمول کمیسیون: {formatStoredAmount(item.commissionBaseAmount, item.currencyUnit)}</Text> : null}
+        {item.grossAmount !== null && item.commissionBaseAmount !== null && item.grossAmount > item.commissionBaseAmount ? <Text style={styles.meta}>هزینه ابزار (بدون کمیسیون): {formatStoredAmount(item.grossAmount - item.commissionBaseAmount, item.currencyUnit)}</Text> : null}
         {item.commissionAmount !== null ? <Text style={styles.meta}>کمیسیون: {formatStoredAmount(item.commissionAmount, item.currencyUnit)}</Text> : null}
-        {item.netAmount !== null ? <Text style={styles.meta}>خالص کار: {formatStoredAmount(item.netAmount, item.currencyUnit)}</Text> : null}
+        {item.netAmount !== null ? <Text style={styles.meta}>دریافتی نهایی متخصص: {formatStoredAmount(item.netAmount, item.currencyUnit)}</Text> : null}
         {item.ratePercent !== null ? <Text style={styles.meta}>درصد کمیسیون: {item.ratePercent}٪</Text> : null}
       </View>) : <Text style={styles.note}>تراکنشی ثبت نشده است.</Text>}
       {!wallet.canAcceptNewOrders ? <Text accessibilityRole="alert" style={styles.negative}>به‌دلیل مانده منفی، فعلاً امکان پذیرش سفارش جدید ندارید.</Text> : null}

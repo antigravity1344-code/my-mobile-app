@@ -34,6 +34,16 @@ test('integer half-up commission, independent currency balances, and frozen poli
   assert.equal(view.canAcceptNewOrders,false,'positive credit in a different unit cannot cancel debt');
   assert.equal(view.transactions.length,3);assert.deepEqual(wallet.read('other').balances,[]);
 });
+test('tool reimbursement is retained by the worker but excluded from the commission base',t=>{
+  const {db,wallet}=memory();t.after(()=>db.close());
+  const snapshot=wallet.chargeCompletion({id:'tools',cleanerId:'worker',pricing:{source:'server',currencyUnit:'تومان',options:{tools:true},surcharges:[{id:'tools',amount:250000}]}},
+    {id:'request:tools',workerId:'worker',finalAmount:750000,actualHours:2});
+  assert.equal(snapshot.grossAmount,750000);
+  assert.equal(snapshot.commissionBaseAmount,500000);
+  assert.equal(snapshot.commissionAmount,125000);
+  assert.equal(snapshot.netAmount,625000);
+  assert.equal(wallet.read('worker').transactions[0].commissionBaseAmount,500000);
+});
 test('verified topup credits once for the same source key and rejects conflicting reuse',t=>{
   const {db,wallet}=memory();t.after(()=>db.close());
   assert.equal(wallet.creditVerifiedTopup({workerId:'worker',amount:500,currencyUnit:'تومان',sourceKey:'topup:intent-1'}).code,'invalid');
@@ -59,7 +69,9 @@ test('financial history rejects update, delete and replacement through either un
     assert.throws(()=>db.exec('UPDATE '+table+' SET workerId=workerId'));
   }
   assert.throws(()=>db.exec(`INSERT OR REPLACE INTO worker_wallet_entries SELECT 'new-id',workerId,sourceKey,type,amount,currencyUnit,orderId,createdAt FROM worker_wallet_entries`));
-  assert.throws(()=>db.exec(`INSERT OR REPLACE INTO worker_commission_snapshots SELECT 'other-order',requestId,workerId,grossAmount,actualHours,currencyUnit,policyVersion,rateBps,commissionAmount,netAmount,createdAt FROM worker_commission_snapshots`));
+  assert.throws(()=>db.exec(`INSERT OR REPLACE INTO worker_commission_snapshots
+    (orderId,requestId,workerId,grossAmount,commissionBaseAmount,actualHours,currencyUnit,policyVersion,rateBps,commissionAmount,netAmount,createdAt)
+    SELECT 'other-order',requestId,workerId,grossAmount,commissionBaseAmount,actualHours,currencyUnit,policyVersion,rateBps,commissionAmount,netAmount,createdAt FROM worker_commission_snapshots`));
   assert.equal(wallet.read('worker').transactions.length,1);
 });
 function snapshot(db,{orderId,workerId='worker',amount=1000,unit='تومان',createdAt}) {

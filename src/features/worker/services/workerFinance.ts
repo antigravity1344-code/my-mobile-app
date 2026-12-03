@@ -13,6 +13,7 @@ export type WorkerWalletTransaction = {
   orderId: string | null;
   createdAt: string;
   grossAmount: number | null;
+  commissionBaseAmount: number | null;
   commissionAmount: number | null;
   netAmount: number | null;
   ratePercent: number | null;
@@ -87,12 +88,13 @@ export function parseWorkerWalletResponse(input: unknown): FinanceResult<WorkerW
   for (const row of wallet.transactions) {
     if (!isRecord(row) || typeof row.id !== 'string' || !row.id || (row.type !== 'COMMISSION' && row.type !== 'TOPUP') || !isAmount(row.amount) ||
       typeof row.currencyUnit !== 'string' || !row.currencyUnit.trim() || !(row.orderId === null || typeof row.orderId === 'string') || typeof row.createdAt !== 'string' || !row.createdAt ||
-      !nullableAmount(row.grossAmount) || !nullableAmount(row.commissionAmount) || !nullableAmount(row.netAmount) || !nullableRate(row.ratePercent)) {
+      !nullableAmount(row.grossAmount) || !nullableAmount(row.commissionBaseAmount ?? null) || !nullableAmount(row.commissionAmount) || !nullableAmount(row.netAmount) || !nullableRate(row.ratePercent)) {
       return { success: false, message: 'گردش کیف پول معتبر نیست.' };
     }
     transactions.push({
       id: row.id, type: row.type, amount: row.amount, currencyUnit: row.currencyUnit,
       orderId: row.orderId, createdAt: row.createdAt, grossAmount: row.grossAmount,
+      commissionBaseAmount: row.commissionBaseAmount ?? null,
       commissionAmount: row.commissionAmount, netAmount: row.netAmount, ratePercent: row.ratePercent,
     });
   }

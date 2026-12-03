@@ -8,7 +8,7 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
   database.exec(`
     CREATE TABLE IF NOT EXISTS worker_commission_snapshots (
       orderId TEXT PRIMARY KEY, requestId TEXT UNIQUE NOT NULL, workerId TEXT NOT NULL,
-      grossAmount INTEGER NOT NULL CHECK(grossAmount >= 0), actualHours REAL,
+      grossAmount INTEGER NOT NULL CHECK(grossAmount >= 0), commissionBaseAmount INTEGER CHECK(commissionBaseAmount IS NULL OR commissionBaseAmount >= 0), actualHours REAL,
       currencyUnit TEXT NOT NULL, policyVersion INTEGER NOT NULL,
       rateBps INTEGER NOT NULL CHECK(rateBps BETWEEN 0 AND 10000),
       commissionAmount INTEGER NOT NULL CHECK(commissionAmount >= 0),
@@ -24,6 +24,11 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
     );
     CREATE INDEX IF NOT EXISTS worker_wallet_by_worker ON worker_wallet_entries(workerId);
   `);
+  const snapshotColumns = new Set(database.prepare('PRAGMA table_info(worker_commission_snapshots)').all().map(column => column.name));
+  if (!snapshotColumns.has('commissionBaseAmount')) {
+    // Historical snapshots remain immutable and deliberately have no reconstructed base.
+    database.exec('ALTER TABLE worker_commission_snapshots ADD COLUMN commissionBaseAmount INTEGER CHECK(commissionBaseAmount IS NULL OR commissionBaseAmount >= 0)');
+  }
   for (const table of ['worker_commission_snapshots', 'worker_wallet_entries']) {
     for (const operation of ['UPDATE', 'DELETE']) database.exec(`
       CREATE TRIGGER IF NOT EXISTS ${table}_no_${operation.toLowerCase()}
@@ -37,19 +42,19 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
       BEFORE INSERT ON ${table} WHEN EXISTS (SELECT 1 FROM ${table} WHERE ${duplicate})
       BEGIN SELECT RAISE(ABORT, 'worker financial history is immutable'); END;`);
   }
-  const rows = database.prepare(`SELECT e.*, s.grossAmount, s.commissionAmount, s.netAmount, s.rateBps
+  const rows = database.prepare(`SELECT e.*, s.grossAmount, s.commissionBaseAmount, s.commissionAmount, s.netAmount, s.rateBps
     FROM worker_wallet_entries e LEFT JOIN worker_commission_snapshots s ON s.orderId=e.orderId
     WHERE e.workerId=? ORDER BY e.rowid DESC`);
   const existing = database.prepare('SELECT * FROM worker_commission_snapshots WHERE orderId=?');
   const save = database.prepare(`INSERT INTO worker_commission_snapshots
-    (orderId,requestId,workerId,grossAmount,actualHours,currencyUnit,policyVersion,rateBps,commissionAmount,netAmount,createdAt)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
+    (orderId,requestId,workerId,grossAmount,commissionBaseAmount,actualHours,currencyUnit,policyVersion,rateBps,commissionAmount,netAmount,createdAt)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
   const debit = database.prepare(`INSERT INTO worker_wallet_entries
     (id,workerId,sourceKey,type,amount,currencyUnit,orderId,createdAt) VALUES (?,?,?,'COMMISSION',?,?,?,?)`);
   const findEntry = database.prepare('SELECT * FROM worker_wallet_entries WHERE sourceKey=?');
   const credit = database.prepare(`INSERT INTO worker_wallet_entries
     (id,workerId,sourceKey,type,amount,currencyUnit,orderId,createdAt) VALUES (?,?,?,'TOPUP',?,?,NULL,?)`);
-  const snapshots = database.prepare(`SELECT orderId, grossAmount, commissionAmount, netAmount, currencyUnit, createdAt
+  const snapshots = database.prepare(`SELECT orderId, grossAmount, commissionBaseAmount, commissionAmount, netAmount, currencyUnit, createdAt
     FROM worker_commission_snapshots WHERE workerId=?`);
 
   function read(workerId) {
@@ -71,10 +76,19 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
       transactions: transactions.map(row => ({
         id: row.id, type: row.type, amount: row.amount, currencyUnit: row.currencyUnit,
         orderId: row.orderId, createdAt: row.createdAt,
-        grossAmount: row.grossAmount, commissionAmount: row.commissionAmount,
+        grossAmount: row.grossAmount, commissionBaseAmount: row.commissionBaseAmount, commissionAmount: row.commissionAmount,
         netAmount: row.netAmount, ratePercent: row.rateBps == null ? null : row.rateBps / 100,
       })),
     };
+  }
+
+  function commissionBaseAmount(order, finalAmount) {
+    const pricing = order && order.pricing;
+    if (!pricing || pricing.source !== 'server' || pricing?.options?.tools !== true || !Array.isArray(pricing.surcharges)) return finalAmount;
+    const tools = pricing.surcharges
+      .filter(line => line && line.id === 'tools' && Number.isSafeInteger(line.amount) && line.amount >= 0)
+      .reduce((total, line) => total + line.amount, 0);
+    return Math.max(0, finalAmount - Math.min(finalAmount, tools));
   }
 
   function chargeCompletion(order, completion) {
@@ -94,10 +108,11 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
       const policy = commissionPolicy.read();
       const rateBps = rateToBasisPoints(policy.ratePercent);
       if (rateBps === null) throw new Error('INVALID_COMMISSION_POLICY');
+      const commissionBase = commissionBaseAmount(order, completion.finalAmount);
       // Integer half-up rounding in the stored monetary unit, without floating point multiplication.
-      const fee = Number((BigInt(completion.finalAmount) * BigInt(rateBps) + 5000n) / 10000n);
+      const fee = Number((BigInt(commissionBase) * BigInt(rateBps) + 5000n) / 10000n);
       const now = new Date().toISOString();
-      save.run(order.id, completion.id, completion.workerId, completion.finalAmount, completion.actualHours,
+      save.run(order.id, completion.id, completion.workerId, completion.finalAmount, commissionBase, completion.actualHours,
         currencyUnit, policy.version, rateBps, fee, completion.finalAmount - fee, now);
       debit.run(crypto.randomUUID(), completion.workerId, 'commission:' + order.id, -fee, currencyUnit, order.id, now);
       // Fail the whole completion transaction if the resulting balance cannot be represented safely.
