@@ -1,5 +1,6 @@
-import * as Location from 'expo-location';
 import { AddressCoordinates } from '../types/booking';
+
+import * as Location from 'expo-location';
 
 export interface LocationPermission {
   granted: boolean;
@@ -26,9 +27,24 @@ export const getCurrentPosition = async (): Promise<AddressCoordinates | null> =
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') return null;
 
-    const location = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,
+    // High-accuracy GPS can wait indefinitely indoors on Android. Prefer a
+    // recent device fix, then ask Android for a balanced foreground fix and
+    // let it offer its own location-settings dialog when necessary.
+    if (!(await Location.hasServicesEnabledAsync())) return null;
+    const recent = await Location.getLastKnownPositionAsync({
+      maxAge: 2 * 60 * 1000,
+      requiredAccuracy: 1_000,
     });
+    const location =
+      recent ??
+      (await Promise.race([
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          mayShowUserSettingsDialog: true,
+        }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
+      ]));
+    if (!location) return null;
 
     return {
       latitude: location.coords.latitude,
@@ -55,7 +71,7 @@ export const watchUserLocation = async (
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
       });
-    }
+    },
   );
 
   return {

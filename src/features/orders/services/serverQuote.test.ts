@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import {
+  STAIR_SERVICE,
+  DEFAULT_RATES,
+  calculateStaircase,
+} from '../../../../server/pricing/staircase';
+import { setPricingRules } from '../../../config/serviceAvailability';
 import {
   NO_TARIFF_MESSAGE,
   buildQuoteRequest,
@@ -13,8 +18,7 @@ import {
   type QuoteSelection,
 } from './serverQuote';
 
-import { STAIR_SERVICE, DEFAULT_RATES, calculateStaircase } from '../../../../server/pricing/staircase';
-import { setPricingRules } from '../../../config/serviceAvailability';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const quote = {
   quoteToken: 'signed-token',
@@ -28,17 +32,49 @@ const quote = {
 };
 
 describe('server quote contract', () => {
+  beforeEach(() => {
+    setPricingRules([
+      {
+        serviceId: 'home_unit_cleaning',
+        model: 'hourly',
+        optionIds: ['detergent', 'gender'],
+        exemptFromTierLock: false,
+      },
+      { serviceId: 'hourly_labor', model: 'hourly', optionIds: [], exemptFromTierLock: false },
+      { serviceId: 'home', model: 'hourly', optionIds: ['detergent'], exemptFromTierLock: false },
+    ]);
+  });
+
+  afterEach(() => setPricingRules([]));
+
   it('prices one building from current database rates and fingerprints changing floors or pack', () => {
     const rates = { ...DEFAULT_RATES, parkingFloor: 100000 };
-    setPricingRules([{ serviceId: STAIR_SERVICE, model: 'fixed', exemptFromTierLock: true, staircaseRates: rates }]);
+    setPricingRules([
+      { serviceId: STAIR_SERVICE, model: 'fixed', exemptFromTierLock: true, staircaseRates: rates },
+    ]);
     try {
-      const selection = { serviceId: STAIR_SERVICE, pricingType: 'fixed', durationHours: 4,
-        serviceOptions: { floors: 5, unitsPerFloor: 4, parkingFloors: 2, noLift: true, detergent: true } };
+      const selection = {
+        serviceId: STAIR_SERVICE,
+        pricingType: 'fixed',
+        durationHours: 4,
+        serviceOptions: {
+          floors: 5,
+          unitsPerFloor: 4,
+          parkingFloors: 2,
+          noLift: true,
+          detergent: true,
+        },
+      };
       const result = buildQuoteRequest(selection);
       if (!result.ok) throw new Error(result.message);
       expect(result.body.quantity).toBe(1);
       expect(calculateStaircase(rates, result.body.options)?.total).toBe(1636100);
-      expect(quoteSelectionKey(selection)).not.toBe(quoteSelectionKey({ ...selection, serviceOptions: { ...selection.serviceOptions, floors: 6 } }));
+      expect(quoteSelectionKey(selection)).not.toBe(
+        quoteSelectionKey({
+          ...selection,
+          serviceOptions: { ...selection.serviceOptions, floors: 6 },
+        }),
+      );
     } finally {
       setPricingRules([]);
     }
@@ -57,6 +93,19 @@ describe('server quote contract', () => {
     });
   });
 
+  it('drops hourly-labor UI-only fields that are absent from the active tariff', () => {
+    const built = buildQuoteRequest({
+      serviceId: 'hourly_labor',
+      pricingType: 'hourly',
+      durationHours: 4,
+      serviceOptions: { hours: 4, workerCount: '۲ نفر', tools: true },
+    });
+    expect(built).toEqual({
+      ok: true,
+      body: { serviceId: 'hourly_labor', quantity: 4, options: {} },
+    });
+  });
+
   it('sends the chosen worker tier and keeps an offer booking on its own price', () => {
     const tiered = buildQuoteRequest({
       serviceId: 'home_unit_cleaning',
@@ -67,7 +116,12 @@ describe('server quote contract', () => {
     });
     expect(tiered).toEqual({
       ok: true,
-      body: { serviceId: 'home_unit_cleaning', quantity: 4, options: { detergent: true }, workerTier: 'silver' },
+      body: {
+        serviceId: 'home_unit_cleaning',
+        quantity: 4,
+        options: { detergent: true },
+        workerTier: 'silver',
+      },
     });
     const offered = buildQuoteRequest({
       serviceId: 'home_unit_cleaning',
@@ -100,7 +154,9 @@ describe('server quote contract', () => {
       durationHours: 4,
       serviceOptions: { detergent: false },
     };
-    expect(quoteSelectionKey(base)).not.toBe(quoteSelectionKey({ ...base, serviceOptions: { detergent: true } }));
+    expect(quoteSelectionKey(base)).not.toBe(
+      quoteSelectionKey({ ...base, serviceOptions: { detergent: true } }),
+    );
     expect(quoteSelectionKey(base)).not.toBe(quoteSelectionKey({ ...base, durationHours: 5 }));
   });
 
@@ -134,10 +190,16 @@ describe('server quote contract', () => {
   });
 
   it('keeps a network failure from becoming an order price', async () => {
-    const view = await requestServerQuote({ serviceId: 'home', quantity: 2, options: {} }, async () => {
-      throw new Error('offline');
+    const view = await requestServerQuote(
+      { serviceId: 'home', quantity: 2, options: {} },
+      async () => {
+        throw new Error('offline');
+      },
+    );
+    expect(view).toEqual({
+      status: 'network',
+      message: expect.stringContaining('ارتباط برقرار نشد'),
     });
-    expect(view).toEqual({ status: 'network', message: expect.stringContaining('ارتباط برقرار نشد') });
   });
 
   it('requires a new confirmation after the server reports a changed or expired price', () => {
@@ -156,8 +218,12 @@ describe('server quote contract', () => {
     const request = { serviceId: 'home', quantity: 4, options: {} };
     const ready = { status: 'ready' as const, quote, request };
     const stored = { key: JSON.stringify(request), generation: 1, view: ready };
-    expect(confirmableServerQuote(ready, selection, Date.parse('2098-01-01T00:00:00.000Z'))).toBe(true);
-    expect(quoteViewForSelection(stored, { ...selection, durationHours: 5 }, 1).status).toBe('loading');
+    expect(confirmableServerQuote(ready, selection, Date.parse('2098-01-01T00:00:00.000Z'))).toBe(
+      true,
+    );
+    expect(quoteViewForSelection(stored, { ...selection, durationHours: 5 }, 1).status).toBe(
+      'loading',
+    );
     expect(quoteViewForSelection(stored, selection, 2).status).toBe('loading');
     expect(confirmableServerQuote(ready, { ...selection, durationHours: 5 })).toBe(false);
   });

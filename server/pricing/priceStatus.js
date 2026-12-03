@@ -22,8 +22,12 @@ function tariffService(serviceId, now) {
  */
 function orderPriceStatus(order, now = new Date(), completion = null) {
   // مبلغ نهایی تکمیلِ قطعی‌شده بر برآورد رزرو مقدم است (حتی اگر با آن فرق کند).
-  if (completion && completion.status === 'completed' &&
-      Number.isSafeInteger(completion.finalAmount) && completion.finalAmount > 0) {
+  if (
+    completion &&
+    completion.status === 'completed' &&
+    Number.isSafeInteger(completion.finalAmount) &&
+    completion.finalAmount > 0
+  ) {
     return { status: 'locked', lockedAmount: completion.finalAmount };
   }
   const price = order && order.price;
@@ -62,16 +66,35 @@ function currentPricingRules(now = new Date()) {
     const version = selectVersion(loadCommittedTariff(), now);
     return Object.keys(version.services).map((serviceId) => {
       const service = version.services[serviceId];
+      // This is a contract for clients, not a price disclosure. It prevents a
+      // locally rendered field from being submitted unless the current tariff
+      // explicitly accepts it.
+      const optionIds = [
+        ...new Set(
+          [
+            'gender',
+            ...(service.pricingMode === 'mattress_seat' ? ['seatSize'] : []),
+            ...service.surcharges.map((item) => item.optionId),
+            ...service.factors.map((item) => item.optionId),
+            ...service.discounts.map((item) => item.optionId),
+          ].filter((id) => typeof id === 'string' && id.length > 0),
+        ),
+      ].sort();
       return {
         serviceId,
         model: service.model,
-        ...(service.model === 'hourly' && service.minQuantity != null ? { minQuantity: service.minQuantity } : {}),
+        optionIds,
+        ...(service.model === 'hourly' && service.minQuantity != null
+          ? { minQuantity: service.minQuantity }
+          : {}),
         ...(service.staircaseKey ? { staircaseKey: service.staircaseKey } : {}),
         exemptFromTierLock: service.exemptFromTierLock === true,
         pricingMode: service.pricingMode == null ? null : service.pricingMode,
         seatSizes: service.pricingMode === 'mattress_seat' ? ['7', '9'] : null,
         // آیا تعرفهٔ همین خدمت هم‌اکنون قیمت پکیج مواد شوینده دارد؛ بدون افشای مبلغ.
-        detergentAvailable: Boolean(service.staircaseKey) || service.surcharges.some((item) => item.optionId === 'detergent'),
+        detergentAvailable:
+          Boolean(service.staircaseKey) ||
+          service.surcharges.some((item) => item.optionId === 'detergent'),
       };
     });
   } catch (error) {
