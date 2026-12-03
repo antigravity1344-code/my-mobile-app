@@ -2469,7 +2469,7 @@ app.post('/api/admin/tariff-setup', (req, res) => {
     staircaseKey,
     requestId: body.requestId,
     rates: body.rates,
-    actor: 'admin',
+    actor: res.locals.adminAuditActor,
     now: new Date(),
   }));
 });
@@ -2499,7 +2499,7 @@ app.post('/api/admin/tariff-versions', (req, res) => {
     baseRevision: body.baseRevision,
     requestId: body.requestId,
     version: body.version,
-    actor: 'admin',
+    actor: res.locals.adminAuditActor,
     now: new Date(),
   }));
 });
@@ -2513,7 +2513,7 @@ app.post('/api/admin/tariff-versions/:id/publish', (req, res) => {
     validFrom: body.validFrom,
     validTo: body.validTo == null ? null : body.validTo,
     supersede: body.supersede == null ? null : body.supersede,
-    actor: 'admin',
+    actor: res.locals.adminAuditActor,
     now: new Date(),
   }));
 });

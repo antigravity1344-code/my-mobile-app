@@ -80,7 +80,7 @@ function tariffRate(value) {
 function tariffFactor(value) {
   const number = Number(String(value).replace('٫', '.').trim());
   if (!Number.isFinite(number) || number <= 0 || number > 10) {
-    throw new Error('ضریب نشیمن باید عددی مثبت و کمتر از ۱۰ باشد.');
+    throw new Error('ضریب باید عددی مثبت و کمتر از ۱۰ باشد.');
   }
   return Math.round(number * 10000);
 }
@@ -127,6 +127,78 @@ function tariffAdjustments(parent, service) {
     for (const [key, label] of Object.entries(service.stairLabels)) details.push(label + ' ' + service.staircaseRates[key].toLocaleString('fa-IR'));
   }
   if (details.length) parent.append(adminElement('p', 'text-xs text-slate-300', details.join(' | ')));
+}
+
+function tariffOptionValue(value, label) {
+  const text = value.trim();
+  if (!text) throw new Error(label + ' را وارد کنید.');
+  if (text === 'true') return true;
+  if (text === 'false') return false;
+  return text;
+}
+
+function tariffAdjustmentFields(parent, service, index, omitSurchargeOptionId = null) {
+  const panel = adminElement('div', 'border border-slate-600 rounded-lg p-3 space-y-3');
+  panel.append(adminElement('p', 'font-semibold text-sm', 'هزینه‌های جانبی، ضرایب و تخفیف‌های این خدمت'));
+  panel.append(adminElement('p', 'text-xs text-slate-300',
+    'برای هر ردیف، شناسه را لاتین و یکتا وارد کنید. مقدار شرط می‌تواند true، false یا متن باشد. ردیف خالی ذخیره نمی‌شود.'));
+  const surchargeRows = adminElement('div', 'space-y-2');
+  const factorRows = adminElement('div', 'space-y-2');
+  const discountRows = adminElement('div', 'space-y-2');
+  const makeRow = (kind, value = {}) => {
+    const row = adminElement('div', 'admin-field-grid border-t border-slate-700 pt-2');
+    const id = tariffField(row, 'شناسه', 'tariff' + kind + 'Id-' + index + '-' + tariffUniqueId(''), 'text', value.id || '');
+    const optionId = kind === 'Discount' ? null : tariffField(row, 'نام گزینه', 'tariff' + kind + 'Option-' + index + '-' + tariffUniqueId(''), 'text', value.optionId || '');
+    const equals = kind === 'Factor' ? tariffField(row, 'مقدار شرط', 'tariffFactorEquals-' + index + '-' + tariffUniqueId(''), 'text', value.equals === true ? 'true' : value.equals === false ? 'false' : String(value.equals ?? '')) : null;
+    const amount = tariffField(row, kind === 'Surcharge' ? 'مبلغ (تومان)' : kind === 'Factor' ? 'ضریب (مثلاً ۲ برای دوبرابر)' : 'درصد تخفیف',
+      'tariff' + kind + 'Value-' + index + '-' + tariffUniqueId(''), 'text', kind === 'Surcharge' ? String(value.amount ?? '') : kind === 'Factor' ? String((value.basisPoints ?? 10000) / 10000) : String((value.basisPoints ?? 0) / 100));
+    amount.inputMode = 'decimal';
+    const remove = adminElement('button', 'bg-slate-700 px-3 py-2 rounded-lg self-end', 'حذف ردیف');
+    remove.type = 'button';
+    remove.onclick = () => row.remove();
+    row.append(remove);
+    return row;
+  };
+  const section = (title, rows, kind, values) => {
+    const block = adminElement('div', 'space-y-2');
+    block.append(adminElement('p', 'text-sm', title));
+    for (const value of values) rows.append(makeRow(kind, value));
+    const add = adminElement('button', 'bg-slate-700 px-3 py-2 rounded-lg text-sm', 'افزودن ردیف');
+    add.type = 'button';
+    add.onclick = () => rows.append(makeRow(kind));
+    block.append(rows, add);
+    panel.append(block);
+  };
+  section('هزینهٔ جانبی: یک‌بار برای کل سفارش', surchargeRows, 'Surcharge',
+    (service.surcharges || []).filter((item) => item.optionId !== omitSurchargeOptionId));
+  section('ضریب: روی مبلغ خدمت اعمال می‌شود', factorRows, 'Factor', service.factors || []);
+  section('تخفیف: درصد از مبلغ خدمت', discountRows, 'Discount', service.discounts || []);
+  parent.append(panel);
+  const rows = (container) => Array.from(container.children);
+  return () => {
+    const surcharges = rows(surchargeRows).map((row) => {
+      const fields = row.querySelectorAll('input');
+      const [id, optionId, amount] = fields;
+      if (![id.value, optionId.value, amount.value].some((value) => value.trim())) return null;
+      return { id: tariffOptionValue(id.value, 'شناسه هزینه جانبی'), optionId: tariffOptionValue(optionId.value, 'نام گزینه هزینه جانبی'), amount: tariffRate(amount.value) };
+    }).filter(Boolean);
+    const factors = rows(factorRows).map((row) => {
+      const fields = row.querySelectorAll('input');
+      const [id, optionId, equals, basisPoints] = fields;
+      if (![id.value, optionId.value, equals.value, basisPoints.value].some((value) => value.trim())) return null;
+      return { id: tariffOptionValue(id.value, 'شناسه ضریب'), optionId: tariffOptionValue(optionId.value, 'نام گزینه ضریب'),
+        equals: tariffOptionValue(equals.value, 'مقدار شرط ضریب'), basisPoints: tariffFactor(basisPoints.value) };
+    }).filter(Boolean);
+    const discounts = rows(discountRows).map((row) => {
+      const fields = row.querySelectorAll('input');
+      const [id, basisPoints] = fields;
+      if (![id.value, basisPoints.value].some((value) => value.trim())) return null;
+      const percent = Number(String(basisPoints.value).replace('٫', '.').trim());
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) throw new Error('درصد تخفیف باید بین صفر تا صد باشد.');
+      return { id: tariffOptionValue(id.value, 'شناسه تخفیف'), basisPoints: Math.round(percent * 100) };
+    }).filter(Boolean);
+    return { surcharges, factors, discounts };
+  };
 }
 
 async function loadAdminTariff() {
@@ -332,13 +404,14 @@ function renderAdminTariff() {
         detergent.inputMode = 'numeric';
         detergent.autocomplete = 'off';
       }
+      const readAdjustments = tariffAdjustmentFields(row, service, index, detergent ? 'detergent' : null);
       if (version.status === 'published') {
         row.append(adminElement('p', 'text-xs', exempt.checked ? 'معاف از قفل سطح' : 'مشمول قفل سطح'));
       }
       tariffAdjustments(row, service);
       rates.append(row);
       const readStairs = id === 'staircase_common_areas' ? staircaseFields(row, service, input, detergent) : null;
-      return { id, input, exempt, modeSelect, seat7, seat9, detergent, readStairs, minHours, minCharge, extraHourlyRate };
+      return { id, input, exempt, modeSelect, seat7, seat9, detergent, readStairs, readAdjustments, minHours, minCharge, extraHourlyRate };
     });
     start.value = '';
     end.value = tariffLocalInput(version.validTo);
@@ -362,7 +435,7 @@ function renderAdminTariff() {
       delete version.status;
       version.validFrom = tariffInstant(start.value);
       version.validTo = end.value ? tariffInstant(end.value) : null;
-      for (const { id, input, exempt, modeSelect, seat7, seat9, detergent, readStairs, minHours, minCharge, extraHourlyRate } of serviceInputs) {
+      for (const { id, input, exempt, modeSelect, seat7, seat9, detergent, readStairs, readAdjustments, minHours, minCharge, extraHourlyRate } of serviceInputs) {
         version.services[id].rate = tariffRate(input.value);
         if (minHours) {
           if (minHours.value.trim()) version.services[id].minQuantity = tariffRate(minHours.value);
@@ -377,11 +450,14 @@ function renderAdminTariff() {
           else delete version.services[id].minCharge;
         }
         version.services[id].exemptFromTierLock = exempt.checked;
+        const adjustments = readAdjustments();
+        version.services[id].surcharges = adjustments.surcharges;
+        version.services[id].factors = adjustments.factors;
+        version.services[id].discounts = adjustments.discounts;
         if (detergent) {
-          const surcharges = (version.services[id].surcharges || []).filter((item) => item.optionId !== 'detergent');
+          const surcharges = version.services[id].surcharges;
           const amount = detergent.value.trim() === '' ? 0 : tariffRate(detergent.value);
           if (amount > 0) surcharges.push({ id: 'detergent', optionId: 'detergent', amount });
-          version.services[id].surcharges = surcharges;
         }
         if (readStairs) {
           const rates = readStairs();

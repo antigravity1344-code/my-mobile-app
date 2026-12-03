@@ -71,6 +71,23 @@ test('hourly extension defaults to 25% above the base rate and accepts a higher 
   });
 });
 
+test('hourly labor keeps the approved base rate, applies worker count, and charges tools once per order', () => {
+  const loaded = policy({
+    hourly_labor: line('hourly', {
+      rate: 250000,
+      factors: [
+        { id: 'two-workers', optionId: 'workerCount', equals: '۲ نفر', basisPoints: 20000 },
+        { id: 'three-workers', optionId: 'workerCount', equals: '۳ نفر', basisPoints: 30000 },
+      ],
+      surcharges: [{ id: 'tools', optionId: 'tools', amount: 250000 }],
+    }),
+  });
+  assert.equal(quote(loaded, { at, serviceId: 'hourly_labor', quantity: 1, options: { workerCount: '۱ نفر' } }).total, 250000);
+  assert.equal(quote(loaded, { at, serviceId: 'hourly_labor', quantity: 1, options: { workerCount: '۲ نفر' } }).total, 500000);
+  assert.equal(quote(loaded, { at, serviceId: 'hourly_labor', quantity: 1, options: { workerCount: '۳ نفر' } }).total, 750000);
+  assert.equal(quote(loaded, { at, serviceId: 'hourly_labor', quantity: 2, options: { workerCount: '۳ نفر', tools: true } }).total, 1750000);
+});
+
 test('half-up integer rounding does not use binary floating point', () => {
   const loaded = policy({
     hour: line('hourly', { rate: 1, discounts: [{ id: 'half', basisPoints: 5000 }] }),
