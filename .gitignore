@@ -27,3 +27,19 @@ android/apk-inspect/
 
 # امضای محلی Release؛ کلید و رمز هرگز وارد مخزن نشوند
 android/keystore.properties
+# Secrets, signing material and local database backups
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+*.sql.gz
+*.dump
+*.bak
+secrets/

@@ -1,0 +1,52 @@
+name: Governance checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check governance and changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, subprocess, sys
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          policy = 'docs/PROJECT_GOVERNANCE.fa.md'
+          required = [policy, 'AGENTS.md', 'CLAUDE.md', 'docs/README.md', '.cursor/rules/paksho-agent.mdc']
+          for path in required:
+              if not pathlib.Path(path).is_file():
+                  sys.exit('Required governance document missing: ' + path)
+              if path != policy and 'PROJECT_GOVERNANCE.fa.md' not in pathlib.Path(path).read_text(encoding='utf-8'):
+                  sys.exit('Governance reference missing: ' + path)
+          base, head = os.environ['BASE_SHA'], os.environ['HEAD_SHA']
+          if not base or set(base) == {'0'}:
+              sys.exit('Cannot establish a comparison base; review manually.')
+          changed = [p.decode('utf-8', 'surrogateescape') for p in git('diff', '--name-only', '-z', base, head).split(b'\0') if p]
+          forbidden = []
+          for p in git('ls-files', '-z').split(b'\0'):
+              name = pathlib.PurePosixPath(os.fsdecode(p)).name.lower()
+              if not name:
+                  continue
+              if (name == 'keystore.properties' or name.endswith(('.jks', '.p12', '.pfx', '.key', '.sql.gz')) or (name.startswith('.env') and name not in ('.env.example', '.env.sample', '.env.template'))):
+                  forbidden.append(name)
+          if forbidden:
+              # Existing fixtures and tracked legacy files need individual review.
+              print('::warning::Potential sensitive tracked filenames require review; count=' + str(len(forbidden)))
+          runtime = any(p.startswith(('apps/', 'src/', 'server/', 'android/')) or p in ('package.json','package-lock.json','app.json','app.config.js','eas.json') for p in changed)
+          if runtime and not any(p.startswith('docs/') and p.endswith('.md') for p in changed):
+              sys.exit('Runtime change requires a related documentation update.')
+          print('Governance references and change documentation check passed.')
+          PY

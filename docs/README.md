@@ -1,0 +1,7 @@
+# راهنمای مستندات پاک‌شو
+
+- [سیاست دائمی مدیریت پروژه](PROJECT_GOVERNANCE.fa.md)
+- [سند تحویل](PROJECT_HANDOFF.fa.md)
+- [سیاست انتشار](RELEASE_POLICY.fa.md)
+- [قواعد ایجنت](../AGENTS.md)
+- [وضعیت جاری و دستورهای پروژه](../CLAUDE.md)
