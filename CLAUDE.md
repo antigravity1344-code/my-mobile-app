@@ -139,3 +139,6 @@ _None found._
 
 ### Verified device workflow (2026-10-21)
 Read docs/SOURCE_IDENTITY.md before any standalone APK build/install acceptance. Use scripts/verified-phone.cjs with the approved full SHA, branch, role and exact phone serial; never infer identity from launcher icons. Current implementation passed 10 guard tests and dirty-tree preflight; complete build/install validation remains pending. Do not erase or stash work just to pass the guard. This does not authorize commit/push or branch operations.
+
+
+**الزام دائمی:** پیش از شروع، `docs/PROJECT_GOVERNANCE.fa.md` را مطالعه و اجرا کن. نتیجهٔ کنترل‌های GitHub و شواهد تکمیل کار را گزارش کن.

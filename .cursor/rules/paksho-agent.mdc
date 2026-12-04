@@ -22,3 +22,6 @@ alwaysApply: true
 - اسکریپت گردش سفارش: scripts/public-order-flow.mjs و scripts/public-smoke-flow.mjs. تست‌های قبلی را تکرار نکن.
 - گردش دود روی سرور عمومی (1755fee) موفق انجام شد: سفارش کامل ORD-MWKM83AU-454b5f48 (COMPLETED)، لغو ORD-MWKM86PK-ed5e52f9 (CANCELLED)، پیشنهاد OFR-58ea88e71eeca62d، ساعت دلخواه CRQ-84a3683f61b1da3a.
 - درگاه پرداخت انتخاب نشده (شارژ آنلاین 501 می‌دهد). تعرفهٔ واقعی منتظر هفت مبلغ شرکت است.
+
+
+**الزام دائمی:** پیش از شروع، `docs/PROJECT_GOVERNANCE.fa.md` را مطالعه و اجرا کن. نتیجهٔ کنترل‌های GitHub و شواهد تکمیل کار را گزارش کن.
