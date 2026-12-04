@@ -1417,6 +1417,14 @@ Back داخل صفحه و Android ابتدا جزئیات را می‌بندند
 - فایل `android/app/build/outputs/apk/customer/release/app-customer-release.apk`، ۵۱٬۱۷۵٬۷۲۶ بایت، با شناسهٔ `com.paksho.customer`، نسخهٔ `1.1.0`، کد نسخهٔ `2`، کانال `staging`، هر دو معماری ARM و bundle داخلی بررسی شد.
 - امضای v2 معتبر است و اثر انگشت گواهی با Release قبلی پاکشو مطابقت دارد. SHA-256 فایل: `F5795BCD29E6F70E8BCD27C20E80469BA08D5B2935F75A6C9084BFC76A9BDE9E`.
 
+### ساخت جداگانهٔ متخصص در staging
+
+- پس از اعتبارسنجی مشتری، `:app:assembleWorkerRelease` با یک worker اجرا شد. لاگ `BUILD SUCCESSFUL in 8m 14s` را ثبت کرد. کد خروج از نشست ابزار بازیابی نشد.
+- خروجی `android/app/build/outputs/apk/worker/release/app-worker-release.apk` ساعت ۲۰:۳۶ به‌روز شد و ۵۱٬۱۷۷٬۷۸۶ بایت حجم دارد. شناسهٔ `com.paksho.worker`، نسخهٔ `1.1.0`، کد نسخهٔ `2`، کانال `staging`، هر دو معماری ARM و bundle داخلی تأیید شدند.
+- امضای v2 معتبر است و اثر انگشت گواهی با APK مشتری و Release قبلی پاکشو یکی است. SHA-256 فایل `A6CBAD3BC07FC63A43E56B2BF23A102D34879BCC4E15BB89D72F8666F1B6E3DE` است.
+- فهرست دستگاه‌های ADB خالی بود. آزمون روی گوشی مالک باقی مانده و این دو خروجی برای staging هستند.
+- اولین push گزارش مشتری به‌دلیل کامیت جدید `7b7431f` در GitHub رد شد. کامیت محلی `16b776f` حفظ شده است.
+
 
 ## دستور دائمی مالک: آزمون فقط با Release — ۴ دسامبر ۲۰۲۶
 
