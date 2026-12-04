@@ -9,6 +9,12 @@ on:
       - main
       - ui/customer-home-redesign
   workflow_dispatch:
+    inputs:
+      build_debug:
+        description: 'Optional Android Debug build for developer diagnostics only'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -107,6 +113,7 @@ jobs:
           if-no-files-found: warn
 
   android-debug:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_debug == true }}
     name: Android ${{ matrix.flavor }} Debug ARM64
     runs-on: ubuntu-24.04
     timeout-minutes: 40
