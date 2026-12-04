@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Updates from 'expo-updates';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { describeSourceIdentity } from '../../config/buildIdentity';
 
@@ -9,6 +10,12 @@ type IdentityMode = 'select' | 'real' | 'preview' | 'dashboard' | 'simulator';
 export function SourceIdentityBadge({ role, mode }: { role: IdentityRole; mode: IdentityMode }) {
   const [expanded, setExpanded] = useState(false);
   const identity = describeSourceIdentity();
+  const updateDetails = !Updates.isEnabled
+    ? 'OTA: فعال نیست؛ نسخهٔ داخل APK اجرا شده است.'
+    : `OTA: ${Updates.isEmbeddedLaunch ? 'نسخهٔ داخل APK' : 'به‌روزرسانی دریافت‌شده'}\n` +
+      `نسخهٔ پایه: ${Updates.runtimeVersion || 'نامشخص'}\n` +
+      `کانال: ${Updates.channel || 'بدون کانال'}\n` +
+      `آخرین به‌روزرسانی: ${Updates.createdAt ? Updates.createdAt.toLocaleString('fa-IR') : 'نسخهٔ داخل APK'}`;
   const roleLabel = { customer: 'مشتری', worker: 'متخصص', 'web-dashboard': 'وب', 'generic-app': 'اپ عمومی' }[role];
   const modeLabel = { select: 'انتخاب ورود', real: 'واقعی', preview: 'پیش‌نمایش', dashboard: 'داشبورد', simulator: 'شبیه‌ساز' }[mode];
   return (
@@ -16,7 +23,7 @@ export function SourceIdentityBadge({ role, mode }: { role: IdentityRole; mode: 
       <Pressable accessibilityRole="button" accessibilityLabel="جزئیات نسخه اجرا" onPress={() => setExpanded(!expanded)}>
         <Text style={styles.label}>نسخه اجرا: {roleLabel} · {modeLabel} · {identity.shortCommit} · {identity.state}</Text>
       </Pressable>
-      {expanded ? <Text selectable style={styles.details}>{identity.details}</Text> : null}
+      {expanded ? <Text selectable style={styles.details}>{identity.details}\n{updateDetails}</Text> : null}
     </View>
   );
 }

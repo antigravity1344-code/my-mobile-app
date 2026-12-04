@@ -7,6 +7,11 @@ apply plugin: "com.facebook.react"
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+def pakshoUpdateChannel = (findProperty('pakshoUpdateChannel') ?: 'staging').toString().trim()
+if (!['staging', 'production'].contains(pakshoUpdateChannel)) {
+    throw new GradleException("pakshoUpdateChannel must be staging or production")
+}
+def pakshoUpdateHeaders = '{"expo-channel-name":"' + pakshoUpdateChannel + '"}'
 
 // پیش‌فرض امن: مشتری. Entry واقعی هر variant پایین‌تر، بعد از ساخته‌شدن taskها ست می‌شود.
 // انتخاب سراسری بر اساس نام taskها اشتباه است؛ اگر Worker و Customer با هم build شوند
@@ -105,13 +110,13 @@ android {
         customer {
             dimension "app"
             applicationId 'com.paksho.customer'
-            manifestPlaceholders = [appName: "پاکشو (مشتریان)"]
+            manifestPlaceholders = [appName: "پاکشو (مشتریان)", expoUpdateUrl: "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21", expoRuntimeVersion: "1.0.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
             buildConfigField "String", "APP_FLAVOR", "\"customer\""
         }
         worker {
             dimension "app"
             applicationId 'com.paksho.worker'
-            manifestPlaceholders = [appName: "پاکشو (متخصصین)"]
+            manifestPlaceholders = [appName: "پاکشو (متخصصین)", expoUpdateUrl: "https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9", expoRuntimeVersion: "1.0.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
             buildConfigField "String", "APP_FLAVOR", "\"worker\""
         }
     }

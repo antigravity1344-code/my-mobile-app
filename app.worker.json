@@ -3,6 +3,13 @@
     "name": "پاکشو - متخصصین",
     "slug": "paksho-worker",
     "version": "1.0.0",
+    "runtimeVersion": "1.0.0",
+    "updates": {
+      "url": "https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "paksho-worker",
@@ -38,6 +45,11 @@
     ],
     "web": {
       "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f862e6d0-5145-415e-84fd-9103fc88eaa9"
+      }
     }
   }
 }
