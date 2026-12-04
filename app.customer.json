@@ -2,8 +2,8 @@
   "expo": {
     "name": "پاکشو - مشتریان",
     "slug": "paksho-customer",
-    "version": "1.0.0",
-    "runtimeVersion": "1.0.0",
+    "version": "1.1.0",
+    "runtimeVersion": "1.1.0",
     "updates": {
       "url": "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21",
       "enabled": true,
