@@ -24,3 +24,6 @@ AGENT-REPORT.txt
 android/apk-inspect/
 .local-qa/
 /payment_files.txt
+
+# امضای محلی Release؛ کلید و رمز هرگز وارد مخزن نشوند
+android/keystore.properties

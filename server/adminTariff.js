@@ -77,10 +77,10 @@ function tariffRate(value) {
   return amount;
 }
 
-function tariffFactor(value) {
+function tariffFactor(value, label = 'ضریب') {
   const number = Number(String(value).replace('٫', '.').trim());
   if (!Number.isFinite(number) || number <= 0 || number > 10) {
-    throw new Error('ضریب باید عددی مثبت و کمتر از ۱۰ باشد.');
+    throw new Error(label + ' باید عددی مثبت و کمتر از ۱۰ باشد.');
   }
   return Math.round(number * 10000);
 }
@@ -475,8 +475,8 @@ function renderAdminTariff() {
           version.services[id].pricingMode = mode;
           if (mode === 'mattress_seat') {
             version.services[id].seatFactors = {
-              '7': tariffFactor(seat7.value),
-              '9': tariffFactor(seat9.value),
+              '7': tariffFactor(seat7.value, 'ضریب نشیمن'),
+              '9': tariffFactor(seat9.value, 'ضریب نشیمن'),
             };
           } else {
             delete version.services[id].seatFactors;

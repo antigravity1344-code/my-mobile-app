@@ -86,15 +86,19 @@ export function parseWorkerWalletResponse(input: unknown): FinanceResult<WorkerW
   }
   const transactions: WorkerWalletTransaction[] = [];
   for (const row of wallet.transactions) {
-    if (!isRecord(row) || typeof row.id !== 'string' || !row.id || (row.type !== 'COMMISSION' && row.type !== 'TOPUP') || !isAmount(row.amount) ||
+    if (!isRecord(row)) {
+      return { success: false, message: 'گردش کیف پول معتبر نیست.' };
+    }
+    const commissionBaseAmount = row.commissionBaseAmount ?? null;
+    if (typeof row.id !== 'string' || !row.id || (row.type !== 'COMMISSION' && row.type !== 'TOPUP') || !isAmount(row.amount) ||
       typeof row.currencyUnit !== 'string' || !row.currencyUnit.trim() || !(row.orderId === null || typeof row.orderId === 'string') || typeof row.createdAt !== 'string' || !row.createdAt ||
-      !nullableAmount(row.grossAmount) || !nullableAmount(row.commissionBaseAmount ?? null) || !nullableAmount(row.commissionAmount) || !nullableAmount(row.netAmount) || !nullableRate(row.ratePercent)) {
+      !nullableAmount(row.grossAmount) || !nullableAmount(commissionBaseAmount) || !nullableAmount(row.commissionAmount) || !nullableAmount(row.netAmount) || !nullableRate(row.ratePercent)) {
       return { success: false, message: 'گردش کیف پول معتبر نیست.' };
     }
     transactions.push({
       id: row.id, type: row.type, amount: row.amount, currencyUnit: row.currencyUnit,
       orderId: row.orderId, createdAt: row.createdAt, grossAmount: row.grossAmount,
-      commissionBaseAmount: row.commissionBaseAmount ?? null,
+      commissionBaseAmount,
       commissionAmount: row.commissionAmount, netAmount: row.netAmount, ratePercent: row.ratePercent,
     });
   }
