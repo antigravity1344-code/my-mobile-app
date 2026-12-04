@@ -24,3 +24,20 @@ AGENT-REPORT.txt
 android/apk-inspect/
 .local-qa/
 /payment_files.txt
+
+# Secrets, signing material and local database backups
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+*.sql.gz
+*.dump
+*.bak
+secrets/
