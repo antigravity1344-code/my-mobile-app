@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SERVICES_CATALOG } from '../../config/servicesData';
 import { isServiceEnabled } from '../../config/serviceAvailability';
@@ -12,6 +12,8 @@ import {
   CUSTOMER_REQUEST_PERCENTS,
   type CustomerRequestGender,
 } from './customerRequestPayload';
+
+import { createCustomerRequestSubmissionGate, customerRequestAddressTone } from './customerRequestFeedback';
 
 const GENDERS: Array<{ value: CustomerRequestGender; label: string }> = [
   { value: 'NO_PREFERENCE', label: 'فرقی ندارد' },
@@ -42,6 +44,10 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
   const [percent, setPercent] = useState<number>(100);
   const [gender, setGender] = useState<CustomerRequestGender>('NO_PREFERENCE');
   const [address, setAddress] = useState('');
+  const [addressTouched, setAddressTouched] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const submissionGate = useRef(createCustomerRequestSubmissionGate());
+  const tone = customerRequestAddressTone(address, addressTouched);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [requests, setRequests] = useState<CustomerRequestView[]>([]);
@@ -74,14 +80,26 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
       address,
       gender,
     });
-    if (!built.ok) { setMessage(built.message); return; }
+    if (!built.ok) { setAddressTouched(true); setMessage(built.message); return; }
+    if (!submissionGate.current.begin()) return;
     setBusy(true); setMessage(null);
     const result = await createCustomerRequest(built.payload);
+    submissionGate.current.finish(result.ok);
     setBusy(false);
     if (!result.ok) { setMessage(result.message); return; }
+    setSubmitted(true);
+    setRequests((previous) => [result.value, ...previous.filter((item) => item.id !== result.value.id)]);
     setMessage('درخواست ثبت شد. پس از پذیرش متخصص، سفارش ساخته می‌شود.');
+  };
+
+  const newRequest = () => {
+    submissionGate.current.reset();
+    setSubmitted(false);
     setAddress('');
-    await refresh();
+    setAddressTouched(false);
+    setDayIndex(null);
+    setHour(null);
+    setMessage(null);
   };
 
   const cancel = async (id: string) => {
@@ -104,9 +122,9 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
       </View>
 
       <Text style={styles.label}>روز</Text>
-      <View style={styles.chips}>
+      <View style={styles.serviceGrid}>
         {days.map((day, index) => (
-          <Chip key={day.dateString} selected={dayIndex === index} label={`${day.dayOfWeek} ${toPersianDigits(day.dayOfMonth)} ${day.monthName}`} onPress={() => setDayIndex(index)} />
+          <Chip key={day.dateString} equal selected={dayIndex === index} label={`${day.dayOfWeek} ${toPersianDigits(day.dayOfMonth)} ${day.monthName}`} onPress={() => setDayIndex(index)} />
         ))}
       </View>
 
@@ -139,12 +157,20 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
       </View>
 
       <Text style={styles.label}>آدرس خدمت</Text>
-      <TextInput value={address} onChangeText={setAddress} placeholder="شهر، محله، خیابان و پلاک" style={styles.input} multiline />
+      <TextInput value={address} onChangeText={setAddress} onBlur={() => setAddressTouched(true)} placeholder="شهر، محله، خیابان و پلاک" style={[styles.input, tone === 'error' && styles.addressError, tone === 'entered' && styles.addressEntered]} editable={!submitted} multiline />
+      {tone === 'error' ? <Text style={styles.addressErrorText}>آدرس خدمت را وارد کنید.</Text> : null}
+      {tone === 'entered' ? <Text style={styles.addressEnteredText}>آدرس وارد شد. جزئیات را بررسی کنید.</Text> : null}
 
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-      <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={[styles.submit, busy && styles.disabled]}>
-        <Text style={styles.submitText}>{busy ? 'در حال ثبت…' : 'ثبت درخواست'}</Text>
-      </Pressable>
+      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
+      {submitted ? (
+        <Pressable accessibilityRole="button" onPress={newRequest} style={styles.submit}>
+          <Text style={styles.submitText}>شروع درخواست جدید</Text>
+        </Pressable>
+      ) : (
+        <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={[styles.submit, busy && styles.disabled]}>
+          <Text style={styles.submitText}>{busy ? 'در حال ثبت…' : 'ثبت درخواست'}</Text>
+        </Pressable>
+      )}
 
       <Text style={[styles.label, styles.listHeading]}>درخواست‌های من</Text>
       {requests.length === 0 ? <Text style={styles.body}>هنوز درخواستی ثبت نکرده‌اید.</Text> : null}
@@ -183,6 +209,10 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text },
   chipTextEqual: { textAlign: 'center', lineHeight: 22 },
   chipTextSelected: { color: colors.white, fontWeight: '700' },
+  addressError: { borderColor: '#dc2626' },
+  addressEntered: { borderColor: '#0f766e' },
+  addressErrorText: { color: '#b91c1c', textAlign: 'right' },
+  addressEnteredText: { color: '#0f766e', textAlign: 'right' },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12, minHeight: 64, textAlign: 'right', backgroundColor: colors.white },
   message: { color: colors.teal, textAlign: 'right' },
   submit: { backgroundColor: colors.teal, borderRadius: 16, padding: 14, alignItems: 'center', marginTop: 8 },
