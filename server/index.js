@@ -13,6 +13,7 @@ const { createDataStore, normalizeIsoTimestamp } = require('./dataStore');
 const { registerCommissionRoutes } = require('./commissionRoutes');
 const { registerCompletionRoutes } = require('./completionRoutes');
 const customerRequestDurationPolicy = require('./customerRequestDurationPolicy.json');
+const customerAvatarPolicy = require('./customerAvatarPolicy.json');
 const { registerCustomerTrialPayments } = require('./customerTrialPayments');
 const { registerWorkerWalletRoutes } = require('./workerWalletRoutes');
 const { registerPaymentSettingsRoutes } = require('./paymentSettingsRoutes');
@@ -757,8 +758,8 @@ app.put('/api/users/avatar', (req, res) => {
   if (!nextAvatar) {
     return res.status(400).json({ success: false, message: 'تصویر پروفایل الزامی است.' });
   }
-  if (nextAvatar.length > MAX_DOC_CHARS) {
-    return res.status(400).json({ success: false, message: 'حجم تصویر پروفایل بیش از حد مجاز است.' });
+  if (nextAvatar.length > customerAvatarPolicy.maxDataUriChars) {
+    return res.status(400).json({ success: false, message: 'حجم عکس پروفایل پس از آماده‌سازی باید حداکثر حدود ۳۰۰ کیلوبایت باشد.' });
   }
   if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(nextAvatar)) {
     return res.status(400).json({ success: false, message: 'فرمت تصویر پروفایل مجاز نیست.' });

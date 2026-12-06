@@ -214,7 +214,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
       <Text style={styles.startPromptTitle}>پایان کار و مبلغ نهایی</Text>
       {order.completion.actualHours !== null ? <Text style={styles.startPromptDescription}>ساعات واقعی اعلام‌شده: {toPersianDigits(order.completion.actualHours)}</Text> : null}
       <Text style={styles.startPromptDescription}>مبلغ نهایی اعلام‌شده: {formatStoredAmount(order.completion.finalAmount, order.quoteCurrencyUnit)}</Text>
-      <Text style={styles.startPromptDescription}>{completionStatusText(order.completion.status)}</Text>
+      <Text style={styles.startPromptDescription}>{completionStatusText(order.completion.status, 'customer')}</Text>
       {completionNeedsAnswer ? (
         <View style={styles.completionPromptActions}>
           <Pressable accessibilityRole="button" disabled={isRespondingToCompletion} onPress={() => void respondToCompletion('yes')} style={styles.completionPromptYes}>

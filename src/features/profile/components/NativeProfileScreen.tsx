@@ -8,6 +8,7 @@ import { Wallet, Crown, MapPin, Plus, Trash2, LogOut, UserRound, Camera } from '
 import { useProfile } from '../context/ProfileContext';
 import { NativeAddressManagerModal } from './NativeAddressManagerModal';
 import { findMainAddress } from '../mainAddress';
+import { customerAvatarFitsLimit, CUSTOMER_AVATAR_TOO_LARGE } from '../customerAvatarLimit';
 import type { SavedAddress } from '../types/profile';
 import { apiFetch } from '../../../api/apiClient';
 import { attachStoredAuthToken } from '../../../api/authToken';
@@ -39,15 +40,16 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarMessage, setAvatarMessage] = useState<string | null>(null);
 
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat('fa-IR').format(amount) + ' تومان';
 
   const pickAvatar = async () => {
-    setProfileMessage(null);
+    setAvatarMessage(null);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setProfileMessage(
+      setAvatarMessage(
         permission.canAskAgain === false
           ? 'دسترسی گالری غیرفعال است. از تنظیمات گوشی اجازهٔ تصاویر را برای این اپ فعال کنید.'
           : 'برای انتخاب عکس پروفایل، اجازهٔ دسترسی به تصاویر لازم است.'
@@ -64,19 +66,23 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
         aspect: [1, 1],
       });
     } catch {
-      setProfileMessage('باز کردن گالری ممکن نشد. دوباره تلاش کنید.');
+      setAvatarMessage('باز کردن گالری ممکن نشد. دوباره تلاش کنید.');
       return;
     }
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
     const base64 = await resolveAssetBase64(asset);
     if (!base64) {
-      setProfileMessage('خواندن عکس انتخاب‌شده ممکن نشد. لطفاً دوباره تلاش کنید.');
+      setAvatarMessage('خواندن عکس انتخاب‌شده ممکن نشد. لطفاً دوباره تلاش کنید.');
       return;
     }
     const mime = asset.mimeType && /^image\/(png|jpeg|jpg|webp)$/i.test(asset.mimeType) ? asset.mimeType : 'image/jpeg';
     const dataUri = `data:${mime};base64,${base64}`;
 
+    if (!customerAvatarFitsLimit(dataUri)) {
+      setAvatarMessage(CUSTOMER_AVATAR_TOO_LARGE);
+      return;
+    }
     setAvatarUploading(true);
     await attachStoredAuthToken(appStorage, CUSTOMER_TOKEN_KEY);
     const res = await apiFetch('/users/avatar', {
@@ -85,7 +91,7 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
     });
     setAvatarUploading(false);
     if (!res.success || !res.user) {
-      setProfileMessage(res.message || 'ذخیرهٔ عکس پروفایل ناموفق بود.');
+      setAvatarMessage(res.message || 'ذخیرهٔ عکس پروفایل ناموفق بود.');
       return;
     }
     syncAuthenticatedUser({
@@ -95,7 +101,7 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
       avatar: res.user.avatar,
     });
     await saveCustomerSession(appStorage, res.user);
-    setProfileMessage('عکس پروفایل ذخیره شد.');
+    setAvatarMessage('عکس پروفایل ذخیره شد.');
   };
 
   const saveIdentity = async () => {
@@ -147,6 +153,7 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
           <View style={styles.userMeta}>
             <Text style={styles.name}>{profile.fullName || ''}</Text>
             <Text style={styles.phone}>{toPersianDigits(profile.phoneNumber || '')}</Text>
+            {avatarMessage ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{avatarMessage}</Text> : null}
           </View>
         </View>
 

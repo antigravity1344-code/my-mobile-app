@@ -71,6 +71,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
   } = useOrders();
 
   const [showSortMenu, setShowSortMenu] = useState(false);
+  const [ratingNotice, setRatingNotice] = useState(false);
 
   useEffect(() => {
     if (initialOrderId) {
@@ -110,6 +111,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
 
   return (
     <View style={styles.container}>
+      {ratingNotice ? (
+        <Pressable onPress={() => setRatingNotice(false)} accessibilityRole="button" accessibilityLabel="بستن پیام ثبت امتیاز" style={styles.ratingNotice}>
+          <Text accessibilityLiveRegion="polite" style={styles.ratingNoticeText}>امتیاز ثبت شد.</Text>
+        </Pressable>
+      ) : null}
       {/* Top Header */}
       <View style={styles.header}>
         <View style={styles.headerTitleCol}>
@@ -311,7 +317,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
           if (activeRatingOrder.ratings?.customerRating) {
             return { success: false, error: 'برای این سفارش قبلاً امتیاز ثبت شده است.' };
           }
-          return await rateOrder(activeRatingOrder.id, rating, comment, tags);
+          const result = await rateOrder(activeRatingOrder.id, rating, comment, tags);
+          if (result.success) setRatingNotice(true);
+          return result;
         }}
       />
     </View>
@@ -321,6 +329,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
 const fa = { writingDirection: 'rtl' as const, includeFontPadding: false };
 
 const styles = StyleSheet.create({
+  ratingNotice: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', backgroundColor: '#dcfce7' },
+  ratingNoticeText: { ...fa, ...type.regular, color: '#166534', textAlign: 'right' },
   container: {
     flex: 1,
     backgroundColor: '#f8fafc',

@@ -39,9 +39,11 @@ export function readCompletion(value: unknown): ApiCompletion | null {
   return c;
 }
 
-export function completionStatusText(status: ApiCompletion['status']): string {
+export function completionStatusText(status: ApiCompletion['status'], audience: 'customer' | 'worker' = 'worker'): string {
   if (status === 'pending') return 'پایان کار ثبت شده و منتظر تأیید مشتری است.';
   if (status === 'disputed') return 'مشتری پایان کار یا مبلغ را تأیید نکرده؛ موضوع در حال بررسی مدیر است.';
-  if (status === 'rejected') return 'درخواست پایان کار توسط مدیر رد شده است. اطلاعات را اصلاح و دوباره ثبت کنید.';
+  if (status === 'rejected') return audience === 'customer'
+    ? 'درخواست پایان کار توسط مدیر رد شد. متخصص باید گزارش اصلاح‌شده را دوباره ثبت کند.'
+    : 'درخواست پایان کار توسط مدیر رد شده است. اطلاعات را اصلاح و دوباره ثبت کنید.';
   return 'پایان کار تأیید شده است.';
 }

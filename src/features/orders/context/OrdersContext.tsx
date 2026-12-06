@@ -210,8 +210,16 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (orderId: string, rating: number, comment?: string, tags?: string[]) => {
       const result = await orderService.rateOrder(orderId, rating, comment, tags);
       if (result.success) {
-        await fetchOrders();
+        const ratedOrder = result.order;
+        if (ratedOrder) {
+          setAllOrders((prev) => {
+            const next = prev.map((item) => item.id === orderId ? ratedOrder : item);
+            allOrdersRef.current = next;
+            return next;
+          });
+        }
         closeRatingModal();
+        void fetchOrders();
       }
       return result;
     },
