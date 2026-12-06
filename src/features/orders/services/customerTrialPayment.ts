@@ -48,3 +48,12 @@ export function customerTrialPayment({enabled, send}: {enabled: boolean; send: S
     },
   };
 }
+
+export function taftanTrialPaymentAllowed(input: {
+  orderId: string; configuredOrderId?: string; flag?: string; packageId?: string;
+  hasTrialKey: boolean; isPreview: boolean;
+}): boolean {
+  return !input.isPreview && input.packageId === 'com.paksho.customer.taftan' &&
+    input.flag === '1' && input.hasTrialKey &&
+    Boolean(input.configuredOrderId) && input.orderId === input.configuredOrderId;
+}

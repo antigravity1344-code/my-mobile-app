@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerTrialPayment} from './customerTrialPayment.ts';
+import {customerTrialPayment,taftanTrialPaymentAllowed} from '../../src/features/orders/services/customerTrialPayment.ts';
 test('disabled build makes no requests', async()=>{
  let calls=0; const c=customerTrialPayment({enabled:false, send:async()=>{calls++;return {};}});
  assert.deepEqual(await c.start('order-id'),{ok:false,code:'TRIAL_DISABLED'});
@@ -28,4 +28,12 @@ test('cancel and decline are preserved and non-test authority is rejected before
  assert.deepEqual(await c.verify('TEST-12345678'),{ok:false,code:'CANCELLED'});
  assert.deepEqual(await c.verify('TEST-12345678'),{ok:false,code:'DECLINED'});
  assert.equal(calls,2);
+});
+
+test('payment UI can appear only in the authorized Taftan build and designated order',()=>{
+ const exact={orderId:'trial-order',configuredOrderId:'trial-order',flag:'1',packageId:'com.paksho.customer.taftan',hasTrialKey:true,isPreview:false};
+ assert.equal(taftanTrialPaymentAllowed(exact),true);
+ for(const wrong of [{isPreview:true},{flag:undefined},{orderId:'other'},{configuredOrderId:undefined},{hasTrialKey:false},{packageId:'com.paksho.customer'}]){
+   assert.equal(taftanTrialPaymentAllowed({...exact,...wrong}),false);
+ }
 });

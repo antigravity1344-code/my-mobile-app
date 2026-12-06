@@ -33,6 +33,7 @@ import { isOrderCancellable, orderService, type CancelQuote } from '../services/
 import { formatStoredAmount } from '../services/money';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { OrderTrackingTimeline } from './OrderTrackingTimeline';
+import { OrderTrialPayment } from './OrderTrialPayment';
 import { orderAmountLabel, paymentStatusDisplay } from '../orderStatusLabels';
 import { customerTierLabel } from '../../../utils/pricing';
 import { describeServiceOptions } from '../../../components/native/workerServiceCategory';
@@ -441,6 +442,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 </Text>
               </View>
             </View>
+
+            {visible && order.status === 'COMPLETED' && order.paymentStatus === 'PENDING' ? <OrderTrialPayment key={order.id} orderId={order.id} /> : null}
 
             {/* Ratings / Feedback Section */}
             {Boolean(order.ratings?.customerRating) && (

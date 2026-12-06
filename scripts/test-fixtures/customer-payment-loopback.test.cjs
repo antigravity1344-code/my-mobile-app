@@ -92,7 +92,7 @@ test('session and order ownership are enforced before start and verify',async t=
 
 test('customer client crosses real loopback HTTP from start to isolated receipt',async t=>{
  const h=await fixture(t);
- const {customerTrialPayment}=await import('./customerTrialPayment.ts');
+ const {customerTrialPayment}=await import('../../src/features/orders/services/customerTrialPayment.ts');
  let requests=0;
  const client=customerTrialPayment({enabled:true,send:async(path,init)=>{
   requests++;
