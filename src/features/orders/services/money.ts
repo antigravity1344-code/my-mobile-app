@@ -43,3 +43,16 @@ export function summarizeCompletedSpend(orders: Array<{ status?: string; pricing
   for (const order of completed) totalSpent += finiteAmount(order.pricing?.total);
   return { totalSpent, currencyUnit, mixed: false };
 }
+
+/** A confirmed completion can differ from the booked amount (for example after an approved extension). */
+export function orderDisplayAmount(order: {
+  status: string;
+  completion?: { status: string; finalAmount: number } | null;
+}, quotedAmount: unknown): number {
+  const final = order.completion;
+  if (order.status === 'COMPLETED' && final?.status === 'completed' &&
+      Number.isSafeInteger(final.finalAmount) && final.finalAmount >= 0) {
+    return final.finalAmount;
+  }
+  return finiteAmount(quotedAmount);
+}

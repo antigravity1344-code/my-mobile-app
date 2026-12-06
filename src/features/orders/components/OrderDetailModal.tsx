@@ -30,7 +30,7 @@ import {
 } from 'lucide-react-native';
 import type { OrderItem } from '../types/order';
 import { isOrderCancellable, orderService, type CancelQuote } from '../services/orderService';
-import { formatStoredAmount } from '../services/money';
+import { formatStoredAmount, orderDisplayAmount } from '../services/money';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { OrderTrackingTimeline } from './OrderTrackingTimeline';
 import { OrderTrialPayment } from './OrderTrialPayment';
@@ -116,7 +116,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
   const earlyBirdRate = pricing?.earlyBirdDiscountRate ?? 0;
   const tierAmount = pricing?.tierDiscountAmount ?? 0;
   const recurringAmount = pricing?.recurringDiscountAmount ?? 0;
-  const totalAmount = pricing?.total ?? subtotal;
+  const totalAmount = orderDisplayAmount(order, pricing?.total ?? subtotal);
   const dateLabel = order.dateLabel || [
     order.date?.dayOfWeek,
     order.date?.dayOfMonth,

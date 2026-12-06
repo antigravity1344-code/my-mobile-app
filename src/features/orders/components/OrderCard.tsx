@@ -11,7 +11,7 @@ import {
 } from 'lucide-react-native';
 import type { OrderItem } from '../types/order';
 import { isOrderCancellable } from '../services/orderService';
-import { formatStoredAmount } from '../services/money';
+import { formatStoredAmount, orderDisplayAmount } from '../services/money';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { toPersianDigits } from '../../../utils/jalaliDateOptions';
 import { orderAmountLabel } from '../orderStatusLabels';
@@ -133,7 +133,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         <View style={styles.priceWrap}>
           <Text style={styles.priceLabel}>{orderAmountLabel(order.status, order.paymentStatus)}</Text>
           <Text style={styles.priceValue}>
-            {formatStoredAmount(order.pricing?.total, order.quoteCurrencyUnit)}
+            {formatStoredAmount(orderDisplayAmount(order, order.pricing?.total), order.quoteCurrencyUnit)}
           </Text>
         </View>
 
