@@ -66,6 +66,7 @@ vi.mock('react/jsx-runtime', () => ({
   jsxs: (type: unknown, props: unknown) => ({ type, props }),
 }));
 vi.mock('react-native', () => ({
+  Keyboard: { addListener: vi.fn(() => ({ remove: vi.fn() })) },
   View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput',
   ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (value: unknown) => value },
   Linking: { openURL: vi.fn() }, Alert: { alert: harness.alert },

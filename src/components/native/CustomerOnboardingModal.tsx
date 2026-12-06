@@ -200,7 +200,7 @@ export const CustomerOnboardingModal: React.FC<CustomerOnboardingModalProps> = (
                 <Text style={styles.label}>کد ملی ۱۰ رقمی:</Text>
                 <TextInput
                   {...RTL_SINGLE_LINE_INPUT}
-                  style={styles.input}
+                  style={[styles.input, styles.centeredNumericInput]}
                   value={nationalId}
                   onChangeText={setNationalId}
                   onFocus={() => handleFieldFocus('nationalId')}
@@ -216,7 +216,7 @@ export const CustomerOnboardingModal: React.FC<CustomerOnboardingModalProps> = (
                 <Text style={styles.label}>تاریخ تولد:</Text>
                 <TextInput
                   {...RTL_SINGLE_LINE_INPUT}
-                  style={styles.input}
+                  style={[styles.input, styles.centeredNumericInput]}
                   value={birthDate}
                   onChangeText={setBirthDate}
                   onFocus={() => handleFieldFocus('birthDate')}
@@ -366,6 +366,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 16,
   },
+  centeredNumericInput: { textAlign: 'center', writingDirection: 'ltr' },
   inputWrapper: {
     flexDirection: 'row-reverse',
     alignItems: 'center',

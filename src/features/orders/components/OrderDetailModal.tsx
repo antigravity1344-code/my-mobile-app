@@ -260,6 +260,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             scrollEventThrottle={16}
             keyboardShouldPersistTaps="handled"
             style={styles.body}
+            contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}
           >
             {/* Service Title Box */}
@@ -708,18 +709,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
 
   },
-  body: {
-    flex: 1,
-    padding: 16,
-
-  },
+  body: { flex: 1 },
+  bodyContent: { paddingHorizontal: 16, paddingVertical: 16 },
   serviceBox: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 12,
     backgroundColor: colors.tealSoft,
     borderWidth: 1,
-    borderColor: colors.tealSoft,
+    borderColor: '#B9DCD9',
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
@@ -773,6 +771,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#334155',
     textAlign: 'center',
+    alignSelf: 'stretch',
     marginBottom: 10,
 
   },

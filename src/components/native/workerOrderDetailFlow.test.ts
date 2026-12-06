@@ -46,6 +46,7 @@ const harness = vi.hoisted(() => {
 vi.mock('react', () => harness.react);
 vi.mock('react/jsx-runtime', () => ({ jsx: (type: unknown, props: unknown) => ({ type, props }), jsxs: (type: unknown, props: unknown) => ({ type, props }) }));
 vi.mock('react-native', () => ({
+  Keyboard: { addListener: vi.fn(() => ({ remove: vi.fn() })) },
   View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput',
   ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (value: unknown) => value },
   Linking: { openURL: vi.fn() }, Alert: { alert: harness.alert }, BackHandler: { addEventListener: vi.fn() },

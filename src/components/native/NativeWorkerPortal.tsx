@@ -13,6 +13,7 @@ import {
   BackHandler,
   Alert,
   TextInput,
+  Keyboard,
 } from 'react-native';
 import {
   Briefcase,
@@ -89,6 +90,26 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
     setCompletionDrafts(prev => ({ ...prev, [id]: { ...(prev[id] || { hours: '', amount: '' }), [field]: value } }));
   };
   const [successAlert, setSuccessAlert] = useState<string | null>(null);
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const jobList = useRef<ScrollView>(null);
+  const revealCompletionInput = (inputTag: number) => {
+    jobList.current?.scrollResponderScrollNativeHandleToKeyboard(inputTag, 24, true);
+  };
+  useEffect(() => {
+    const keyboard = Keyboard.addListener('keyboardDidShow', () => {
+      const focused = TextInput.State.currentlyFocusedInput();
+      if (focused) jobList.current?.scrollResponderScrollNativeHandleToKeyboard(focused, 24, true);
+    });
+    return () => {
+      keyboard.remove();
+      if (successTimer.current) clearTimeout(successTimer.current);
+    };
+  }, []);
+  const showSuccess = (message: string, duration = 5000) => {
+    if (successTimer.current) clearTimeout(successTimer.current);
+    setSuccessAlert(message);
+    successTimer.current = setTimeout(() => setSuccessAlert(null), duration);
+  };
   // جلوگیری از ارسال دوباره پذیرش/تکمیل برای همان سفارش تا پاسخ قبلی برسد
   const actionsInFlight = useRef<Set<string>>(new Set());
   const [busyOrderIds, setBusyOrderIds] = useState<string[]>([]);
@@ -123,8 +144,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
       });
       if (res.success) {
         setSelectedOrderId((current) => current === order.id ? null : current);
-        setSuccessAlert('سفارش «' + order.serviceTitle + '» با موفقیت پذیرفته شد.');
-        setTimeout(() => setSuccessAlert(null), 5000);
+        showSuccess('سفارش «' + order.serviceTitle + '» با موفقیت پذیرفته شد.');
       } else {
         // حساب مسدود: دیالوگ و خروج را useAccountBlockedLogout نشان می‌دهد؛ دیالوگ دوم لازم نیست.
         if (!isAccountBlockedResponse(res)) showActionError(res.message || 'پذیرش سفارش انجام نشد.');
@@ -145,8 +165,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
       const res = await apiFetch('/orders/' + order.id + '/direct-request/decline', { method: 'PUT', body: '{}' });
       if (res.success) {
         setSelectedOrderId((current) => current === order.id ? null : current);
-        setSuccessAlert('درخواست طلایی رد شد و برای متخصص دیگری باز نمی‌شود.');
-        setTimeout(() => setSuccessAlert(null), 5000);
+        showSuccess('درخواست طلایی رد شد و برای متخصص دیگری باز نمی‌شود.');
       } else if (!isAccountBlockedResponse(res)) {
         showActionError(res.message || 'رد درخواست انجام نشد.');
       }
@@ -168,8 +187,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
         body: JSON.stringify({ acceptanceKey: order.startAcceptanceKey }),
       });
       if (res.success) {
-        setSuccessAlert('شروع کار ثبت شد. مشتری می‌تواند شروع کار را تأیید یا رد کند.');
-        setTimeout(() => setSuccessAlert(null), 5000);
+        showSuccess('شروع کار ثبت شد. مشتری می‌تواند شروع کار را تأیید یا رد کند.', 9000);
       } else if (!isAccountBlockedResponse(res)) {
         showActionError(res.message || 'شروع کار ثبت نشد.');
       }
@@ -216,7 +234,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
     const draft = completionDrafts[order.id];
     const fixedStaircase = order.serviceId === STAIR_SERVICE;
     if (order.extension && !scheduledCompletionInput(draft?.hours || '')) {
-      showActionError('ساعات واقعی کار را با حداکثر دو رقم اعشار وارد کنید.'); return;
+      showActionError('ساعات واقعی کار را به شکل ۴ یا ۴٫۵ وارد کنید (حداکثر دو رقم اعشار).'); return;
     }
     if (!fixedStaircase && !order.extension && !completionInput((order.durationHours || 0) > 0, draft?.hours || '', draft?.amount || '')) {
       showActionError('ساعات واقعی را با حداکثر دو رقم اعشار و مبلغ نهایی را به‌صورت عدد صحیح وارد کنید.'); return;
@@ -249,8 +267,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
       });
       const completion = readCompletion(res.order?.completion);
       if (res.success && completion) {
-        setSuccessAlert(completionStatusText(completion.status));
-        setTimeout(() => setSuccessAlert(null), 5000);
+        showSuccess(completionStatusText(completion.status));
       } else {
         // حساب مسدود: دیالوگ و خروج را useAccountBlockedLogout نشان می‌دهد؛ دیالوگ دوم لازم نیست.
         if (!isAccountBlockedResponse(res)) showActionError(res.message || 'ثبت اتمام سفارش انجام نشد.');
@@ -339,7 +356,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
           <Pressable
             onPress={() => confirmReportStart(order)}
             disabled={busy}
-            style={[styles.startButtonFull, busy && styles.buttonDisabled]}
+            style={[styles.startButton, busy && styles.buttonDisabled]}
             accessibilityRole="button"
             accessibilityLabel="ثبت شروع کار"
             accessibilityState={{ disabled: busy }}
@@ -379,6 +396,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
               <>
                 <Text style={[styles.noteText, styles.completionLabel]}>ساعات واقعی کار</Text>
                 <TextInput accessibilityLabel="ساعات واقعی کار" keyboardType="decimal-pad" editable={!busy}
+                  onFocus={event => revealCompletionInput(event.nativeEvent.target)}
                   value={completionDrafts[order.id]?.hours || ''} onChangeText={value => setCompletionDraft(order.id, 'hours', value)} style={[styles.completionInput, styles.hoursInput]} />
               </>
             ) : null}
@@ -387,6 +405,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             ) : <>
             <Text style={[styles.noteText, styles.completionLabel]}>مبلغ نهایی کل کار ({order.currencyUnit || 'تومان'})، پیش از کسر کمیسیون</Text>
             <TextInput accessibilityLabel="مبلغ نهایی کل کار" placeholder="مبلغ نهایی" keyboardType="number-pad" editable={!busy}
+              onFocus={event => revealCompletionInput(event.nativeEvent.target)}
               value={completionDrafts[order.id]?.amount || ''} onChangeText={value => setCompletionDraft(order.id, 'amount', value)} style={styles.completionInput} />
             </>}
             </>}
@@ -471,7 +490,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
       </View>
 
       {successAlert && (
-        <View style={styles.alertSuccess}>
+        <View style={styles.alertSuccess} accessibilityLiveRegion="polite">
           <CheckCircle size={18} color="#059669" />
           <Text style={styles.alertSuccessText}>{successAlert}</Text>
         </View>
@@ -556,7 +575,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
 
       {loading && <ActivityIndicator size="large" color={colors.teal} style={{marginTop: 20}} />}
 
-      <ScrollView contentContainerStyle={[styles.listContent, activeTab === 'available' && styles.availableListContent]} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={jobList} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.listContent, activeTab === 'available' && styles.availableListContent]} showsVerticalScrollIndicator={false}>
         {!loading && activeTab === 'available' ? (
           filteredOrders.length === 0 ? (
             listError ? null : <View style={styles.emptyBox}>
@@ -881,7 +900,7 @@ const styles = StyleSheet.create({
   completeButton: { backgroundColor: colors.teal, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
     minHeight: 44,
   },
-  startButtonFull: { marginTop: 10, backgroundColor: colors.teal, borderRadius: 12, paddingVertical: 12, alignItems: 'center', justifyContent: 'center',
+  startButton: { alignSelf: 'center', minWidth: 116, maxWidth: '100%', marginTop: 10, backgroundColor: colors.teal, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center',
     minHeight: 44,
   },
   startStatusText: {

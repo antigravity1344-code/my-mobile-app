@@ -371,7 +371,7 @@ function ActiveOrderHero({
           {time ? (
             <>
               <IconClock color="rgba(255,255,255,0.8)" />
-              <Text style={styles.heroMeta}>{time}</Text>
+              <Text style={[styles.heroMeta, styles.heroTime]} numberOfLines={1}>{time}</Text>
             </>
           ) : null}
           {time && place ? <View style={styles.heroDot} /> : null}
@@ -908,6 +908,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     flexShrink: 1,
   },
+  heroTime: { flexShrink: 0, writingDirection: 'ltr', transform: [{ translateY: 2 }] },
   heroDot: {
     width: 3,
     height: 3,

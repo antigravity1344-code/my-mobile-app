@@ -8,7 +8,7 @@ function digits(value: string): string {
 /** The worker supplies actual values; an empty draft never becomes a booked estimate. */
 export function completionInput(hourly: boolean, hoursText: string, amountText: string):
   { actualHours: number | null; finalAmount: number } | null {
-  const amount = digits(amountText), hours = digits(hoursText);
+  const amount = digits(amountText), hours = digits(hoursText).replace(/[,،]/g, '.').replace(/[\u061c\u200e\u200f]/g, '');
   if (!/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount))) return null;
   if (hourly && (!/^\d+(?:\.\d{1,2})?$/.test(hours) || Number(hours) <= 0 ||
       !Number.isFinite(Number(hours)) || !Number.isSafeInteger(Math.round(Number(hours) * 100)))) return null;
