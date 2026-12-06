@@ -34,7 +34,7 @@ test('customer request acceptance: one specialist, stored price, gender rule, no
   approve(female, 'FEMALE'); approve(male, 'MALE');
 
   const created = await request(server, { method: 'POST', pathname: '/api/customer/requests', token: customer.token, body: {
-    serviceId: 'hourly_labor', startAt: inHours(48), endAt: inHours(49), adjustmentBasisPoints: 9000,
+    serviceId: 'hourly_labor', startAt: inHours(48), endAt: inHours(52), adjustmentBasisPoints: 9000,
     address: 'آدرس آزمایشی ۹', genderPreference: 'FEMALE' } });
   assert.equal(created.status, 201, JSON.stringify(created.json));
   const id = created.json.request.id;
@@ -51,7 +51,7 @@ test('customer request acceptance: one specialist, stored price, gender rule, no
   // متخصص مطابق: سفارش با قیمت ذخیره‌شدهٔ درخواست و آدرس درخواست ساخته می‌شود
   const accepted = await request(server, { method: 'POST', pathname: `/api/workers/me/customer-requests/${id}/accept`, token: female.token, body: {} });
   assert.equal(accepted.status, 201, JSON.stringify(accepted.json));
-  assert.equal(accepted.json.order.price, 900);
+  assert.equal(accepted.json.order.price, 3600);
   assert.equal(accepted.json.order.address, 'آدرس آزمایشی ۹');
 
   // پذیرش دوباره یا توسط متخصص دیگر: ۴۰۹-مانند (۴۰۹ با کد REQUEST_NOT_OPEN)

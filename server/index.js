@@ -12,6 +12,7 @@ const {
 const { createDataStore, normalizeIsoTimestamp } = require('./dataStore');
 const { registerCommissionRoutes } = require('./commissionRoutes');
 const { registerCompletionRoutes } = require('./completionRoutes');
+const customerRequestDurationPolicy = require('./customerRequestDurationPolicy.json');
 const { registerCustomerTrialPayments } = require('./customerTrialPayments');
 const { registerWorkerWalletRoutes } = require('./workerWalletRoutes');
 const { registerPaymentSettingsRoutes } = require('./paymentSettingsRoutes');
@@ -1094,6 +1095,10 @@ app.post('/api/customer/requests', (req, res) => {
   try {
     const now = new Date();
     const input = store.customerRequests.validate(req.body, now, store.customerRequestPolicy.bounds());
+    const minHours = input.serviceId === 'hourly_labor' ? customerRequestDurationPolicy.hourly_labor : 1;
+    if (input.serviceId === 'hourly_labor' && Date.parse(input.endAt) - Date.parse(input.startAt) < minHours * 3600000) {
+      return res.status(400).json({ success: false, code: 'REQUEST_MINIMUM_HOURS', message: 'درخواست کارگر ساعتی باید حداقل ۴ ساعت باشد.' });
+    }
     const body = req.body || {};
     const address = typeof body.address === 'string' ? body.address.trim().slice(0, 300) : '';
     if (!address) return res.status(400).json({ success: false, code: 'ADDRESS_REQUIRED', message: 'آدرس خدمت را وارد کنید.' });

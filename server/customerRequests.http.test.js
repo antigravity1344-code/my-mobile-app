@@ -32,6 +32,10 @@ test('customer request: bounded customer percentage is stored, other order paths
   const base = { serviceId: 'hourly_labor', startAt: inHours(48), endAt: inHours(52), address: 'آدرس آزمایشی' };
 
   // ÙˆØ±ÙˆØ¯ÛŒ Ù…Ø¹ØªØ¨Ø± Ø¯Ø± Ø¨Ø§Ø²Ù‡Ù” Ù…Ø´ØªØ±ÛŒ Ø°Ø®ÛŒØ±Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯
+  const almostFour = new Date(Date.parse(base.startAt) + 239 * 60000).toISOString();
+  const tooShort = await create({ ...base, endAt: almostFour, adjustmentBasisPoints: 9000 });
+  assert.equal(tooShort.status, 400);
+  assert.equal(tooShort.json.code, 'REQUEST_MINIMUM_HOURS');
   const ok = await create({ ...base, adjustmentBasisPoints: 9000 });
   assert.equal(ok.status, 201, JSON.stringify(ok.json));
   assert.equal(ok.json.request.adjustmentBasisPoints, 9000);

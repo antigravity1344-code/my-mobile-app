@@ -1,3 +1,4 @@
+import customerRequestDurationPolicy from '../../../server/customerRequestDurationPolicy.json';
 import { expectedStartAtFromSelection } from '../../utils/expectedStartAt';
 
 export type CustomerRequestGender = 'NO_PREFERENCE' | 'FEMALE' | 'MALE';
@@ -23,6 +24,15 @@ export type CustomerRequestPayload = {
 
 /** درصدهای قابل انتخاب مشتری؛ سرور همین بازه را دوباره بررسی می‌کند (۷۰٪ تا ۱۳۰٪ تعرفه). */
 export const CUSTOMER_REQUEST_PERCENTS = [70, 80, 90, 100, 110, 120, 130] as const;
+
+export function customerRequestMinimumHours(serviceId: string): number {
+  return serviceId === 'hourly_labor' ? customerRequestDurationPolicy.hourly_labor : 1;
+}
+
+export function customerRequestHoursFor(serviceId: string): readonly number[] {
+  return CUSTOMER_REQUEST_HOURS.filter((hours) => hours >= customerRequestMinimumHours(serviceId));
+}
+
 export const CUSTOMER_REQUEST_HOURS = [1, 2, 3, 4] as const;
 
 /**
@@ -36,6 +46,7 @@ export function buildCustomerRequestPayload(form: CustomerRequestForm): { ok: tr
   if (!address) return { ok: false, message: 'آدرس خدمت را وارد کنید.' };
   if (!(CUSTOMER_REQUEST_PERCENTS as readonly number[]).includes(form.percent)) return { ok: false, message: 'درصد قیمت معتبر نیست.' };
   if (!(CUSTOMER_REQUEST_HOURS as readonly number[]).includes(form.hours)) return { ok: false, message: 'مدت کار معتبر نیست.' };
+  if (form.hours < customerRequestMinimumHours(form.serviceId)) return { ok: false, message: 'درخواست کارگر ساعتی باید حداقل ۴ ساعت باشد.' };
   const startAt = expectedStartAtFromSelection(form.dateString, `${String(form.hour).padStart(2, '0')}:00`);
   if (!startAt) return { ok: false, message: 'زمان انتخاب‌شده معتبر نیست.' };
   const endAt = new Date(Date.parse(startAt) + form.hours * 3600000).toISOString();

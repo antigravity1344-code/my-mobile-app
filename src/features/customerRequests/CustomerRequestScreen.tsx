@@ -7,7 +7,8 @@ import { buildJalaliDateOptions, toPersianDigits } from '../../utils/jalaliDateO
 import { cancelCustomerRequest, createCustomerRequest, listCustomerRequests, loadCustomerRequestBounds, type CustomerRequestView } from './customerRequestApi';
 import {
   buildCustomerRequestPayload,
-  CUSTOMER_REQUEST_HOURS,
+  customerRequestHoursFor,
+  customerRequestMinimumHours,
   CUSTOMER_REQUEST_PERCENTS,
   type CustomerRequestGender,
 } from './customerRequestPayload';
@@ -35,6 +36,7 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
   const [dayIndex, setDayIndex] = useState<number | null>(1);
   const [hour, setHour] = useState<number | null>(null);
   const [hours, setHours] = useState<number>(1);
+  const selectedHours = Math.max(hours, customerRequestMinimumHours(serviceId));
   const [bounds, setBounds] = useState<{ minPercent: number; maxPercent: number }>({ minPercent: 70, maxPercent: 130 });
   const percentChoices = CUSTOMER_REQUEST_PERCENTS.filter((value) => value >= bounds.minPercent && value <= bounds.maxPercent);
   const [percent, setPercent] = useState<number>(100);
@@ -67,7 +69,7 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
       serviceId,
       dateString: day ? day.dateString : null,
       hour,
-      hours,
+      hours: selectedHours,
       percent,
       address,
       gender,
@@ -117,8 +119,8 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
 
       <Text style={styles.label}>مدت کار (ساعت)</Text>
       <View style={styles.chips}>
-        {CUSTOMER_REQUEST_HOURS.map((value) => (
-          <Chip key={value} selected={hours === value} label={toPersianDigits(value)} onPress={() => setHours(value)} />
+        {customerRequestHoursFor(serviceId).map((value) => (
+          <Chip key={value} selected={selectedHours === value} label={toPersianDigits(value)} onPress={() => setHours(value)} />
         ))}
       </View>
 
