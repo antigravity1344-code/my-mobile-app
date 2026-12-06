@@ -1,0 +1,42 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 7cbf2fe..c04fe35 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -114,8 +114,8 @@ android {
+     productFlavors {
+         customer {
+             dimension "app"
+-            applicationId 'com.paksho.customer'
+-            manifestPlaceholders = [appName: "پاکشو (مشتریان)", expoUpdateUrl: "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
++            applicationId 'com.paksho.customer.taftan'
++            manifestPlaceholders = [appName: "Paksho Taftan Test", expoUpdateUrl: "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
+             buildConfigField "String", "APP_FLAVOR", "\"customer\""
+         }
+         worker {
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 32c0b6c..78248ad 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -13,8 +13,8 @@
+       <data android:scheme="https"/>
+     </intent>
+   </queries>
+-  <application android:name=".MainApplication" android:label="${appName}" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="true" android:theme="@style/AppTheme" android:supportsRtl="true" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="true" tools:targetApi="28">
+-    <meta-data android:name="expo.modules.updates.ENABLED" android:value="true"/>
++  <application android:name=".MainApplication" android:label="${appName}" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" android:theme="@style/AppTheme" android:supportsRtl="true" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="false" tools:targetApi="28">
++    <meta-data android:name="expo.modules.updates.ENABLED" android:value="false"/>
+     <meta-data android:name="expo.modules.updates.EXPO_UPDATE_URL" android:value="${expoUpdateUrl}"/>
+     <meta-data android:name="expo.modules.updates.EXPO_RUNTIME_VERSION" android:value="${expoRuntimeVersion}"/>
+     <meta-data android:name="expo.modules.updates.UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY" android:value="${expoUpdateRequestHeaders}"/>
+diff --git a/src/api/apiClient.ts b/src/api/apiClient.ts
+index 7b6eb3f..a2e4bc6 100644
+--- a/src/api/apiClient.ts
++++ b/src/api/apiClient.ts
+@@ -34,6 +34,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
+     const { headers: optionHeaders, ...rest } = options;
+     const headers: Record<string, string> = {
+       Accept: 'application/json',
++      ...(process.env.EXPO_PUBLIC_PAKSHO_TRIAL_TOKEN ? { "X-Paksho-Trial-Key": process.env.EXPO_PUBLIC_PAKSHO_TRIAL_TOKEN } : {}),
+       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+     };
+ 
