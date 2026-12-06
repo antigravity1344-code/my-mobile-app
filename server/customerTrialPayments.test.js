@@ -34,7 +34,8 @@ test('route is absent unless all trial guards are met',async t=>{
 test('owned completed order yields one test receipt and leaves actual payment pending',async t=>{
  const h=await fixture(t);assert.equal(h.registered,true);
  assert.equal((await h.api('start',{orderId:'order-test',amount:1})).http,400);
- const started=await h.start();assert.equal(started.amount,250000);assert.equal(started.testOnly,true);
+ h.order.pricing.currencyUnit='تومان';
+ const started=await h.start();assert.equal(started.amount,250000);assert.equal(started.currency,'toman');assert.equal(started.testOnly,true);
  const results=await Promise.all([h.api('verify',{authority:started.authority}),h.api('verify',{authority:started.authority})]);
  assert.equal(results[0].http,200);assert.equal(results[0].testOnly,true);assert.match(results[0].refId,/^TEST-RECEIPT-/);
  assert.deepEqual(results[0],results[1]);assert.equal(h.order.paymentStatus,'PENDING');
