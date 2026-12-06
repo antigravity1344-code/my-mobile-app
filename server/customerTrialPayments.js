@@ -28,7 +28,8 @@ function registerCustomerTrialPayments(app, { store, requireUser, env = process.
     }
     const completion = store.completionFor(order);
     const amount = completion?.finalAmount;
-    const currency = order.pricing?.currencyUnit;
+    const storedUnit = order.pricing?.currencyUnit;
+    const currency = storedUnit === 'تومان' ? 'toman' : storedUnit === 'ریال' ? 'rial' : storedUnit;
     if (!Number.isSafeInteger(amount) || amount <= 0 || !['toman','rial'].includes(currency)) {
       fail(res,409,'ORDER_NOT_READY'); return null;
     }
