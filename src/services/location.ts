@@ -22,38 +22,40 @@ export const requestLocationPermission = async (): Promise<LocationPermission> =
   }
 };
 
-export const getCurrentPosition = async (): Promise<AddressCoordinates | null> => {
+export type LocationFailure = 'permission_denied' | 'services_disabled' | 'timeout' | 'unavailable';
+export type LocationResult =
+  | { ok: true; coordinates: AddressCoordinates }
+  | { ok: false; reason: LocationFailure };
+
+export const getCurrentPositionDetails = async (): Promise<LocationResult> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') return null;
+    if (status !== 'granted') return { ok: false, reason: 'permission_denied' };
+    if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_disabled' };
 
-    // High-accuracy GPS can wait indefinitely indoors on Android. Prefer a
-    // recent device fix, then ask Android for a balanced foreground fix and
-    // let it offer its own location-settings dialog when necessary.
-    if (!(await Location.hasServicesEnabledAsync())) return null;
-    const recent = await Location.getLastKnownPositionAsync({
-      maxAge: 2 * 60 * 1000,
-      requiredAccuracy: 1_000,
-    });
-    const location =
-      recent ??
-      (await Promise.race([
-        Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-          mayShowUserSettingsDialog: true,
-        }),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
-      ]));
-    if (!location) return null;
-
-    return {
-      latitude: location.coords.latitude,
-      longitude: location.coords.longitude,
-    };
-  } catch (error) {
-    console.warn('[Location] getCurrentPosition failed:', error);
-    return null;
+    // Prefer a recent fix; otherwise limit the balanced Android request to 15 seconds.
+    const recent = await Location.getLastKnownPositionAsync({ maxAge: 2 * 60 * 1000, requiredAccuracy: 1_000 });
+    const timedOut = Symbol('location-timeout');
+    const location = recent ?? (await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: true }),
+      new Promise<typeof timedOut>((resolve) => { timer = setTimeout(() => resolve(timedOut), 15_000); }),
+    ]));
+    if (location === timedOut) return { ok: false, reason: 'timeout' };
+    const { latitude, longitude } = location.coords;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return { ok: false, reason: 'unavailable' };
+    return { ok: true, coordinates: { latitude, longitude } };
+  } catch {
+    // Do not log provider errors: they can include device or location information.
+    return { ok: false, reason: 'unavailable' };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
+};
+
+export const getCurrentPosition = async (): Promise<AddressCoordinates | null> => {
+  const result = await getCurrentPositionDetails();
+  return result.ok ? result.coordinates : null;
 };
 
 export const watchUserLocation = async (

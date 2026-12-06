@@ -10,6 +10,13 @@ describe('GPS feedback', () => {
     expect(messageForGpsResult(false)).toEqual({ tone: 'error', message: GPS_UNAVAILABLE_MESSAGE });
   });
 
+  it('describes known failures without guessing the cause of unknown ones', () => {
+    expect(messageForGpsResult(false, 'permission_denied').message).toContain('مجوز');
+    expect(messageForGpsResult(false, 'services_disabled').message).toContain('خاموش');
+    expect(messageForGpsResult(false, 'timeout').message).toContain('زمان انتظار');
+    expect(messageForGpsResult(false, 'unavailable').message).toBe(GPS_UNAVAILABLE_MESSAGE);
+  });
+
   it('allows only one request at a time and permits retry after it finishes', () => {
     const gate = createGpsRequestGate();
     const first = gate.begin()!;

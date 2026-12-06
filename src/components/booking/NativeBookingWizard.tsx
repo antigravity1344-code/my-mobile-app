@@ -24,7 +24,7 @@ import { SERVICES_CATALOG } from '../../config/servicesData';
 import { getStaircaseRates, hourlyDurationChoices, isDetergentBookable, isServiceEnabled, serviceMinimumHours, servicePricingMode, useServiceAvailability } from '../../config/serviceAvailability';
 import { quoteLineLabel } from '../../features/orders/services/quoteLineLabel';
 import { buildJalaliDateOptions, toPersianDigits } from '../../utils/jalaliDateOptions';
-import { getCurrentPosition } from '../../services/location';
+import { getCurrentPositionDetails } from '../../services/location';
 import type { JalaliDateOption } from '../../types/booking';
 import { CleaningService } from '../../types/service';
 import { normalizePersianDigits, getAddressValidationErrors } from '../../utils/bookingValidation';
@@ -353,10 +353,10 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
     if (!request) return;
     setGpsLoading(true);
     setGpsFeedback(null);
-    const coordinates = await getCurrentPosition().catch(() => null);
+    const result = await getCurrentPositionDetails();
     if (!gpsRequestGate.current.finish(request)) return;
-    if (coordinates) booking.updateAddressField('coordinates', coordinates);
-    setGpsFeedback(messageForGpsResult(Boolean(coordinates)));
+    if (result.ok) booking.updateAddressField('coordinates', result.coordinates);
+    setGpsFeedback(messageForGpsResult(result.ok, result.ok ? undefined : result.reason));
     setGpsLoading(false);
   };
 

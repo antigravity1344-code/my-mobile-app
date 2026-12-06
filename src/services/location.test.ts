@@ -1,4 +1,4 @@
-import { getCurrentPosition } from './location';
+import { getCurrentPosition, getCurrentPositionDetails } from './location';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,10 +14,31 @@ vi.mock('expo-location', () => mockLocation);
 
 describe('getCurrentPosition', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mockLocation.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' });
     mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
     mockLocation.getLastKnownPositionAsync.mockResolvedValue(null);
+  });
+
+  it('distinguishes missing permission and disabled services', async () => {
+    mockLocation.requestForegroundPermissionsAsync.mockResolvedValueOnce({ status: 'denied' });
+    await expect(getCurrentPositionDetails()).resolves.toEqual({ ok: false, reason: 'permission_denied' });
+    expect(mockLocation.hasServicesEnabledAsync).not.toHaveBeenCalled();
+    mockLocation.hasServicesEnabledAsync.mockResolvedValue(false);
+    await expect(getCurrentPositionDetails()).resolves.toEqual({ ok: false, reason: 'services_disabled' });
+    expect(mockLocation.getLastKnownPositionAsync).not.toHaveBeenCalled();
+  });
+
+  it('reports the expiry of a fresh fix separately from an unexpected error', async () => {
+    vi.useFakeTimers();
+    try {
+      mockLocation.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}));
+      const result = getCurrentPositionDetails();
+      await vi.advanceTimersByTimeAsync(15000);
+      await expect(result).resolves.toEqual({ ok: false, reason: 'timeout' });
+    } finally { vi.useRealTimers(); }
+    mockLocation.getCurrentPositionAsync.mockRejectedValue(new Error('provider failed'));
+    await expect(getCurrentPositionDetails()).resolves.toEqual({ ok: false, reason: 'unavailable' });
   });
 
   it('uses a recent fix without waiting for a new GPS fix', async () => {
