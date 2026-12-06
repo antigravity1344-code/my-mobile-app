@@ -1,12 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { GPS_UNAVAILABLE_MESSAGE, messageForGpsResult } from './gpsFeedback';
+import { createGpsRequestGate, GPS_RECEIVED_MESSAGE, GPS_UNAVAILABLE_MESSAGE, messageForGpsResult } from './gpsFeedback';
 
-describe('messageForGpsResult', () => {
-  it('is silent when coordinates were found', () => {
-    expect(messageForGpsResult(true)).toBeNull();
+describe('GPS feedback', () => {
+  it('confirms that coordinates were found without promising an address lookup', () => {
+    expect(messageForGpsResult(true)).toEqual({ tone: 'success', message: GPS_RECEIVED_MESSAGE });
   });
 
-  it('asks the user to continue without GPS when coordinates are missing', () => {
-    expect(messageForGpsResult(false)).toBe(GPS_UNAVAILABLE_MESSAGE);
+  it('offers manual address entry when coordinates are missing', () => {
+    expect(messageForGpsResult(false)).toEqual({ tone: 'error', message: GPS_UNAVAILABLE_MESSAGE });
+  });
+
+  it('allows only one request at a time and permits retry after it finishes', () => {
+    const gate = createGpsRequestGate();
+    const first = gate.begin()!;
+    expect(gate.begin()).toBeNull();
+    expect(gate.finish(first)).toBe(true);
+    expect(gate.begin()).not.toBeNull();
+  });
+
+  it('discards a late result after the city changes without clearing the next request', () => {
+    const gate = createGpsRequestGate();
+    const old = gate.begin()!;
+    gate.invalidate();
+    const next = gate.begin()!;
+    expect(gate.finish(old)).toBe(false);
+    expect(gate.begin()).toBeNull();
+    expect(gate.finish(next)).toBe(true);
   });
 });

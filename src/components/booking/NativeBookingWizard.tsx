@@ -41,7 +41,7 @@ import { bookingReview, bookingSubmitEnabled, quoteForSubmittedAttempt } from '.
 import { createSubmitGuard } from './submitGuard';
 import { computeRevealDelta } from './keyboardReveal';
 import { addressFieldTone, firstAddressHint } from './addressFieldTone';
-import { messageForGpsResult } from './gpsFeedback';
+import { createGpsRequestGate, messageForGpsResult } from './gpsFeedback';
 import { RTL_SINGLE_LINE_INPUT } from '../native/rtlInput';
 import {
   attemptAfterSubmit,
@@ -155,7 +155,8 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
   const { addNewOrder } = useOrders();
   const dates = useMemo(makeDates, []);
   const [gpsLoading, setGpsLoading] = useState(false);
-  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [gpsFeedback, setGpsFeedback] = useState<ReturnType<typeof messageForGpsResult> | null>(null);
+  const gpsRequestGate = useRef(createGpsRequestGate());
   const [submissionState, setSubmissionState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [submissionMessage, setSubmissionMessage] = useState<string | null>(null);
   const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
@@ -341,18 +342,22 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
     booking.setStep(2);
   };
 
+  const clearGpsFeedback = () => {
+    gpsRequestGate.current.invalidate();
+    setGpsLoading(false);
+    setGpsFeedback(null);
+  };
+
   const useGps = async () => {
+    const request = gpsRequestGate.current.begin();
+    if (!request) return;
     setGpsLoading(true);
-    setGpsError(null);
-    try {
-      const coordinates = await getCurrentPosition();
-      if (coordinates) booking.updateAddressField('coordinates', coordinates);
-      setGpsError(messageForGpsResult(Boolean(coordinates)));
-    } catch {
-      setGpsError(messageForGpsResult(false));
-    } finally {
-      setGpsLoading(false);
-    }
+    setGpsFeedback(null);
+    const coordinates = await getCurrentPosition().catch(() => null);
+    if (!gpsRequestGate.current.finish(request)) return;
+    if (coordinates) booking.updateAddressField('coordinates', coordinates);
+    setGpsFeedback(messageForGpsResult(Boolean(coordinates)));
+    setGpsLoading(false);
   };
 
   const addressErrors = getAddressValidationErrors(booking.addressDetails);
@@ -771,9 +776,12 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
               هنوز آدرس ذخیره‌شده‌ای ندارید. می‌توانید از پروفایل اضافه کنید یا همین‌جا وارد کنید.
             </Text>
           )}
-          <Pressable onPress={useGps} style={styles.gpsButton}><MapPin size={18} color={colors.teal} /><Text style={styles.gpsText}>{gpsLoading ? 'در حال دریافت موقعیت...' : 'استفاده از موقعیت فعلی'}</Text>{gpsLoading && <ActivityIndicator color={colors.teal} />}</Pressable>
-          {gpsError ? <Text style={styles.errorMessage}>{gpsError}</Text> : null}
+          <Pressable onPress={useGps} disabled={gpsLoading} accessibilityState={{ disabled: gpsLoading, busy: gpsLoading }} style={styles.gpsButton}><MapPin size={18} color={colors.teal} /><Text style={styles.gpsText}>{gpsLoading ? 'در حال دریافت موقعیت...' : 'استفاده از موقعیت فعلی'}</Text>{gpsLoading && <ActivityIndicator color={colors.teal} />}</Pressable>
+          {gpsFeedback ? (
+            <Text accessibilityLiveRegion="polite" style={gpsFeedback.tone === 'success' ? styles.successMessage : styles.errorMessage}>{gpsFeedback.message}</Text>
+          ) : null}
           <AddressCityPicker value={booking.addressDetails} onSelectCity={city => {
+            if (booking.addressDetails.cityId !== city.id) clearGpsFeedback();
             setSelectedSavedAddressId(null);
             booking.setAddressDetails(prev => ({ ...prev, cityId: city.id, city: city.name,
               ...(prev.cityId !== city.id ? { district: '', coordinates: { latitude: 0, longitude: 0 } } : {}) }));
