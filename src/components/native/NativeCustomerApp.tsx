@@ -7,7 +7,7 @@ import { CustomerOnboardingModal } from './CustomerOnboardingModal';
 import { NativeBookingWizard } from '../booking/NativeBookingWizard';
 import { CustomerOffersScreen } from '../../features/offers/CustomerOffersScreen';
 import { CustomerRequestScreen } from '../../features/customerRequests/CustomerRequestScreen';
-import { offerDurationChoices, setOfferBookingDraft } from '../../features/offers/offerBookingDraft';
+import { offerBookingStartSlot, offerDurationChoices, setOfferBookingDraft } from '../../features/offers/offerBookingDraft';
 import { setDirectRequestDraft } from '../../features/orders/services/directRequestDraft';
 import { offerStartSelection, type CustomerOffer } from '../../features/offers/customerOffersModel';
 import { buildJalaliDateOptions } from '../../utils/jalaliDateOptions';
@@ -171,15 +171,14 @@ export const NativeCustomerApp: React.FC = () => {
   const bookOffer = (offer: CustomerOffer) => {
     const service = SERVICES_CATALOG.find((item) => item.id === offer.serviceId && item.isVisible && isServiceEnabled(item.id));
     const start = offerStartSelection(offer.startAt);
-    const end = offerStartSelection(offer.endAt);
     const minHours = offer.quantity ?? 1;
     const choices = offerDurationChoices(offer.startAt, offer.endAt, minHours);
-    if (!service || !start || !end || !choices.length) return;
+    if (!service || !start || !choices.length) return;
     booking.resetBooking();
     booking.setSelectedService(service);
     const day = buildJalaliDateOptions(new Date(), 100).find((item) => item.dateString === start.dateString);
     booking.setSelectedDate(day ?? { dateString: start.dateString, dayOfWeek: '', dayOfMonth: start.dayOfMonth, monthName: '' });
-    booking.setSelectedTimeSlot({ id: `offer-${offer.id}`, startTime: start.startTime, endTime: end.startTime, label: 'ساعت پیشنهادی متخصص', period: 'MORNING', isAvailable: true });
+    booking.setSelectedTimeSlot(offerBookingStartSlot(offer.id, start.startTime));
     booking.setDurationHours(choices[0]);
     booking.setServiceOption('offerId', offer.id);
     setOfferBookingDraft({ offerId: offer.id, startAt: offer.startAt, endAt: offer.endAt, workerName: offer.worker.name, minHours });

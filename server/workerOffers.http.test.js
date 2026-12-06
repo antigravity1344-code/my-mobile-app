@@ -108,7 +108,7 @@ test('worker offers: create, list, book through signed quote, tamper resistance'
 
   const place = (token, body) => request(server, { method: 'POST', pathname: '/api/orders', token, body });
   const orderBody = (extra = {}) => ({
-    serviceTitle: 'خدمت', address: 'آدرس آزمایشی', date: '1405-01-01', time: '10:00',
+    serviceTitle: 'خدمت', address: 'آدرس آزمایشی', date: '1405-01-01', time: 'ساعت پیشنهادی متخصص (۰۹:۰۰ تا ۱۳:۰۰)',
     serviceId: 'hourly', quantity: 3, durationHours: 3, options: { offerId },
     quoteToken: q.quoteToken, confirmedTotal: 2100, expectedStartAt: startAt, ...extra,
   });
@@ -128,6 +128,8 @@ test('worker offers: create, list, book through signed quote, tamper resistance'
   assert.equal(booked.status, 200);
   assert.equal(booked.json.order.price, 2100);
   assert.equal(booked.json.order.status, 'ACCEPTED');
+  const exactTime = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Tehran', hourCycle:'h23', hour:'2-digit', minute:'2-digit'}).format(new Date(startAt));
+  assert.equal(booked.json.order.time, exactTime);
   assert.equal(booked.json.order.cleanerId, workerLogin.user.id);
   assert.equal(
     harness.store.listNotifications(customer.user.id)

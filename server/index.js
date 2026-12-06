@@ -1130,7 +1130,7 @@ app.get('/api/workers/me/customer-requests', (req, res) => {
 
 // پذیرش درخواست ساعت دلخواه توسط متخصص: سفارش با قیمت ذخیره‌شدهٔ همان درخواست ساخته می‌شود (فقط سرور قیمت را می‌دهد).
 function tehranClockText(ms) {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', hour12: false, hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));
   const pick = (type) => parts.find((item) => item.type === type)?.value || '00';
   return `${pick('hour')}:${pick('minute')}`;
 }
@@ -1588,6 +1588,7 @@ app.post('/api/orders', (req, res) => {
         message: 'زمان کار باید کاملاً داخل بازهٔ پیشنهاد متخصص باشد.',
       });
     }
+    newOrder.time = tehranClockText(startMs);
     offerWorker = store.getUser(offer.workerId);
   }
 
