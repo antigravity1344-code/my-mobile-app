@@ -57,6 +57,10 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
         return { clear: () => clearTimeout(id) };
       },
     );
+    const isOtpVerification = endpoint === '/auth/verify-otp';
+    const reportOtpResponse = (stage: 'empty' | 'invalid_json' | 'invalid_success', status: number) => {
+      if (isOtpVerification) console.warn('[Paksho OTP] response', stage, status);
+    };
     let response: Response;
     let text: string;
     try {
@@ -71,6 +75,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
       timeout.clear();
     }
     if (!text) {
+      reportOtpResponse('empty', response.status);
       return {
         success: false,
         message: GENERIC_ERROR_MESSAGE,
@@ -79,6 +84,9 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 
     try {
       const parsed = JSON.parse(text);
+      if (response.ok && (!parsed || parsed.success !== true || !parsed.user || typeof parsed.token !== 'string')) {
+        reportOtpResponse('invalid_success', response.status);
+      }
       // کد وضعیت خطا (مثلاً ۴۰۱) را به پاسخ اضافه می‌کنیم تا صفحه‌ها بتوانند پایان نشست را تشخیص دهند.
       if (!response.ok && parsed && typeof parsed === 'object' && !Array.isArray(parsed) && !('httpStatus' in parsed)) {
         parsed.httpStatus = response.status;
@@ -89,6 +97,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
       if (isSessionExpiredResponse(parsed, { hadToken: Boolean(token), endpoint })) emitSessionExpired();
       return parsed;
     } catch {
+      reportOtpResponse('invalid_json', response.status);
       return {
         success: false,
         message: GENERIC_ERROR_MESSAGE,
