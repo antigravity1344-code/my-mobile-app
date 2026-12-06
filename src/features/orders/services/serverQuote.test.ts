@@ -106,6 +106,21 @@ describe('server quote contract', () => {
     });
   });
 
+  it('uses the entered painting area even when it is not a priced tariff option', () => {
+    setPricingRules([{ serviceId: 'building_painting', model: 'area', optionIds: ['providePaint'], exemptFromTierLock: false }]);
+    const selection = {
+      serviceId: 'building_painting', pricingType: 'per_sqm', durationHours: 4,
+      serviceOptions: { area: 10, providePaint: false, fullPutty: true, price: 9999 },
+    };
+    expect(buildQuoteRequest(selection)).toEqual({
+      ok: true, body: { serviceId: 'building_painting', quantity: 10, options: { providePaint: false } },
+    });
+    expect(quoteSelectionKey(selection)).not.toBe(quoteSelectionKey({
+      ...selection, serviceOptions: { ...selection.serviceOptions, area: 11 },
+    }));
+    expect(buildQuoteRequest({ ...selection, serviceOptions: { ...selection.serviceOptions, area: 0 } }).ok).toBe(false);
+  });
+
   it('sends the chosen worker tier and keeps an offer booking on its own price', () => {
     const tiered = buildQuoteRequest({
       serviceId: 'home_unit_cleaning',

@@ -188,7 +188,8 @@ export function buildQuoteRequest(
   if (selection.pricingType === 'fixed') {
     return { ok: true, body: withWorkerTier({ serviceId, options }, selection, options) };
   }
-  const quantity = positiveIntegerOption(options);
+  // The form quantity is separate from the tariff allowlist of priced options.
+  const quantity = positiveIntegerOption(quoteOptions(selection.serviceOptions));
   if (quantity == null) return { ok: false, message: 'تعداد یا متراژ را انتخاب کنید.' };
   return { ok: true, body: withWorkerTier({ serviceId, quantity, options }, selection, options) };
 }
