@@ -12,6 +12,7 @@ const {
 const { createDataStore, normalizeIsoTimestamp } = require('./dataStore');
 const { registerCommissionRoutes } = require('./commissionRoutes');
 const { registerCompletionRoutes } = require('./completionRoutes');
+const { registerCustomerTrialPayments } = require('./customerTrialPayments');
 const { registerWorkerWalletRoutes } = require('./workerWalletRoutes');
 const { registerPaymentSettingsRoutes } = require('./paymentSettingsRoutes');
 const { registerServiceAreaRoutes } = require('./serviceAreaRoutes');
@@ -2271,6 +2272,7 @@ app.get('/api/loyalty', (req, res) => {
 });
 
 registerCompletionRoutes(app, {store,requireUser,requireAdmin,customerView:customerOrderView,workerView:workerAssignedOrderView});
+registerCustomerTrialPayments(app, {store,requireUser});
 registerCommissionRoutes(app, { policy: store.commissionPolicy, requireUser, requireAdmin });
 app.get('/api/admin/offer-policy', requireAdmin, (req, res) => {
   res.set('Cache-Control', 'no-store');
