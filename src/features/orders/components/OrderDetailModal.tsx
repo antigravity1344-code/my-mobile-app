@@ -373,8 +373,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {/* Financial Invoice Breakdown */}
             <View style={styles.card}>
               <View style={styles.cardHeadingRow}>
-                <Receipt size={17} color="#059669" />
-                <Text style={styles.cardHeading}>صورت‌حساب شفاف</Text>
+                <View pointerEvents="none" style={styles.sectionHeadingIcon}><Receipt size={17} color="#059669" /></View>
+                <Text style={[styles.cardHeading, styles.sectionHeadingWithIconText]}>صورت‌حساب شفاف</Text>
               </View>
               <View style={styles.invoiceLine}>
                 <Text style={styles.invoiceLabel}>مبلغ پایه سرویس</Text>
@@ -483,8 +483,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {showCancelPrompt && isCancellable && (
               <View style={styles.cancelBox}>
                 <View style={styles.cancelBoxTitleRow}>
-                  <AlertTriangle size={18} color="#b91c1c" />
-                  <Text style={styles.cancelBoxTitle}>تأیید لغو سفارش</Text>
+                  <View pointerEvents="none" style={styles.sectionHeadingIcon}><AlertTriangle size={18} color="#b91c1c" /></View>
+                  <Text style={[styles.cancelBoxTitle, styles.sectionHeadingWithIconText]}>تأیید لغو سفارش</Text>
                 </View>
                 <Text style={styles.cancelBoxDesc}>
                   {cancelPreview || 'آیا از لغو این سفارش اطمینان دارید؟ در صورت لغو، هماهنگی‌های انجام شده با کارشناس متوقف خواهد شد.'}
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
   startPromptTitle: {
     ...type.bold,
     ...fa,
-    fontWeight: '400', fontSize: 14, color: '#115e59', textAlign: 'right'
+    fontWeight: '400', fontSize: 14, color: '#115e59', textAlign: 'center'
   },
   startPromptDescription: {
     ...type.regular,
@@ -772,16 +772,22 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 13,
     color: '#334155',
-    textAlign: 'right',
+    textAlign: 'center',
     marginBottom: 10,
 
   },
   cardHeadingRow: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: 6,
+    position: 'relative',
     marginBottom: 10,
-
+  },
+  sectionHeadingIcon: {
+    position: 'absolute',
+    right: 0,
+    top: 2,
+  },
+  sectionHeadingWithIconText: {
+    paddingHorizontal: 24,
+    marginBottom: 0,
   },
   cleanerRow: {
     flexDirection: 'row-reverse',
@@ -1026,11 +1032,8 @@ const styles = StyleSheet.create({
 
   },
   cancelBoxTitleRow: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: 6,
+    position: 'relative',
     marginBottom: 6,
-
   },
   cancelBoxTitle: {
     ...type.bold,
@@ -1038,6 +1041,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 13,
     color: '#991b1b',
+    textAlign: 'center',
 
   },
   cancelBoxDesc: {

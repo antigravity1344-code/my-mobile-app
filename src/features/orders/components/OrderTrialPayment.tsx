@@ -73,7 +73,7 @@ export function OrderTrialPayment({ orderId }: { orderId: string }) {
   };
 
   return <View style={styles.panel}>
-    <Text style={styles.heading}>پرداخت آزمایشی تفتان</Text>
+    <Text style={[styles.heading, styles.panelTitle]}>پرداخت آزمایشی تفتان</Text>
     <Text style={styles.text}>این آزمون به بانک وصل نیست و هیچ مبلغی کسر نمی‌شود.</Text>
     {started ? <Text style={styles.text}>مبلغ آزمایشی: {amountText}</Text> : null}
     {receipt ? <Text accessibilityLiveRegion="polite" style={styles.text}>رسید آزمایشی صادر شد: {receipt}</Text> : null}
@@ -87,6 +87,7 @@ export function OrderTrialPayment({ orderId }: { orderId: string }) {
 const styles = StyleSheet.create({
   panel: { padding: 12, marginTop: 12, borderWidth: 1, borderColor: '#B9CFCC', borderRadius: 10, gap: 7, backgroundColor: '#F3FAF9' },
   heading: { color: '#124B46', fontWeight: '700', textAlign: 'right' },
+  panelTitle: { textAlign: 'center' },
   text: { color: '#234744', textAlign: 'right' },
   button: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: '#DDEFEA', borderRadius: 8 },
 });
