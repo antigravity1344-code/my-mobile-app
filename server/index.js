@@ -250,6 +250,16 @@ function publicUser(user) {
   };
 }
 
+function otpUserView(user) {
+  const view = publicUser(user);
+  // Temporary opt-in mitigation for incomplete large login responses. Never change stored profile data.
+  if (!view || process.env.PAKSHO_COMPACT_OTP_RESPONSE !== '1' ||
+      typeof view.avatar !== 'string' || Buffer.byteLength(view.avatar, 'utf8') <= 8 * 1024) {
+    return view;
+  }
+  return { ...view, avatar: '', avatarDeferred: true };
+}
+
 function adminUserView(user) {
   const base = publicUser(user);
   if (!base) return null;
@@ -552,7 +562,7 @@ app.post('/api/auth/verify-otp', (req, res) => {
 
   res.json({
     success: true,
-    user: publicUser(user),
+    user: otpUserView(user),
     token: issueUserSession(user)
   });
 });
