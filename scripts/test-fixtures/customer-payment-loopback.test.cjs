@@ -89,3 +89,25 @@ test('session and order ownership are enforced before start and verify',async t=
  assert.equal((await h.api('verify',{authority},'test-session-other')).status,404);
  assert.equal(h.receipts.size,0);
 });
+
+test('customer client crosses real loopback HTTP from start to isolated receipt',async t=>{
+ const h=await fixture(t);
+ const {customerTrialPayment}=await import('./customerTrialPayment.ts');
+ let requests=0;
+ const client=customerTrialPayment({enabled:true,send:async(path,init)=>{
+  requests++;
+  assert.match(path,/^\/test-payments\/(start|verify)$/);
+  const r=await fetch('http://127.0.0.1:'+h.server.address().port+path,
+   {...init,headers:{'Content-Type':'application/json',Authorization:'Bearer test-session-c'}});
+  return r.json();
+ }});
+ assert.deepEqual(await client.start('unfinished-order'),{ok:false,code:'ORDER_NOT_READY'});
+ const start=await client.start('test-order');
+ assert.equal(start.ok,true);assert.equal(start.amount,250000);assert.equal(start.currency,'toman');
+ assert.deepEqual(await client.verify(start.authority),{ok:false,code:'PENDING'});
+ h.setFixtureOutcome(start.authority,'APPROVED');
+ const receipt=await client.verify(start.authority);
+ assert.equal(receipt.ok,true);assert.match(receipt.refId,/^TEST-RECEIPT-/);assert.equal(receipt.amount,start.amount);
+ assert.deepEqual(await client.verify(start.authority),receipt);
+ assert.equal(h.receipts.size,1);assert.equal(requests,5);
+});
