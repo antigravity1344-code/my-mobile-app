@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatStoredAmount } from '../../features/orders/services/money';
+import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerWallet, type WorkerWallet } from '../../features/worker/services/workerFinance';
 import { previewActive } from './previewRuntime';
 import { WORKER_MANUAL_TOPUP_HELP, WORKER_ONLINE_TOPUP_HELP, WORKER_ONLINE_TOPUP_LABEL, WORKER_WALLET_EXPLANATION } from '../../features/worker/services/workerFinanceCopy';
@@ -39,7 +39,7 @@ export const WorkerWalletNativePanel: React.FC = () => {
     {error ? <View><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh}><Text style={styles.refreshText}>تلاش دوباره</Text></Pressable></View> : null}
     {wallet ? <>
       <Text style={styles.section}>مانده‌ها</Text>
-      {wallet.balances.length ? wallet.balances.map((item, index) => <View key={`${item.currencyUnit}-${index}`} style={styles.row}><Text style={styles.amount}>{formatStoredAmount(item.balance, item.currencyUnit)}</Text><Text style={styles.label}>{item.currencyUnit}</Text></View>) : <Text style={styles.note}>مانده‌ای ثبت نشده است.</Text>}
+      {wallet.balances.length ? wallet.balances.map((item, index) => <View key={`${item.currencyUnit}-${index}`} style={styles.row}><Text style={styles.amount}>{formatStoredAmount(item.balance, item.currencyUnit)}</Text><Text style={styles.label}>{displayCurrencyUnit(item.currencyUnit)}</Text></View>) : <Text style={styles.note}>مانده‌ای ثبت نشده است.</Text>}
       <Text style={styles.section}>گردش کیف پول</Text>
       {wallet.transactions.length ? wallet.transactions.map(item => <View key={item.id} style={styles.transaction}>
         <View style={styles.row}><Text style={styles.amount}>{formatStoredAmount(item.amount, item.currencyUnit)}</Text><Text style={styles.label}>{item.type === 'COMMISSION' ? 'کمیسیون' : 'شارژ'}{item.orderId ? ` · سفارش ${item.orderId}` : ''}</Text></View>

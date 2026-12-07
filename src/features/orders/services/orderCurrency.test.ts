@@ -15,6 +15,13 @@ describe('server currency after reload', () => {
     expect(mapper).toContain('quoteCurrencyUnit: reloadedMoney.currencyUnit');
   });
 
+  it('localizes known labels without converting amounts or changing the stored unit', () => {
+    const money = reloadedOrderMoney({ price: 600000, pricing: { total: 600000, currencyUnit: 'toman' } });
+    expect(money.currencyUnit).toBe('toman');
+    expect(formatStoredAmount(money.total, money.currencyUnit)).toBe('۶۰۰٬۰۰۰ تومان');
+    expect(formatStoredAmount(600000, 'IRR')).toBe('۶۰۰٬۰۰۰ ریال');
+  });
+
   it('does not change a historical amount that has no server unit', () => {
     const money = reloadedOrderMoney({ price: 150000, pricing: { total: 150000 } });
     expect(money.total).toBe(150000);

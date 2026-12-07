@@ -12,6 +12,7 @@ import {
 import { SOFA_SERVICE_ID, sofaQuoteShape } from '../../../config/sofaPricingMode';
 import type { PricingType } from '../../../types/service';
 import type { FinalPrice } from '../../../utils/pricing';
+import { displayCurrencyUnit } from './money';
 
 export const NO_TARIFF_MESSAGE = 'تعرفه این خدمت هنوز تعیین نشده است.';
 export const CONNECTION_MESSAGE =
@@ -246,7 +247,7 @@ export function parseServerQuote(raw: unknown): ServerQuote | null {
 
 /** Show the server integer and its own unit. No rate conversion and no assumed toman label. */
 export function formatServerAmount(amount: number, currencyUnit: string): string {
-  return `${amount.toLocaleString('fa-IR')} ${currencyUnit}`;
+  return `${amount.toLocaleString('fa-IR')} ${displayCurrencyUnit(currencyUnit)}`;
 }
 
 export function serverQuoteAsFinalPrice(quote: ServerQuote): FinalPrice {

@@ -21,12 +21,21 @@ export function reloadedOrderMoney(input: { price?: unknown; pricing?: { total?:
   return { total, currencyUnit: unit || undefined };
 }
 
-/** Server unit is shown unchanged. Orders with no server unit keep the historical toman label and the same number. */
+/** Localize known currency names for display only; preserve unknown units and amounts. */
+export function displayCurrencyUnit(value: string): string {
+  const unit = value.trim();
+  const alias = unit.toLowerCase();
+  if (alias === 'toman' || unit === 'تومن') return 'تومان';
+  if (alias === 'rial' || alias === 'irr' || unit === 'ريال') return 'ریال';
+  return unit;
+}
+
+/** Orders with no server unit keep the historical toman label and the same number. */
 export function formatStoredAmount(amount: unknown, currencyUnit: string | null | undefined): string {
   const unit = typeof currencyUnit === 'string' ? currencyUnit.trim() : '';
   const safe = finiteAmount(amount);
   if (!unit) return formatTomanAmount(safe);
-  return `${safe.toLocaleString('fa-IR')} ${unit}`;
+  return `${safe.toLocaleString('fa-IR')} ${displayCurrencyUnit(unit)}`;
 }
 
 export function summarizeCompletedSpend(orders: Array<{ status?: string; pricing?: { total?: number } | null; quoteCurrencyUnit?: string | null }>): {

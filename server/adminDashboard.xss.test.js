@@ -239,6 +239,25 @@ test('order amount uses the order currency unit and falls back to toman for lega
   });
 });
 
+test('order cards label tracking and show only reported payment method and status', async () => {
+  await withPage(async (page) => {
+    await page.evaluate(rows => renderOrders(rows), [
+      order({id:'ORDER-CASH',paymentMethod:'CASH',paymentStatus:'PENDING',pricing:{currencyUnit:'toman'}}),
+      order({id:'ORDER-ONLINE',paymentMethod:'ONLINE',paymentStatus:'PAID'}),
+      order({id:'ORDER-UNKNOWN',paymentMethod:TEXT_ATTACK,paymentStatus:TEXT_ATTACK}),
+      order({id:'ORDER-FAILED',paymentMethod:'ONLINE',paymentStatus:'FAILED'})
+    ]);
+    const cards = page.locator('#ordersList > div');
+    assert.match(await cards.nth(0).textContent(), /کد پیگیری:ORDER-CASH/);
+    assert.match(await cards.nth(0).textContent(), /روش پرداخت: نقدی \| وضعیت پرداخت: در انتظار پرداخت/);
+    assert.match(await cards.nth(0).textContent(), /۸۰۰٬۰۰۰ تومان/);
+    assert.match(await cards.nth(1).textContent(), /روش پرداخت: اینترنتی \| وضعیت پرداخت: موفق و تایید شده/);
+    assert.match(await cards.nth(2).textContent(), /روش پرداخت: نامشخص \| وضعیت پرداخت: نامشخص/);
+    assert.match(await cards.nth(3).textContent(), /وضعیت پرداخت: ناموفق/);
+    await assertSafeMarkup(page, 'ordersList');
+  });
+});
+
 test('completed orders show the final amount and actual hours instead of the booking estimate', async () => {
   await withPage(async (page) => {
     await page.evaluate(row => renderOrders([row]), order({status:'COMPLETED',price:880000,

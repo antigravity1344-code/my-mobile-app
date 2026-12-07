@@ -4008,6 +4008,7 @@ app.get('/admin', (req, res) => {
         const details = adminElement('div', 'admin-order-details');
         const heading = adminElement('div', 'admin-order-heading flex items-center gap-2');
         heading.append(
+          adminElement('span', 'text-xs text-slate-400', 'کد پیگیری:'),
           adminElement('span', 'admin-order-code font-bold text-sky-400 font-mono', o.id),
           adminElement('span', 'font-bold text-white', o.serviceTitle),
           adminElement('span', 'text-[10px] px-2 py-0.5 rounded-full font-bold ' + getOrderStatusBadge(o.status), getOrderStatusTitle(o.status))
@@ -4017,6 +4018,9 @@ app.get('/admin', (req, res) => {
           adminElement('p', 'text-xs text-slate-400 mt-1', 'مشتری: ' + o.customerName + ' (' + o.customerPhone + ')'),
           adminElement('p', 'text-xs text-slate-400', 'آدرس: ' + o.address + ' | تاریخ: ' + (o.dateLabel || '—') + ' ساعت ' + o.time)
         );
+        const method = o.paymentMethod === 'CASH' ? 'نقدی' : o.paymentMethod === 'ONLINE' ? 'اینترنتی' : 'نامشخص';
+        const payment = o.paymentStatus === 'PAID' ? 'موفق و تایید شده' : o.paymentStatus === 'FAILED' ? 'ناموفق' : ['PENDING', 'UNPAID'].includes(o.paymentStatus) ? 'در انتظار پرداخت' : 'نامشخص';
+        details.append(adminElement('p', 'text-xs text-slate-400', 'روش پرداخت: ' + method + ' | وضعیت پرداخت: ' + payment));
         if (o.cleanerName) {
           details.append(adminElement('p', 'text-xs text-emerald-400 mt-1', 'متخصص پذیرنده: ' + o.cleanerName));
         }
@@ -4041,7 +4045,8 @@ app.get('/admin', (req, res) => {
           button.disabled = adminActions.has(button.dataset.adminAction);
           actions.append(button);
         }
-        const currency = (typeof o.pricing?.currencyUnit === 'string' && o.pricing.currencyUnit.trim()) || 'تومان';
+        const rawCurrency = (typeof o.pricing?.currencyUnit === 'string' && o.pricing.currencyUnit.trim()) || 'تومان';
+        const currency = rawCurrency.toLowerCase() === 'toman' ? 'تومان' : ['rial', 'irr'].includes(rawCurrency.toLowerCase()) ? 'ریال' : rawCurrency;
         const completed = o.completion?.status === 'completed' && Number.isSafeInteger(o.completion.finalAmount);
         if (completed && Number.isFinite(o.completion.actualHours)) {
           details.append(adminElement('p', 'text-xs text-slate-400 mt-1', 'ساعات واقعی کار: ' + o.completion.actualHours.toLocaleString('fa-IR') + ' ساعت'));

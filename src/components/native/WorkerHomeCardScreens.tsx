@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useServiceAvailability } from '../../config/serviceAvailability';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatStoredAmount } from '../../features/orders/services/money';
+import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerWallet, type WorkerWallet } from '../../features/worker/services/workerFinance';
 import { WORKER_MANUAL_TOPUP_HELP, WORKER_ONLINE_TOPUP_HELP } from '../../features/worker/services/workerFinanceCopy';
 import { colors, radius, shadowSm, space, type } from '../../theme/customerHome';
@@ -289,7 +289,7 @@ export function WorkerTransactionsScreen({ onBack }: { onBack: () => void }) {
               <Text style={styles.meta}>مانده‌ای ثبت نشده است.</Text>
             ) : wallet.balances.map((item, index) => (
               <View key={`${item.currencyUnit}-${index}`} style={styles.jobRow}>
-                <Text style={styles.meta}>{item.currencyUnit}</Text>
+                <Text style={styles.meta}>{displayCurrencyUnit(item.currencyUnit)}</Text>
                 <Text style={styles.amount}>{formatStoredAmount(item.balance, item.currencyUnit)}</Text>
               </View>
             ))}

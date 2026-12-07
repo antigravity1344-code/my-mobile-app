@@ -184,6 +184,8 @@ describe('server quote contract', () => {
     expect(parsed?.currencyUnit).toBe('minor');
     expect(formatServerAmount(945, 'minor')).toBe(`${(945).toLocaleString('fa-IR')} minor`);
     expect(formatServerAmount(945, 'minor')).not.toContain('تومان');
+    expect(formatServerAmount(600000, 'TOMAN')).toBe('۶۰۰٬۰۰۰ تومان');
+    expect(formatServerAmount(600000, 'rial')).toBe('۶۰۰٬۰۰۰ ریال');
     expect(serverQuoteAsFinalPrice(parsed!).total).toBe(945);
   });
 
