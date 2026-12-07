@@ -138,6 +138,45 @@ describe('persistent manual location picker', () => {
     expect(props.onConfirm).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])('returns from unavailable detailed tiles without moving the selected point (readOnly=%s)', async (readOnly) => {
+    harness.api.mockResolvedValue(config);
+    const point = {latitude:35.75,longitude:51.45};
+    const confirm = vi.fn();
+    const props = { initial:point, onClose:vi.fn(), onConfirm:readOnly ? undefined : confirm };
+    const render = () => harness.render(() => BookingMapPicker(props));
+    const images = (tree:unknown) => nodes(tree).filter(n=>n.type==='Image');
+    const urls = (tree:unknown) => images(tree).map(n=>(n.props.source as {uri:string}).uri);
+    render(); await flush();
+    let tree = render();
+    (viewport(tree).onLayout as (event:unknown)=>void)({nativeEvent:{layout:{width:360,height:480}}});
+    tree = render();
+    const original = urls(tree);
+    expect(original.length).toBeGreaterThan(0);
+    expect(original.every(uri=>uri.includes('/16/'))).toBe(true);
+    loadTiles(tree);
+    tree = render();
+    (button(tree,'بزرگ‌نمایی نقشه').onPress as ()=>void)();
+    tree = render();
+    expect(urls(tree).every(uri=>uri.includes('/17/'))).toBe(true);
+    images(tree).forEach(n=>(n.props.onError as ()=>void)());
+    tree = render();
+    if (!readOnly) expect(button(tree,'تأیید موقعیت').disabled).toBe(true);
+    (button(tree,'نمایش نقشه با جزئیات کمتر').onPress as ()=>void)();
+    tree = render();
+    expect(urls(tree)).toEqual(original);
+    if (!readOnly) expect(button(tree,'تأیید موقعیت').disabled).toBe(true);
+    loadTiles(tree);
+    tree = render();
+    if (!readOnly) {
+      expect(button(tree,'تأیید موقعیت').disabled).toBe(false);
+      (button(tree,'تأیید موقعیت').onPress as ()=>void)();
+      expect(confirm).toHaveBeenCalledExactlyOnceWith(point);
+    } else {
+      expect(confirm).not.toHaveBeenCalled();
+    }
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
   it('keeps an unavailable map open with a clear fallback until the user cancels', async () => {
     harness.api.mockResolvedValue({success:true,map:{available:false}});
     const props = { initial:{latitude:0,longitude:0}, onClose:vi.fn(), onConfirm:vi.fn() };
