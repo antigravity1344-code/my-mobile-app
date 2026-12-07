@@ -28,6 +28,9 @@ describe('customer offers model', () => {
   });
   it('formats price and tier', () => {
     expect(formatOfferPrice(1400000, 'toman')).toBe('۱,۴۰۰,۰۰۰ تومان');
+    expect(formatOfferPrice(1400000, ' TOMAN ')).toBe('۱,۴۰۰,۰۰۰ تومان');
+    expect(formatOfferPrice(1400000, 'IRR')).toBe('۱,۴۰۰,۰۰۰ ریال');
+    expect(formatOfferPrice(1400000, 'minor')).toBe('۱,۴۰۰,۰۰۰ minor');
     expect(tierLabel('gold')).toBe('طلایی');
   });
 });

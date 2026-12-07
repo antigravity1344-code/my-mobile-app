@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { formatStoredAmount, reloadedOrderMoney, summarizeCompletedSpend } from './money';
+import { displayCurrencyUnit, formatStoredAmount, reloadedOrderMoney, summarizeCompletedSpend } from './money';
 
 describe('server currency after reload', () => {
   it('keeps the server unit and the same amount on the reloaded order', () => {
@@ -20,6 +20,22 @@ describe('server currency after reload', () => {
     expect(money.currencyUnit).toBe('toman');
     expect(formatStoredAmount(money.total, money.currencyUnit)).toBe('۶۰۰٬۰۰۰ تومان');
     expect(formatStoredAmount(600000, 'IRR')).toBe('۶۰۰٬۰۰۰ ریال');
+  });
+
+  it('localizes completion-form labels on both specialist surfaces', () => {
+    expect(displayCurrencyUnit(' TOMAN ')).toBe('تومان');
+    expect(displayCurrencyUnit('IRR')).toBe('ریال');
+    expect(displayCurrencyUnit('minor')).toBe('minor');
+    for (const screen of ['native/NativeWorkerPortal.tsx', 'dashboard/SpecialistPortalScreen.tsx']) {
+      const source = readFileSync(join(__dirname, '../../..', 'components', screen), 'utf8');
+      expect(source).toContain("displayCurrencyUnit(order.currencyUnit ?? '') || 'تومان'");
+    }
+  });
+
+  it('localizes the income report unit labels', () => {
+    for (const screen of ['native/WorkerIncomeReportNativePanel.tsx', 'dashboard/WorkerIncomeReportPanel.tsx']) {
+      expect(readFileSync(join(__dirname, '../../..', 'components', screen), 'utf8')).toContain('displayCurrencyUnit(total.currencyUnit)');
+    }
   });
 
   it('does not change a historical amount that has no server unit', () => {

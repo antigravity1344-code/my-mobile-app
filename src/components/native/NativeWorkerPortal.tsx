@@ -30,7 +30,7 @@ import { toPersianDigits } from '../../utils/jalaliDateOptions';
 import { apiFetch } from '../../api/apiClient';
 import { attachStoredAuthToken } from '../../api/authToken';
 import { isAccountBlockedResponse } from '../../api/accountBlocked';
-import { formatStoredAmount } from '../../features/orders/services/money';
+import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { WORKER_TOKEN_KEY } from './workerLoginStorage';
 import {
   canAcceptWorkerOrder,
@@ -403,7 +403,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             {order.extension ? (
               <Text style={[styles.noteText, styles.completionLabel]}>مبلغ محاسبه‌شده: {formatStoredAmount(order.extension.total, order.currencyUnit)}</Text>
             ) : <>
-            <Text style={[styles.noteText, styles.completionLabel]}>مبلغ نهایی کل کار ({order.currencyUnit || 'تومان'})، پیش از کسر کمیسیون</Text>
+            <Text style={[styles.noteText, styles.completionLabel]}>مبلغ نهایی کل کار ({displayCurrencyUnit(order.currencyUnit ?? '') || 'تومان'})، پیش از کسر کمیسیون</Text>
             <TextInput accessibilityLabel="مبلغ نهایی کل کار" placeholder="مبلغ نهایی" keyboardType="number-pad" editable={!busy}
               onFocus={event => revealCompletionInput(event.nativeEvent.target)}
               value={completionDrafts[order.id]?.amount || ''} onChangeText={value => setCompletionDraft(order.id, 'amount', value)} style={styles.completionInput} />

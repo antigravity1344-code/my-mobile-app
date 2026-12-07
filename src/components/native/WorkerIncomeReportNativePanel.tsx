@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatStoredAmount } from '../../features/orders/services/money';
+import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerIncomeReport, type WorkerIncomeReport } from '../../features/worker/services/workerFinance';
 import { JALALI_MONTH_NAMES, toPersianDigits } from '../../utils/jalaliDateOptions';
 import { previewActive } from './previewRuntime';
@@ -35,7 +35,7 @@ export const WorkerIncomeReportNativePanel: React.FC = () => {
     {report ? report.months.length ? report.months.map((item) => <View key={`${item.year}-${item.month}`} style={styles.month}>
       <Text style={styles.section}>{monthTitle(item.year, item.month)}</Text>
       {item.totals.map((total) => <View key={total.currencyUnit} style={styles.card}>
-        <Text style={styles.label}>{toPersianDigits(total.jobCount)} کار قطعی · {total.currencyUnit}</Text>
+        <Text style={styles.label}>{toPersianDigits(total.jobCount)} کار قطعی · {displayCurrencyUnit(total.currencyUnit)}</Text>
         <Text style={styles.meta}>مبلغ کارها: {formatStoredAmount(total.grossAmount, total.currencyUnit)}</Text>
         <Text style={styles.meta}>کمیسیون: {formatStoredAmount(total.commissionAmount, total.currencyUnit)}</Text>
         <Text style={styles.meta}>سهم خالص: {formatStoredAmount(total.netAmount, total.currencyUnit)}</Text>

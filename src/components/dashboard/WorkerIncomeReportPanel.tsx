@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { formatStoredAmount } from '../../features/orders/services/money';
+import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerIncomeReport, type WorkerIncomeReport } from '../../features/worker/services/workerFinance';
 import { JALALI_MONTH_NAMES, toPersianDigits } from '../../utils/jalaliDateOptions';
 import { previewActive } from '../native/previewRuntime';
@@ -33,7 +33,7 @@ export const WorkerIncomeReportPanel: React.FC = () => {
     {report ? report.months.length ? report.months.map((item) => <section key={`${item.year}-${item.month}`}>
       <h3 className="mb-2 font-bold text-slate-800">{monthTitle(item.year, item.month)}</h3>
       <ul className="space-y-2">{item.totals.map((total) => <li key={total.currencyUnit} className="rounded-lg border border-slate-200 p-3 space-y-1">
-        <p className="text-sm text-slate-700">{toPersianDigits(total.jobCount)} کار قطعی · {total.currencyUnit}</p>
+        <p className="text-sm text-slate-700">{toPersianDigits(total.jobCount)} کار قطعی · {displayCurrencyUnit(total.currencyUnit)}</p>
         <p className="text-xs text-slate-600">مبلغ کارها: {formatStoredAmount(total.grossAmount, total.currencyUnit)}</p>
         <p className="text-xs text-slate-600">کمیسیون: {formatStoredAmount(total.commissionAmount, total.currencyUnit)}</p>
         <p className="text-xs text-slate-600">سهم خالص: {formatStoredAmount(total.netAmount, total.currencyUnit)}</p>

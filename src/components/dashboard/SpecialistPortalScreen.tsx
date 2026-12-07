@@ -1,6 +1,6 @@
 import { scheduledCompletionInput, completionInput, completionStatusText, readCompletion } from '../../features/orders/services/completionInput';
 import { STAIR_SERVICE } from '../../../server/pricing/staircase';
-import { formatStoredAmount } from '../../features/orders/services/money';
+import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { describeServiceOptions } from '../native/workerServiceCategory';
 import { previewActive } from '../native/previewRuntime';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -445,7 +445,7 @@ export const SpecialistPortalScreen: React.FC = () => {
                 ) : <>
                 {order.durationHours > 0 ? <label className="flex flex-col items-center gap-1">ساعات واقعی کار<input aria-label="ساعات واقعی کار" className="min-h-11 w-[116px] max-w-full rounded-lg border border-slate-300 px-2 text-center" inputMode="decimal" disabled={completingId !== null} value={completionDrafts[order.id]?.hours || ''} onChange={e => setCompletionDraft(order.id, 'hours', e.target.value)} /></label> : null}
                 {order.extension ? <p>مبلغ محاسبه‌شده: {formatStoredAmount(order.extension.total, order.currencyUnit)}</p> : (
-                <label>مبلغ نهایی کل کار ({order.currencyUnit || 'تومان'})، پیش از کسر کمیسیون<input aria-label="مبلغ نهایی کل کار" inputMode="numeric" disabled={completingId !== null} value={completionDrafts[order.id]?.amount || ''} onChange={e => setCompletionDraft(order.id, 'amount', e.target.value)} /></label>
+                <label>مبلغ نهایی کل کار ({displayCurrencyUnit(order.currencyUnit ?? '') || 'تومان'})، پیش از کسر کمیسیون<input aria-label="مبلغ نهایی کل کار" inputMode="numeric" disabled={completingId !== null} value={completionDrafts[order.id]?.amount || ''} onChange={e => setCompletionDraft(order.id, 'amount', e.target.value)} /></label>
                 )}
                 </>}
               <button

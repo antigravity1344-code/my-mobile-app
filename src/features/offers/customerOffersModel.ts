@@ -1,3 +1,4 @@
+import { displayCurrencyUnit } from '../orders/services/money';
 import { gregorianToJalali } from '../../utils/pricing';
 import { toPersianDigits } from '../../utils/jalaliDateOptions';
 import { tehranWallParts } from '../../utils/jalaliDisplay';
@@ -63,6 +64,6 @@ export function offerStartSelection(startAt: string): { dateString: string; star
 
 export function formatOfferPrice(total: number | undefined, unit: string | undefined): string {
   if (total == null) return '';
-  const label = unit === 'toman' ? 'تومان' : unit === 'rial' ? 'ریال' : unit || '';
+  const label = displayCurrencyUnit(unit ?? '');
   return `${toPersianDigits(total.toLocaleString('en-US'))} ${label}`.trim();
 }
