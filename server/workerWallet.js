@@ -4,6 +4,16 @@ const { rateToBasisPoints } = require('./commissionPolicy');
 const { jalaliMonthFromIso } = require('./jalaliMonth');
 const { jalaliDayFromIso, saturdayWeekRange, isJalaliDayInWeek } = require('./jalaliWeek');
 
+// Old receipts and commissions can spell the same currency differently.
+// Normalize wallet calculations and new writes without editing historical rows.
+function canonicalWalletCurrencyUnit(value) {
+  const unit = typeof value === 'string' ? value.trim() : '';
+  const alias = unit.toLowerCase();
+  if (alias === 'toman' || unit === '\u062a\u0648\u0645\u0627\u0646' || unit === '\u062a\u0648\u0645\u0646') return '\u062a\u0648\u0645\u0627\u0646';
+  if (alias === 'rial' || alias === 'irr' || unit === '\u0631\u06cc\u0627\u0644' || unit === '\u0631\u064a\u0627\u0644') return '\u0631\u06cc\u0627\u0644';
+  return unit;
+}
+
 function createWorkerWallet({ database, transaction, commissionPolicy }) {
   database.exec(`
     CREATE TABLE IF NOT EXISTS worker_commission_snapshots (
@@ -62,7 +72,8 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
     const totals = new Map();
     for (const row of transactions) {
       if (!Number.isSafeInteger(row.amount)) throw new Error('INVALID_WALLET_AMOUNT');
-      totals.set(row.currencyUnit, (totals.get(row.currencyUnit) || 0n) + BigInt(row.amount));
+      const currencyUnit = canonicalWalletCurrencyUnit(row.currencyUnit);
+      totals.set(currencyUnit, (totals.get(currencyUnit) || 0n) + BigInt(row.amount));
     }
     const balances = Array.from(totals, ([currencyUnit, value]) => {
       const balance = Number(value);
@@ -103,7 +114,7 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
         throw new Error('INVALID_COMPLETION_AMOUNT');
       // Keep stored units distinct. Historical no-unit orders retain their existing toman convention.
       const storedUnit = order.pricing && order.pricing.currencyUnit;
-      const currencyUnit = typeof storedUnit === 'string' && storedUnit.trim() ? storedUnit.trim() : 'تومان';
+      const currencyUnit = canonicalWalletCurrencyUnit(storedUnit) || 'تومان';
       if (currencyUnit.length > 64) throw new Error('INVALID_CURRENCY_UNIT');
       const policy = commissionPolicy.read();
       const rateBps = rateToBasisPoints(policy.ratePercent);
@@ -133,10 +144,12 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
       const prior = findEntry.get(input.sourceKey);
       if (prior) {
         const same = prior.type === 'TOPUP' && prior.workerId === input.workerId
-          && prior.amount === input.amount && prior.currencyUnit === input.currencyUnit && prior.orderId == null;
+          && prior.amount === input.amount
+          && canonicalWalletCurrencyUnit(prior.currencyUnit) === canonicalWalletCurrencyUnit(input.currencyUnit)
+          && prior.orderId == null;
         return { code: same ? 'duplicate' : 'conflict' };
       }
-      credit.run(crypto.randomUUID(), input.workerId, input.sourceKey, input.amount, input.currencyUnit, new Date().toISOString());
+      credit.run(crypto.randomUUID(), input.workerId, input.sourceKey, input.amount, canonicalWalletCurrencyUnit(input.currencyUnit), new Date().toISOString());
       read(input.workerId);
       return { code: 'ok' };
     });
