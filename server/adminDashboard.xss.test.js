@@ -258,6 +258,19 @@ test('order cards label tracking and show only reported payment method and statu
   });
 });
 
+test('order cards have readable 16px text for details, status, code, amount and actions', async () => {
+  await withPage(async page => {
+    await page.evaluate(rows => renderOrders(rows), [
+      order({id:'ORDER-FONT-A',paymentMethod:'CASH',paymentStatus:'PENDING'}),
+      order({id:'ORDER-FONT-B',status:'COMPLETED',completion:{status:'completed',actualHours:4,finalAmount:600000}})
+    ]);
+    const selector = '#ordersList .admin-order-details p, #ordersList .admin-order-heading > span, #ordersList .admin-order-actions button, #ordersList .admin-order-amount';
+    const sizes = await page.locator(selector).evaluateAll(nodes => nodes.map(n => getComputedStyle(n).fontSize));
+    assert.ok(sizes.length >= 15);
+    assert.ok(sizes.every(size => size === '16px'), JSON.stringify(sizes));
+  });
+});
+
 test('completed orders show the final amount and actual hours instead of the booking estimate', async () => {
   await withPage(async (page) => {
     await page.evaluate(row => renderOrders([row]), order({status:'COMPLETED',price:880000,

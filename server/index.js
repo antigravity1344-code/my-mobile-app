@@ -3131,6 +3131,8 @@ app.get('/admin', (req, res) => {
     .admin-order-code { flex: 0 0 100%; direction: ltr; unicode-bidi: isolate; text-align: center; }
     .admin-order-actions { width: 100%; align-items: center; }
     .admin-order-amount { width: 100%; text-align: center; }
+    #ordersList .admin-order-details p, #ordersList .admin-order-heading > span,
+    #ordersList .admin-order-actions button, #ordersList .admin-order-amount { font-size: 16px; line-height: 1.6; }
     @media (max-width: 640px) {
       .admin-layout .admin-panel { margin-block-start: 22px; }
       .admin-field-grid { grid-template-columns: minmax(0, 1fr); }
