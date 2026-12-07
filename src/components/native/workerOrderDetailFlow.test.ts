@@ -51,6 +51,7 @@ vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (value: unknown) => value },
   Linking: { openURL: vi.fn() }, Alert: { alert: harness.alert }, BackHandler: { addEventListener: vi.fn() },
 }));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 vi.mock('lucide-react-native', () => ({ Briefcase: 'Icon', MapPin: 'Icon', Clock: 'Icon', CheckCircle: 'Icon', Phone: 'Icon', User: 'Icon' }));
 vi.mock('../../theme/customerHome', () => ({ colors: {}, type: {}, shadowSm: {}, shadowMd: {} }));
 vi.mock('../../utils/storage', () => ({ appStorage: {} }));

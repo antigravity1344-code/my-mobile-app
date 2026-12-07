@@ -72,6 +72,7 @@ vi.mock('react-native', () => ({
   Linking: { openURL: vi.fn() }, Alert: { alert: harness.alert },
   BackHandler: { addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
 }));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 vi.mock('lucide-react-native', () => Object.fromEntries([
   'Briefcase', 'MapPin', 'Clock', 'CheckCircle', 'Phone', 'User', 'Calendar', 'ChevronLeft',
   'Star', 'Repeat', 'CheckCircle2', 'Sparkles', 'Check', 'AlertTriangle',

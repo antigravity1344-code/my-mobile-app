@@ -106,8 +106,10 @@ export function workerOrderArea(order: { area?: unknown; address?: unknown }): s
  */
 export function preAcceptOrderView(order: ApiOrder): ApiOrder {
   const area = workerOrderArea(order);
+  const visible = { ...order };
+  delete visible.orderLocation;
   return {
-    ...order,
+    ...visible,
     address: area,
     addressNotes: null,
     notes: '',

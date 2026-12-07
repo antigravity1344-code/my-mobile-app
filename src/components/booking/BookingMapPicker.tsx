@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   text:{fontSize:14,lineHeight:22,color:'#334155',textAlign:'right'},
   map:{flex:1,minHeight:180,overflow:'hidden',backgroundColor:'#e2e8f0',borderRadius:12,direction:'ltr'},
   tile:{position:'absolute',width:TILE_SIZE,height:TILE_SIZE},
-  pin:{...StyleSheet.absoluteFillObject,alignItems:'center',justifyContent:'center',transform:[{translateY:-20}]},
+  pin:{position:'absolute',top:0,bottom:0,start:0,end:0,alignItems:'center',justifyContent:'center',transform:[{translateY:-20}]},
   mapMessage:{position:'absolute',top:8,start:8,end:8,padding:8,backgroundColor:'#ffffffee',borderRadius:8},
   notice:{flex:1,justifyContent:'center',gap:16},
   controls:{flexDirection:'row',gap:8,justifyContent:'center',alignItems:'center'},
