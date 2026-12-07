@@ -29,8 +29,10 @@ test('customer request bounds: admin-versioned, default 70-130, stale and invali
   const server = await harness.serverFor(t);
   const adminToken = await harness.adminLogin(server);
   const customer = await harness.login(server, '09120000951');
+  const startAt = inHours(48);
+  const endAt = new Date(Date.parse(startAt) + 4 * 3600000).toISOString();
   const create = (percent) => request(server, { method: 'POST', pathname: '/api/customer/requests', token: customer.token, body: {
-    serviceId: 'hourly_labor', startAt: inHours(48), endAt: inHours(49), adjustmentBasisPoints: percent * 100, address: 'آدرس', genderPreference: 'NO_PREFERENCE' } });
+    serviceId: 'hourly_labor', startAt, endAt, adjustmentBasisPoints: percent * 100, address: 'آدرس', genderPreference: 'NO_PREFERENCE' } });
 
   const read = await request(server, { method: 'GET', pathname: '/api/admin/customer-request-policy', token: adminToken });
   assert.equal(read.json.policy.minPercent, 70);
