@@ -19,7 +19,8 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
   const initialPoint = normalizeSelectedLocation(initial);
   const readOnly = !onConfirm;
   const [center, setCenter] = useState(initialPoint ?? DEFAULT_MAP_CENTER);
-  const [zoom, setZoom] = useState(initialPoint ? 17 : 12);
+  // A selected point may be outside the provider's highest-detail coverage.
+  const [zoom, setZoom] = useState(initialPoint ? 16 : 12);
   const [selected, setSelected] = useState(Boolean(initialPoint));
   const [config, setConfig] = useState<BookingMapConfig | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
@@ -39,6 +40,7 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
   const tiles = useMemo(() => mapViewportTiles(center, zoom, size.width, size.height), [center, zoom, size.width, size.height]);
   const centerTile = tiles.find(tile => tile.center);
   const centerLoaded = Boolean(centerTile && loaded[revision + ':' + centerTile.id] === 'ready');
+  const centerFailed = Boolean(centerTile && loaded[revision + ':' + centerTile.id] === 'error');
   const hasTileError = tiles.some(tile => loaded[revision + ':' + tile.id] === 'error');
   const refreshTiles = () => {
     setLoaded({});
@@ -121,6 +123,9 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
               <Pressable accessibilityRole="button" accessibilityLabel="کوچک‌نمایی نقشه" disabled={zoom <= MIN_MAP_ZOOM} onPress={() => zoomBy(-1)} style={styles.secondary}><Text style={styles.zoom}>−</Text></Pressable>
               {hasTileError && <Pressable accessibilityRole="button" onPress={retry} style={styles.secondary}><Text style={styles.secondaryText}>بارگیری دوباره</Text></Pressable>}
             </View>
+            {centerFailed && zoom > 16 && <Pressable accessibilityRole="button" onPress={() => zoomBy(16 - zoom)} style={styles.secondary}>
+              <Text style={styles.secondaryText}>نمایش نقشه با جزئیات کمتر</Text>
+            </Pressable>}
             <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(config.attributionUrl).catch(() => {}); }}>
               <Text style={styles.credits}>{config.attribution}</Text>
             </Pressable>
