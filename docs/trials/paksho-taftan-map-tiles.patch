@@ -1,0 +1,43 @@
+diff --git a/src/components/booking/BookingMapPicker.tsx b/src/components/booking/BookingMapPicker.tsx
+--- a/src/components/booking/BookingMapPicker.tsx
++++ b/src/components/booking/BookingMapPicker.tsx
+@@ -107,7 +107,10 @@
+                 {tiles.map(tile => {
+                   const key = revision + ':' + tile.id;
+                   return <Image key={key} accessibilityIgnoresInvertColors
+-                    source={{ uri: tileImageUrl(config, zoom, tile.x, tile.y), cache:'default' }}
++                    source={{
++                      uri: tileImageUrl(config, zoom, tile.x, tile.y), cache:'default',
++                      ...(process.env.EXPO_PUBLIC_PAKSHO_TRIAL_TOKEN ? { headers: { 'X-Paksho-Trial-Key': process.env.EXPO_PUBLIC_PAKSHO_TRIAL_TOKEN } } : {}),
++                    }}
+                     style={[styles.tile, { start:tile.left, top:tile.top }]}
+                     onLoad={() => setLoaded(old => ({ ...old, [key]:'ready' }))}
+                     onError={() => setLoaded(old => ({ ...old, [key]:'error' }))} />;
+diff --git a/src/components/booking/BookingMapPicker.test.ts b/src/components/booking/BookingMapPicker.test.ts
+--- a/src/components/booking/BookingMapPicker.test.ts
++++ b/src/components/booking/BookingMapPicker.test.ts
+@@ -84,7 +84,24 @@
+ beforeEach(() => harness.reset());
+ afterEach(() => harness.reset());
+ 
+ describe('persistent manual location picker', () => {
++  it.each(['', 'synthetic-fixture-only'])('uses trial tile headers only when configured (%s)', async (key) => {
++    vi.stubEnv('EXPO_PUBLIC_PAKSHO_TRIAL_TOKEN', key);
++    try {
++      harness.api.mockResolvedValue(config);
++      const render = () => harness.render(() => BookingMapPicker({ initial:{latitude:35.1,longitude:51.2}, onClose:vi.fn() }));
++      render();
++      await flush();
++      let tree = render();
++      (viewport(tree).onLayout as (event:unknown)=>void)({nativeEvent:{layout:{width:360,height:480}}});
++      tree = render();
++      const tiles = nodes(tree).filter(node => node.type === 'Image');
++      expect(tiles.length).toBeGreaterThan(0);
++      tiles.forEach(tile => expect((tile.props.source as { headers?: unknown }).headers).toEqual(key ? {'X-Paksho-Trial-Key':key} : undefined));
++    } finally {
++      vi.unstubAllEnvs();
++    }
++  });
+   it('stays open across config and tile loading, then saves only the explicitly confirmed moved point', async () => {
+     harness.api.mockResolvedValue(config);
+     const props = { initial:{latitude:35.1,longitude:51.2}, onClose:vi.fn(), onConfirm:vi.fn() };
