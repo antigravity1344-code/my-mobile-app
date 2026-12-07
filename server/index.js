@@ -10,7 +10,7 @@ const {
   assignDocument,
 } = require('./workerDocumentStorage');
 const { createDataStore, normalizeIsoTimestamp } = require('./dataStore');
-const { normalizeOrderLocation, sameOrderLocation, bookingMapConfig } = require('./orderLocation');
+const { normalizeOrderLocation, sameOrderLocation, bookingMapConfig, readLocalBookingMapTile } = require('./orderLocation');
 const { registerCommissionRoutes } = require('./commissionRoutes');
 const { registerCompletionRoutes } = require('./completionRoutes');
 const customerRequestDurationPolicy = require('./customerRequestDurationPolicy.json');
@@ -2363,6 +2363,14 @@ app.get('/api/site/features', (req, res) => {
 app.get('/api/booking-map', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, map: bookingMapConfig() });
+});
+
+app.get('/api/booking-map/tiles/:z/:x/:tile', async (req, res) => {
+  const tile = await readLocalBookingMapTile(req.params);
+  if (!tile) return res.status(404).set('Cache-Control', 'no-store').end();
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.set('X-Content-Type-Options', 'nosniff');
+  return res.type('png').send(tile);
 });
 
 app.get('/api/services/enabled', (req, res) => {

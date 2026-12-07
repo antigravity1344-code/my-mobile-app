@@ -23,6 +23,26 @@ test('chosen point survives a real isolated order, duplicate retry and authorize
   const harness = createTestHarness('paksho-order-location-');
   t.after(() => { harness.close(); fs.rmSync(tmp, { recursive:true, force:true }); });
   const server = await harness.serverFor(t);
+  const mapFolder = path.join(tmp, 'tiles', '16', '40000');
+  fs.mkdirSync(mapFolder, { recursive:true });
+  fs.writeFileSync(path.join(mapFolder, '20000.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=', 'base64'));
+  const mapEnv = {
+    PAKSHO_BOOKING_MAP_ENABLED:'1',
+    PAKSHO_BOOKING_MAP_TILE_DIR:path.join(tmp, 'tiles'),
+    PAKSHO_BOOKING_MAP_ATTRIBUTION:'Synthetic test fixture',
+    PAKSHO_BOOKING_MAP_ATTRIBUTION_URL:'https://example.test/credits',
+  };
+  const oldMapEnv = Object.fromEntries(Object.keys(mapEnv).map(key => [key, process.env[key]]));
+  t.after(() => { for (const [key, value] of Object.entries(oldMapEnv)) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  } });
+  Object.assign(process.env, mapEnv);
+  const config = await request(server, { pathname:'/api/booking-map' });
+  assert.equal(config.json.map.available, true);
+  assert.equal((await request(server, { pathname:'/api/booking-map/tiles/16/40000/20000.png' })).status, 200);
+  assert.equal((await request(server, { pathname:'/api/booking-map/tiles/16/65536/20000.png' })).status, 404);
+  process.env.PAKSHO_BOOKING_MAP_ENABLED = '0';
+  assert.equal((await request(server, { pathname:'/api/booking-map/tiles/16/40000/20000.png' })).status, 404);
   const customer = await harness.login(server, '09120000971');
   const other = await harness.login(server, '09120000972');
   const workerLogin = await harness.login(server, '09120000973', 'WORKER');

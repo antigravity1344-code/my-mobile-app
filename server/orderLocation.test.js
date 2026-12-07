@@ -3,9 +3,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 process.env.PAKSHO_DATA_ENCRYPTION_KEY = randomBytes(32).toString('base64');
-const { normalizeOrderLocation, sameOrderLocation, createOrderLocationStore, bookingMapConfig } = require('./orderLocation');
+const { normalizeOrderLocation, sameOrderLocation, createOrderLocationStore, bookingMapConfig, readLocalBookingMapTile } = require('./orderLocation');
 
 test('strict numeric coordinates; no sentinel, NaN, infinity, strings or out-of-range values', () => {
   const point = { latitude: 35.1, longitude: 51.2 };
@@ -59,4 +62,40 @@ test('map capability is off by default; only a same-origin path and attribution 
   }
   assert.equal(bookingMapConfig({ ...env, PAKSHO_BOOKING_MAP_ATTRIBUTION: '' }).available, false);
   assert.equal(bookingMapConfig({ ...env, PAKSHO_BOOKING_MAP_ATTRIBUTION_URL: 'http://example.test' }).available, false);
+});
+
+test('optional local tiles are bounded, same-origin and cannot escape the configured directory', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'paksho-map-fixture-'));
+  try {
+    const dir = path.join(tmp, 'tiles');
+    const folder = path.join(dir, '16', '40000');
+    fs.mkdirSync(folder, { recursive:true });
+    // Synthetic delivery fixture only, not geographical imagery.
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=', 'base64');
+    fs.writeFileSync(path.join(folder, '20000.png'), png);
+    fs.writeFileSync(path.join(folder, '20001.png'), Buffer.alloc(40));
+    fs.writeFileSync(path.join(folder, '20002.png'), Buffer.alloc(1024 * 1024 + 1));
+    const env = {
+      PAKSHO_BOOKING_MAP_ENABLED:'1',
+      PAKSHO_BOOKING_MAP_TILE_DIR:dir,
+      PAKSHO_BOOKING_MAP_ATTRIBUTION:'Synthetic test fixture',
+      PAKSHO_BOOKING_MAP_ATTRIBUTION_URL:'https://example.test/credits',
+    };
+    assert.equal(bookingMapConfig(env).tilePath, '/api/booking-map/tiles/{z}/{x}/{y}.png');
+    const point = { z:'16', x:'40000', tile:'20000.png' };
+    assert.deepEqual(await readLocalBookingMapTile(point, env), png);
+    assert.equal(await readLocalBookingMapTile(point, { ...env, PAKSHO_BOOKING_MAP_ENABLED:'0' }), null);
+    assert.equal(bookingMapConfig({ ...env, PAKSHO_BOOKING_MAP_TILE_DIR:path.join(tmp, 'missing') }).available, false);
+    assert.equal(bookingMapConfig({ ...env, PAKSHO_BOOKING_MAP_TILE_DIR:'relative' }).available, false);
+    for (const bad of [{ z:'9' }, { z:'20' }, { x:'65536' }, { x:'..' }, { tile:'65536.png' },
+      { tile:'../20000.png' }, { tile:'20000.jpg' }, { tile:'20001.png' }, { tile:'20002.png' }, { tile:'20003.png' }]) {
+      assert.equal(await readLocalBookingMapTile({ ...point, ...bad }, env), null);
+    }
+    const outside = path.join(tmp, 'outside.png');
+    fs.writeFileSync(outside, png);
+    if (process.platform !== 'win32') {
+      fs.symlinkSync(outside, path.join(folder, '20004.png'));
+      assert.equal(await readLocalBookingMapTile({ ...point, tile:'20004.png' }, env), null);
+    }
+  } finally { fs.rmSync(tmp, { recursive:true, force:true }); }
 });
