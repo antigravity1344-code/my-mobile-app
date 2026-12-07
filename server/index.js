@@ -10,6 +10,7 @@ const {
   assignDocument,
 } = require('./workerDocumentStorage');
 const { createDataStore, normalizeIsoTimestamp } = require('./dataStore');
+const { normalizeOrderLocation, sameOrderLocation, bookingMapConfig } = require('./orderLocation');
 const { registerCommissionRoutes } = require('./commissionRoutes');
 const { registerCompletionRoutes } = require('./completionRoutes');
 const customerRequestDurationPolicy = require('./customerRequestDurationPolicy.json');
@@ -1395,6 +1396,7 @@ app.get('/api/track/:code', (req, res) => {
 
 // 5. سفارش جدید
 app.post('/api/orders', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const authUser = requireUser(req, res);
   if (!authUser) return;
   if (authUser.role !== 'CUSTOMER') {
@@ -1425,6 +1427,16 @@ app.post('/api/orders', (req, res) => {
     return res.status(403).json({ success: false, message: 'ثبت سفارش برای کاربر دیگر مجاز نیست.' });
   }
   const user = authUser;
+  const submittedLocation = req.body?.orderLocation;
+  const orderLocation = normalizeOrderLocation(submittedLocation);
+  if (submittedLocation != null && !orderLocation) {
+    return res.status(400).json({ success: false, code: 'INVALID_ORDER_LOCATION', message: 'موقعیت انتخاب‌شده معتبر نیست.' });
+  }
+  const locationConflicts = (existing) => submittedLocation !== undefined &&
+    !sameOrderLocation(orderLocation, store.orderLocationFor(existing.id));
+  const locationConflictReply = () => res.status(409).json({
+    success: false, code: 'ORDER_REQUEST_CONFLICT', message: 'این درخواست قبلاً با موقعیت دیگری ثبت شده است و موقعیت آن تغییر نمی‌کند.',
+  });
   // کلید تکرارنشدنی ثبت سفارش (D-07): اختیاری برای اپ‌های قدیمی؛ مقدار بدشکل رد می‌شود.
   let storedClientRequestId = null;
   if (clientRequestId !== undefined && clientRequestId !== null && clientRequestId !== '') {
@@ -1439,6 +1451,7 @@ app.post('/api/orders', (req, res) => {
   if (serverMode && storedClientRequestId) {
     const existing = store.findOrderByClientRequest(user.id, storedClientRequestId);
     if (existing) {
+      if (locationConflicts(existing)) return locationConflictReply();
       try {
         const match = matchExistingServerOrder(req.body || {}, existing);
         if (match.conflict) {
@@ -1468,6 +1481,7 @@ app.post('/api/orders', (req, res) => {
   if (storedClientRequestId) {
     const existing = store.findOrderByClientRequest(user.id, storedClientRequestId);
     if (existing) {
+      if (locationConflicts(existing)) return locationConflictReply();
       if (serverPriced && serverRequestConflicts(existing, serverPriced)) {
         return res.status(409).json({
           success: false,
@@ -1546,6 +1560,7 @@ app.post('/api/orders', (req, res) => {
     customerTier: storedTier,
     pricing: storedPricing,
     address: orderAddress,
+    ...(orderLocation ? { orderLocation } : {}),
     date: storedDate,
     time: storedTime,
     price: parsedPrice,
@@ -1603,6 +1618,7 @@ app.post('/api/orders', (req, res) => {
     // بررسی دوباره داخل تراکنش: دو درخواست هم‌زمان با یک کلید فقط یک سفارش می‌سازند.
     const repeated = store.findOrderByClientRequest(user.id, storedClientRequestId);
     if (repeated) {
+      if (locationConflicts(repeated)) return { locationConflict: true };
       if (serverPriced && serverRequestConflicts(repeated, serverPriced)) return { requestConflict: true };
       return repeated;
     }
@@ -1649,6 +1665,7 @@ app.post('/api/orders', (req, res) => {
     throw error;
   }
 
+  if (savedOrder && savedOrder.locationConflict) return locationConflictReply();
   if (savedOrder && savedOrder.requestConflict) {
     return res.status(409).json({
       success: false,
@@ -1665,7 +1682,8 @@ function customerOrderView(order) {
   if (!order) return order;
   const { cleanerPhone, cancelQuote, cancelInitiator, cancelFault, ...rest } = order;
   const completion = store.completionFor(order);
-  return { ...rest, ...orderScheduleDate(order), priceStatus: orderPriceStatus(order, undefined, completion), completion, extension: store.extensionFor(order), startPrompt: store.startPromptFor(order), startPromptEventId: store.startPromptEventId(order) };
+  const orderLocation = store.orderLocationFor(order.id);
+  return { ...rest, ...(orderLocation ? { orderLocation } : {}), ...orderScheduleDate(order), priceStatus: orderPriceStatus(order, undefined, completion), completion, extension: store.extensionFor(order), startPrompt: store.startPromptFor(order), startPromptEventId: store.startPromptEventId(order) };
 }
 
 // ------------------- نمای سفارش برای متخصص (حریم خصوصی مشتری) -------------------
@@ -1762,7 +1780,8 @@ function workerAssignedOrderView(order) {
   const workerVisible = { ...rest, ...publicTierBadge(order, order.cleanerId), ...orderScheduleDate(order), ...workerOrderCurrencyView(order), priceStatus: orderPriceStatus(order, undefined, completion), completion, extension: store.extensionFor(order), completionAcceptanceKey: store.completionAcceptanceKey(order) };
   if (ratings !== undefined) workerVisible.ratings = workerVisibleRatings(ratings);
   if (WORKER_ACTIVE_ORDER_STATUSES.includes(order.status)) {
-    return { ...workerVisible, area, startReported: store.workerStartReported(order), startAcceptanceKey: store.startAcceptanceKey(order) };
+    const orderLocation = order.cleanerId ? store.orderLocationFor(order.id) : null;
+    return { ...workerVisible, ...(orderLocation ? { orderLocation } : {}), area, startReported: store.workerStartReported(order), startAcceptanceKey: store.startAcceptanceKey(order) };
   }
   return {
     ...workerVisible,
@@ -1811,6 +1830,7 @@ function acceptConflictMessage(order, cleanerId) {
 
 // 6. سفارش‌های آماده (متخصصین تایید شده)
 app.get('/api/orders', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const authUser = requireUser(req, res);
   if (!authUser) return;
   store.finalizeDueCancelRequests();
@@ -1875,6 +1895,7 @@ app.get('/api/orders/available', (req, res) => {
 
 // 7. پذیرش سفارش
 app.put('/api/orders/:orderId/accept', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const authUser = requireUser(req, res);
   if (!authUser) return;
   const { orderId } = req.params;
@@ -2339,6 +2360,11 @@ app.get('/api/site/features', (req, res) => {
   });
 });
 
+app.get('/api/booking-map', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, map: bookingMapConfig() });
+});
+
 app.get('/api/services/enabled', (req, res) => {
   res.set('Cache-Control', 'no-store');
   // خدمت صلاحیتی: برای مشتری وقتی هیچ متخصص تأییدشده ندارد پنهان است؛ برای متخصصِ بدون صلاحیت همیشه پنهان است.
@@ -2705,9 +2731,13 @@ app.put('/api/admin/approve-worker/:userId', (req, res) => {
 });
 
 app.get('/api/admin/orders', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   store.finalizeDueCancelRequests();
   store.expireDueDirectRequests();
-  res.json({ success: true, orders: store.listOrders().map(order => ({...order,...orderScheduleDate(order),completion:store.completionFor(order)})) });
+  res.json({ success: true, orders: store.listOrders().map(order => {
+    const orderLocation = store.orderLocationFor(order.id);
+    return {...order, ...(orderLocation ? { orderLocation } : {}), ...orderScheduleDate(order),completion:store.completionFor(order)};
+  }) });
 });
 
 // قوانین امتیاز فقط از مسیر مدیر و فقط با نسخه جدید ثبت می‌شوند (D-04). ویرایش و حذف وجود ندارد.

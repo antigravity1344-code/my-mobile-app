@@ -1,5 +1,7 @@
 import { readCompletion } from '../../features/orders/services/completionInput';
 import type { ApiOrder } from '../../api/types';
+import type { AddressCoordinates } from '../../types/booking';
+import { normalizeSelectedLocation } from '../../services/bookingMapModel';
 import { workerOrderStartTimeLabel } from './workerHomeModel';
 import { classifyWorkerOrder, describeWorkerServiceFacts, type WorkerServiceCategory } from './workerServiceCategory';
 import { normalizeWorkerOrderStatus, workerOrderArea, type WorkerOrderStatus } from './workerOrderStatus';
@@ -17,6 +19,7 @@ export interface NativeOrder {
   phone: string;
   district: string;
   address: string;
+  orderLocation?: AddressCoordinates | null;
   date: string;
   timeSlot: string;
   grossOrderAmount: number;
@@ -60,6 +63,7 @@ export function mapWorkerOrder(o: ApiOrder): NativeOrder {
     phone: o.customerPhone || '',
     district: workerOrderArea(o),
     address: o.address || '',
+    ...(normalizeSelectedLocation(o.orderLocation) ? { orderLocation: normalizeSelectedLocation(o.orderLocation) } : {}),
     date: o.dateLabel || o.date || '—',
     timeSlot: workerOrderStartTimeLabel(o.time) || 'ساعت نامشخص',
     grossOrderAmount: typeof o.price === 'number' ? o.price : 0,

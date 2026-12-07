@@ -91,6 +91,7 @@ export interface ApiOrder {
     currencyUnit?: string;
   } | null;
   address: string;
+  orderLocation?: { latitude: number; longitude: number } | null;
   date: string;
   dateLabel?: string | null;
   dateKey?: string | null;

@@ -45,6 +45,7 @@ import {
 } from './workerOrderStatus';
 import { useWorkerOrders, type WorkerOrdersHandle } from './useWorkerOrders';
 import { mapWorkerOrder, type NativeOrder } from './workerOrderMapper';
+import { OrderLocationButton } from '../booking/BookingMapPicker';
 import { workerPriceLine } from './workerHomeModel';
 import { WorkerIncomeReportNativePanel } from './WorkerIncomeReportNativePanel';
 import { WorkerWalletNativePanel } from './WorkerWalletNativePanel';
@@ -321,6 +322,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             <Text style={styles.infoText}>{order.district || 'محدوده نامشخص'}</Text>
           )}
         </View>
+        {active && order.orderLocation ? <OrderLocationButton point={order.orderLocation} /> : null}
 
         <View style={styles.infoRow}>
           <Clock size={16} color={active ? '#059669' : '#94a3b8'} />

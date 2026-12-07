@@ -24,6 +24,7 @@ import {
 } from './orderPayload';
 import { expectedStartAtFromSelection } from '../../../utils/expectedStartAt';
 import { reloadedOrderMoney, summarizeCompletedSpend } from './money';
+import { normalizeSelectedLocation } from '../../../services/bookingMapModel';
 
 const ORDER_STATUSES: OrderStatus[] = [
   'PENDING',
@@ -178,7 +179,7 @@ export function mapApiOrderForCustomer(o: ApiOrder): OrderItem {
       addressNotes: typeof o.addressNotes === 'string' ? o.addressNotes : undefined,
       contactPhone: o.customerPhone || '',
       recipientName: o.customerName || '—',
-      coordinates: { latitude: 0, longitude: 0 },
+      coordinates: normalizeSelectedLocation(o.orderLocation) ?? { latitude: 0, longitude: 0 },
     },
     pricing: storedPricing && typeof storedPricing.total === 'number'
       ? { ...buildPricingFromApiPrice(o.price), ...storedPricing, total: storedPricing.total }
@@ -533,6 +534,7 @@ export const orderService = {
         return { success: false, error: 'قیمت سرور هنوز تأیید نشده است.' };
       }
       const address = formatSubmittedAddress(newOrder.address);
+      const orderLocation = normalizeSelectedLocation(newOrder.address?.coordinates);
       const expectedStartAt = expectedStartAtFromSelection(newOrder.date?.dateString, newOrder.timeSlot?.startTime);
       if (!address) {
         return { success: false, error: 'آدرس سفارش الزامی است.' };
@@ -552,6 +554,7 @@ export const orderService = {
         recurringFrequency: newOrder.recurringFrequency,
         customerTier: newOrder.customerTier,
         address,
+        ...(orderLocation ? { orderLocation } : {}),
         date: submittedDateText(newOrder.date),
         time: submittedTimeText(newOrder.timeSlot),
         quoteToken,
@@ -584,6 +587,8 @@ export const orderService = {
         newOrder.id = res.order.id;
         newOrder.orderNumber = res.order.id;
       }
+      // Do not display a locally chosen point as saved if an older server ignored it.
+      newOrder.address = { ...newOrder.address, coordinates: normalizeSelectedLocation(res.order?.orderLocation) ?? { latitude: 0, longitude: 0 } };
 
       ordersMemoryStore = [newOrder, ...ordersMemoryStore];
 

@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const fieldCrypto = require('./fieldCrypto');
+const { createOrderLocationStore } = require('./orderLocation');
 const { createPointsService } = require('./pointsService');
 const { createOrderStart } = require('./orderStart');
 const { createCommissionPolicy } = require('./commissionPolicy');
@@ -281,6 +282,8 @@ function createDataStore(filename) {
       createdAt TEXT NOT NULL
     );
   `);
+
+  const orderLocations = createOrderLocationStore(database);
 
   // جنسیت متخصص (ستون اضافه، additive): برای فیلتر درخواست‌های مشتری بر اساس ترجیح جنسیت.
   const userColumnNames = new Set(database.prepare("PRAGMA table_info(users)").all().map((column) => column.name));
@@ -761,6 +764,7 @@ function createDataStore(filename) {
     return transaction(() => {
       const seq = nextOrderSeq.get().seq;
       insertOrder.run(...orderParams(order, seq));
+      if (order.orderLocation != null) orderLocations.insert(order.id, order.orderLocation);
       if (order.expectedStartAt != null) {
         const expectedStartAt = normalizeIsoTimestamp(order.expectedStartAt);
         if (!expectedStartAt) throw new Error('INVALID_EXPECTED_START_AT');
@@ -1837,6 +1841,7 @@ function createDataStore(filename) {
     recordAcceptance,
     clearAcceptanceForReturnToPending,
     findOrderByClientRequest,
+    orderLocationFor: orderLocations.get,
     appendOrderEvent,
     listOrderEvents,
     tryAcceptOrder,

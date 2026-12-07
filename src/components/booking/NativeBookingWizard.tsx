@@ -42,6 +42,8 @@ import { createSubmitGuard } from './submitGuard';
 import { computeRevealDelta } from './keyboardReveal';
 import { addressFieldTone, firstAddressHint } from './addressFieldTone';
 import { createGpsRequestGate, messageForGpsResult } from './gpsFeedback';
+import { BookingMapPicker } from './BookingMapPicker';
+import { normalizeSelectedLocation, sameSelectedLocation } from '../../services/bookingMapModel';
 import { RTL_SINGLE_LINE_INPUT } from '../native/rtlInput';
 import {
   attemptAfterSubmit,
@@ -155,6 +157,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
   const { addNewOrder } = useOrders();
   const dates = useMemo(makeDates, []);
   const [gpsLoading, setGpsLoading] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [gpsFeedback, setGpsFeedback] = useState<ReturnType<typeof messageForGpsResult> | null>(null);
   const gpsRequestGate = useRef(createGpsRequestGate());
   const [submissionState, setSubmissionState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -247,6 +250,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
   const profileContactPrefillRef = useRef(false);
 
   const applySavedAddressToWizard = (address: SavedAddress) => {
+    clearGpsFeedback();
     booking.setAddressDetails((prev) => ({
       ...prev,
       cityId: address.cityId,
@@ -257,6 +261,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
       unit: address.unit || '',
       recipientName: address.recipientName,
       contactPhone: address.contactPhone,
+      coordinates: { latitude: 0, longitude: 0 },
       isSaved: true,
     }));
     setSelectedSavedAddressId(address.id);
@@ -386,6 +391,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
         recipientName: booking.addressDetails.recipientName,
         contactPhone: normalizePersianDigits(booking.addressDetails.contactPhone),
         addressNotes: booking.addressDetails.addressNotes ?? '',
+        orderLocation: JSON.stringify(normalizeSelectedLocation(booking.addressDetails.coordinates)),
       },
       genderPreference: booking.genderPreference,
       recurringFrequency: booking.recurringFrequency,
@@ -482,6 +488,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
       updatedAt: now,
     };
 
+    const requestedPoint = normalizeSelectedLocation(newOrder.address.coordinates);
     let result: { success: boolean; error?: string; code?: string; order?: OrderItem };
     try {
       result = await addNewOrder(newOrder);
@@ -495,11 +502,13 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
       setCreatedOrderId(orderId);
       setSubmissionState('success');
       if (directDraft) setDirectRequestDraft(null);
-      setSubmissionMessage(offerMode
+      const locationWarning = requestedPoint && !sameSelectedLocation(requestedPoint, result.order?.address.coordinates)
+        ? ' موقعیت روی سرور تأیید نشد؛ سفارش ثبت شده است، دوباره ثبت نکنید.' : '';
+      setSubmissionMessage((offerMode
         ? `درخواست «${newOrder.serviceTitle}» برای ${offerDraft?.workerName || 'متخصص'} ثبت و رزرو شد.`
         : directDraft
           ? `درخواست طلایی «${newOrder.serviceTitle}» فقط برای ${directDraft.workerName || 'این متخصص'} ثبت شد.`
-          : `درخواست «${newOrder.serviceTitle}» ثبت شد و در انتظار متخصص است.`);
+          : `درخواست «${newOrder.serviceTitle}» ثبت شد و در انتظار متخصص است.`) + locationWarning);
     } else if (isQuoteRefreshCode(result.code)) {
       refreshQuote();
       setSubmissionState('error');
@@ -780,6 +789,16 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
           {gpsFeedback ? (
             <Text accessibilityLiveRegion="polite" style={gpsFeedback.tone === 'success' ? styles.successMessage : styles.errorMessage}>{gpsFeedback.message}</Text>
           ) : null}
+          <Pressable accessibilityRole="button" style={styles.gpsButton} onPress={() => {
+            Keyboard.dismiss(); clearGpsFeedback(); setMapOpen(true);
+          }}><MapPin size={18} color={colors.teal} /><Text style={styles.gpsText}>انتخاب روی نقشه</Text></Pressable>
+          {normalizeSelectedLocation(booking.addressDetails.coordinates) ? (
+            <Text style={styles.successMessage}>موقعیت انتخاب شده است؛ نشانی متنی را نیز بررسی کنید.</Text>
+          ) : null}
+          {mapOpen && <BookingMapPicker initial={booking.addressDetails.coordinates} onClose={() => setMapOpen(false)} onConfirm={point => {
+            clearGpsFeedback(); setSelectedSavedAddressId(null);
+            booking.updateAddressField('coordinates', point); setMapOpen(false);
+          }} />}
           <AddressCityPicker value={booking.addressDetails} onSelectCity={city => {
             if (booking.addressDetails.cityId !== city.id) clearGpsFeedback();
             setSelectedSavedAddressId(null);
