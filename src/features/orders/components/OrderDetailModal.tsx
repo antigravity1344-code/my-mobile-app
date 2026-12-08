@@ -31,6 +31,7 @@ import {
 import type { OrderItem } from '../types/order';
 import { isOrderCancellable, orderService, type CancelQuote } from '../services/orderService';
 import { formatStoredAmount, orderDisplayAmount } from '../services/money';
+import { formatSubmittedAddress } from '../services/orderPayload';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { OrderTrackingTimeline } from './OrderTrackingTimeline';
 import { OrderTrialPayment } from './OrderTrialPayment';
@@ -129,14 +130,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
     [order.timeSlot?.startTime, order.timeSlot?.endTime].filter(Boolean).join(' الی ') ||
     '—';
   const durationLabel = order.durationHours > 0 ? ` (${toPersianDigits(order.durationHours)} ساعت)` : '';
-  const addressLine = [
-    order.address?.district,
-    order.address?.fullAddress,
-    order.address?.plaque ? `پلاک ${order.address.plaque}` : '',
-    order.address?.unit ? `واحد ${order.address.unit}` : '',
-  ]
-    .filter((part) => Boolean(part && String(part).trim()))
-    .join('، ') || '—';
+  const addressLine = formatSubmittedAddress(order.address) || '—';
   const recipientLabel = [
     order.address?.recipientName || '—',
     order.address?.contactPhone ? `(${toPersianDigits(order.address.contactPhone)})` : '',

@@ -174,3 +174,21 @@ describe('worker location privacy and exact map input', () => {
     expect(maps[0].props.point).toEqual(point);
   });
 });
+
+
+it('renders the complete written address only in the active assigned job', () => {
+  const f = fixture();
+  const address = 'محله آزمایشی، تهران، خیابان آزمایشی، کوچه ۵، پلاک ۱۲، واحد ۴، طبقه ۲';
+  const historyAddress = 'نشانی خصوصی پایان‌یافته';
+  f.props.orders.ordersState.available = [];
+  f.props.orders.ordersState.mine = [
+    { ...order, id: 'QA-ADDRESS-ACTIVE', status: 'ACCEPTED', address, district: 'محله آزمایشی' },
+    { ...order, id: 'QA-ADDRESS-HISTORY', status: 'COMPLETED', address: historyAddress, district: 'محله آزمایشی' },
+  ];
+  const tab = nodes(f.render()).find(node => node.type === 'Pressable' && nodes(node.props.children).some(child => child.type === 'Text' && String([child.props.children].flat(Infinity).join('')).includes('کارهای من')));
+  expect(tab).toBeDefined();
+  (tab!.props.onPress as () => void)();
+  const texts = nodes(f.render()).filter(node => node.type === 'Text').map(node => [node.props.children].flat(Infinity));
+  expect(texts.some(children => children.includes(address))).toBe(true);
+  expect(texts.some(children => children.includes(historyAddress))).toBe(false);
+});
