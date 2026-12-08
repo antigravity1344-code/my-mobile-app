@@ -27,3 +27,14 @@ describe('OrderCard text is centred', () => {
     expect(style('actionsWrap')).toContain("flexDirection: 'row-reverse'");
   });
 });
+
+it('centres the orders screen heading while keeping refresh available', () => {
+  const screen = readFileSync(join(__dirname, 'components', 'OrdersScreen.tsx'), 'utf8');
+  expect(screen).toContain('<Text style={styles.title}>سفارش‌های من</Text>');
+  expect(screen.match(/\n  title: \{([^}]*)\}/)?.[1]).toContain("textAlign: 'center'");
+  expect(screen.match(/\n  headerTitleCol: \{([^}]*)\}/)?.[1]).toContain("alignItems: 'center'");
+  expect(screen).toContain('<View pointerEvents="none" style={styles.headerSpacer} />');
+  expect(screen).toContain('headerSpacer: { width: 44, flexShrink: 0 }');
+  expect(screen.match(/\n  refreshBtn: \{([^}]*)\}/)?.[1]).toContain('width: 44');
+  expect(screen).toContain('onPress={() => void refreshOrders()}');
+});

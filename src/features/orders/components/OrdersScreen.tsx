@@ -118,6 +118,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
       ) : null}
       {/* Top Header */}
       <View style={styles.header}>
+        <View pointerEvents="none" style={styles.headerSpacer} />
         <View style={styles.headerTitleCol}>
           <Text style={styles.title}>سفارش‌های من</Text>
           <Text style={styles.subtitle}>
@@ -346,8 +347,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
   },
+  headerSpacer: { width: 44, flexShrink: 0 },
   headerTitleCol: {
-    alignItems: 'flex-end',
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
   },
   title: {
     ...type.bold,
@@ -355,7 +359,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 20,
     color: '#0f172a',
-    textAlign: 'right',
+    textAlign: 'center',
   },
   subtitle: {
     ...type.regular,
@@ -363,10 +367,11 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 12,
     color: '#64748b',
-    textAlign: 'right',
+    textAlign: 'center',
     marginTop: 2,
   },
   refreshBtn: {
+    flexShrink: 0,
     width: 44,
     height: 44,
     borderRadius: 12,

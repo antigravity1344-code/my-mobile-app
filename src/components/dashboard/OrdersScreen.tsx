@@ -12,11 +12,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onStartBooking }) =>
 
   return (
     <div className="space-y-4 text-right pb-6">
-      <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-        <h3 className="text-base font-bold text-slate-800">سفارش‌های من</h3>
+      <div className="relative flex flex-col gap-2 sm:flex-row justify-center items-center border-b border-slate-200 pb-3 min-h-10">
+        <h3 className="text-base font-bold text-slate-800 text-center sm:mx-28">سفارش‌های من</h3>
         <button
           onClick={onStartBooking}
-          className="inline-flex items-center gap-1 bg-sky-600 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg hover:bg-sky-700 transition cursor-pointer"
+          className="self-end sm:absolute sm:left-0 inline-flex items-center gap-1 bg-sky-600 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg hover:bg-sky-700 transition cursor-pointer"
         >
           <PlusCircle className="w-3.5 h-3.5" />
           <span>سفارش جدید</span>
