@@ -203,6 +203,46 @@ describe('persistent manual location picker', () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
+  it('recovers an unavailable initial point without silently confirming the default Tehran center', async () => {
+    harness.api.mockResolvedValue(config);
+    const props = { initial:{latitude:36.4,longitude:52}, onClose:vi.fn(), onConfirm:vi.fn() };
+    const render = () => harness.render(() => BookingMapPicker(props));
+    render(); await flush();
+    let tree = render();
+    (viewport(tree).onLayout as (event:unknown)=>void)({nativeEvent:{layout:{width:360,height:480}}});
+    tree = render();
+    nodes(tree).filter(n=>n.type==='Image').forEach(n=>(n.props.onError as ()=>void)());
+    tree = render();
+    (button(tree,'انتخاب دوباره از مرکز تهران').onPress as ()=>void)();
+    tree = render();
+    loadTiles(tree);
+    tree = render();
+    expect(button(tree,'تأیید موقعیت').disabled).toBe(true);
+    expect(props.onConfirm).not.toHaveBeenCalled();
+    (viewport(tree).onPanResponderRelease as (event:unknown,gesture:unknown)=>void)({nativeEvent:{locationX:180,locationY:240}},{dx:0,dy:0});
+    tree = render();
+    loadTiles(tree);
+    tree = render();
+    expect(button(tree,'تأیید موقعیت').disabled).toBe(false);
+    (button(tree,'تأیید موقعیت').onPress as ()=>void)();
+    expect(props.onConfirm).toHaveBeenCalledOnce();
+    expect(props.onConfirm.mock.calls[0][0].latitude).toBeCloseTo(35.6892,5);
+    expect(props.onConfirm.mock.calls[0][0].longitude).toBeCloseTo(51.389,5);
+  });
+
+  it('never offers to replace an assigned specialist’s read-only location', async () => {
+    harness.api.mockResolvedValue(config);
+    const props = { initial:{latitude:36.4,longitude:52}, onClose:vi.fn() };
+    const render = () => harness.render(() => BookingMapPicker(props));
+    render(); await flush();
+    let tree = render();
+    (viewport(tree).onLayout as (event:unknown)=>void)({nativeEvent:{layout:{width:360,height:480}}});
+    tree = render();
+    nodes(tree).filter(n=>n.type==='Image').forEach(n=>(n.props.onError as ()=>void)());
+    tree = render();
+    expect(nodes(tree).some(n=>n.type==='Text' && n.props.children==='انتخاب دوباره از مرکز تهران')).toBe(false);
+  });
+
   it('keeps an unavailable map open with a clear fallback until the user cancels', async () => {
     harness.api.mockResolvedValue({success:true,map:{available:false}});
     const props = { initial:{latitude:0,longitude:0}, onClose:vi.fn(), onConfirm:vi.fn() };

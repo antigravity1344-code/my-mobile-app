@@ -126,6 +126,15 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
             {hasTileError && zoom > MIN_CONFIRM_ZOOM && <Pressable accessibilityRole="button" onPress={() => zoomBy((zoom > 16 ? 16 : MIN_CONFIRM_ZOOM) - zoom)} style={styles.secondary}>
               <Text style={styles.secondaryText}>نمایش نقشه با جزئیات کمتر</Text>
             </Pressable>}
+            {!readOnly && hasTileError && !centerLoaded && <Pressable accessibilityRole="button" onPress={() => {
+              setCenter(DEFAULT_MAP_CENTER);
+              setZoom(MIN_CONFIRM_ZOOM);
+              setSelected(false);
+              setDrag({ x: 0, y: 0 });
+              refreshTiles();
+            }} style={styles.secondary}>
+              <Text style={styles.secondaryText}>انتخاب دوباره از مرکز تهران</Text>
+            </Pressable>}
             <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(config.attributionUrl).catch(() => {}); }}>
               <Text style={styles.credits}>{config.attribution}</Text>
             </Pressable>
