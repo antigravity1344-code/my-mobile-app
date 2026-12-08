@@ -112,6 +112,23 @@ describe('local map pilot confirmation', () => {
     expect(open().props.initial).toEqual(moved);
   });
 
+
+  it('shows specialist entry before any confirmation and starts with the newly confirmed point', () => {
+    vi.mocked(beginMapWorkerPilot).mockClear();
+    const start = () => nodes(render()).find(n => n.props.testID === 'map-worker-pilot-start')!;
+    expect(start()).toBeDefined();
+    (start().props.onPress as () => void)();
+    let map = picker(render())!;
+    expect(map.props.initial).toEqual(DEFAULT_MAP_CENTER);
+    (map.props.onClose as () => void)();
+    expect(beginMapWorkerPilot).not.toHaveBeenCalled();
+    (start().props.onPress as () => void)();
+    map = picker(render())!;
+    const point = { latitude: 35.68987654321, longitude: 51.38876543219 };
+    (map.props.onConfirm as (point: AddressCoordinates) => void)(point);
+    expect(beginMapWorkerPilot).toHaveBeenLastCalledWith(point, '');
+    expect(nodes(render()).find(n => n.type === 'WorkerPilot')).toBeDefined();
+  });
   it('keeps the shortcut absent in release, worker, inactive or nonlocal mode', () => {
     expect(shortcut(render('worker'))).toBeUndefined();
     harness.active = false;

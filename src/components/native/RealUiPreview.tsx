@@ -27,6 +27,7 @@ export function RealUiPreview({ role, onExit, renderApp }: {
   const [revision, setRevision] = useState(0);
   const w = role === 'worker';
   const [pilotOpen, setPilotOpen] = useState(false);
+  const [pilotForWorker, setPilotForWorker] = useState(false);
   const [pilotPoint, setPilotPoint] = useState<AddressCoordinates | null>(null);
   const [pilotAddress, setPilotAddress] = useState('');
   const [workerPilot, setWorkerPilot] = useState(false);
@@ -47,13 +48,21 @@ export function RealUiPreview({ role, onExit, renderApp }: {
           <Text style={[styles.exit, w && workerStyles.exit]}>خروج از پیش‌نمایش</Text>
         </Pressable>
         {/* D-76: تب‌های وضعیت فقط برای پیش‌نمایش مشتری؛ متخصص با حالت پیش‌فرض «در انتظار» می‌ماند. */}
-        {mapPilot && <Pressable accessibilityRole="button" onPress={() => setPilotOpen(true)}><Text style={styles.exit}>آزمون مستقیم نقشه تهران (بدون فرم رزرو)</Text></Pressable>}
+        {mapPilot && <Pressable accessibilityRole="button" onPress={() => { setPilotForWorker(false); setPilotOpen(true); }}><Text style={styles.exit}>آزمون مستقیم نقشه تهران (بدون فرم رزرو)</Text></Pressable>}
+        {mapPilot && <Pressable testID="map-worker-pilot-start" accessibilityRole="button" onPress={() => {
+          if (pilotPoint) {
+            if (beginMapWorkerPilot(pilotPoint, pilotAddress)) setWorkerPilot(true);
+          } else {
+            setPilotForWorker(true);
+            setPilotOpen(true);
+          }
+        }} style={styles.pilotWorkerButton}><Text style={styles.pilotWorkerText}>آزمون پنل متخصص با همین نقطه</Text></Pressable>}
         {mapPilot && pilotPoint && <View style={styles.pilotResult} accessibilityLiveRegion="polite">
           <Text style={styles.pilotResultText}>نقطه آزمایشی تأیید شد. {sameSelectedLocation(pilotPoint, DEFAULT_MAP_CENTER) ? 'نقطه اولیه بدون تغییر است.' : 'نقطه جدید انتخاب شد.'}</Text>
           <Text style={styles.pilotResultText}>برای مشاهده همان نقطه، دوباره آزمون مستقیم نقشه را باز کنید. فقط تا پایان این پیش‌نمایش حفظ می‌شود.</Text>
           <Text style={styles.pilotCoordinates}>{pilotPoint.latitude.toFixed(7)} , {pilotPoint.longitude.toFixed(7)}</Text>
           <TextInput value={pilotAddress} onChangeText={setPilotAddress} maxLength={300} placeholder="نشانی آزمایشی (اختیاری؛ اطلاعات شخصی وارد نکنید)" placeholderTextColor="#64748b" style={styles.pilotAddress} />
-          <Pressable accessibilityRole="button" onPress={() => { if (beginMapWorkerPilot(pilotPoint, pilotAddress)) setWorkerPilot(true); }}><Text style={styles.pilotResultText}>آزمون پنل متخصص با همین نقطه</Text></Pressable>
+
         </View>}
         {!w ? (
         <ScrollView horizontal contentContainerStyle={styles.scenarios}>
@@ -68,12 +77,14 @@ export function RealUiPreview({ role, onExit, renderApp }: {
         ) : null}
       </View>
       <View style={styles.app}>{renderApp(revision)}</View>
-      {mapPilot && pilotOpen && <BookingMapPicker initial={pilotPoint ?? DEFAULT_MAP_CENTER} onClose={() => setPilotOpen(false)} onConfirm={point => {
+      {mapPilot && pilotOpen && <BookingMapPicker initial={pilotPoint ?? DEFAULT_MAP_CENTER} onClose={() => { setPilotForWorker(false); setPilotOpen(false); }} onConfirm={point => {
         const valid = normalizeSelectedLocation(point);
         if (!valid) return;
         if (!sameSelectedLocation(valid, pilotPoint)) setPilotAddress('');
         setPilotPoint(valid);
         setPilotOpen(false);
+        if (pilotForWorker && beginMapWorkerPilot(valid, sameSelectedLocation(valid, pilotPoint) ? pilotAddress : "")) setWorkerPilot(true);
+        setPilotForWorker(false);
       }} />}
     </View>
   );
@@ -83,6 +94,8 @@ const styles = StyleSheet.create({
   toolbar: { paddingTop: 8, paddingHorizontal: 10, paddingBottom: 6, backgroundColor: '#102b43', gap: 7 },
   title: { color: '#fff', fontWeight: '800', textAlign: 'right', fontSize: 13 },
   exit: { color: '#f8d78b', textAlign: 'right', textDecorationLine: 'underline', fontSize: 12 },
+  pilotWorkerButton: { backgroundColor: "#d8f6f1", padding: 9, borderRadius: 8 },
+  pilotWorkerText: { color: "#075e54", textAlign: "center", fontSize: 14, fontWeight: "800" },
   pilotResult: { backgroundColor: '#e6f4f2', padding: 8, borderRadius: 8, gap: 3 },
   pilotResultText: { color: '#075e54', textAlign: 'right', fontSize: 12, fontWeight: '700' },
   pilotCoordinates: { color: '#164a63', textAlign: 'center', fontSize: 12 },
