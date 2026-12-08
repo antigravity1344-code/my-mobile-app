@@ -89,12 +89,12 @@ export async function previewApi(endpoint: string, options: RequestInit = {}): P
   // Explicit development-only synthetic map; native Image bypasses JS fetch audit.
   if (path === '/booking-map' &&
       typeof __DEV__ !== 'undefined' && __DEV__ &&
-      process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === '1' &&
+      (process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === '1' || process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran') &&
       process.env.EXPO_PUBLIC_API_URL === 'http://127.0.0.1:8091/api') {
     return { success: true, map: { available: true,
-      tilePath: '/api/booking-map/tiles/{z}/{x}/{y}.png',
-      attribution: 'تصویر آزمایشی — نقشه واقعی نیست',
-      attributionUrl: 'https://example.test/synthetic-fixture' } };
+      tilePath: process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran' ? '/api/booking-map/real-tiles/{z}/{x}/{y}.png' : '/api/booking-map/tiles/{z}/{x}/{y}.png',
+      attribution: process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran' ? 'نقشه محلی آزمایشی تهران | © OpenStreetMap contributors · BBBike (ODbL)' : 'تصویر آزمایشی — نقشه واقعی نیست',
+      attributionUrl: process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran' ? 'https://www.openstreetmap.org/copyright' : 'https://example.test/synthetic-fixture' } };
   }
   if (scenario === 'ERROR' && (path === '/orders' || path === '/orders/available')) {
     return { success: false, message: 'خطای آزمایشی دریافت سفارش‌ها' };

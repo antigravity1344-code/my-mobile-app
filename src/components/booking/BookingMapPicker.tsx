@@ -119,6 +119,7 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
               {!centerLoaded && <View pointerEvents="none" style={styles.mapMessage}><Text style={styles.text}>{hasTileError ? 'بارگیری نقشه کامل نشد.' : 'در حال بارگیری نقشه…'}</Text></View>}
             </View>
             <View style={styles.controls}>
+              <Text style={styles.text} accessibilityLiveRegion="polite">{`بزرگ‌نمایی: ${zoom}`}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="بزرگ‌نمایی نقشه" disabled={zoom >= MAX_MAP_ZOOM} onPress={() => zoomBy(1)} style={styles.secondary}><Text style={styles.zoom}>+</Text></Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="کوچک‌نمایی نقشه" disabled={zoom <= MIN_MAP_ZOOM} onPress={() => zoomBy(-1)} style={styles.secondary}><Text style={styles.zoom}>−</Text></Pressable>
               {hasTileError && <Pressable accessibilityRole="button" onPress={retry} style={styles.secondary}><Text style={styles.secondaryText}>بارگیری دوباره</Text></Pressable>}

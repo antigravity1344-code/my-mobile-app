@@ -107,7 +107,7 @@ def load_features(archive):
     return result
 
 
-def draw_zoom(data, out, zoom, bounds):
+def draw_zoom(data, out, zoom, bounds, *, font_path=FONTS, display_name=lambda name: name):
     xmin, ymin, xmax, ymax = tile_bounds(bounds, zoom)
     total = (xmax-xmin+1)*(ymax-ymin+1)
     if total > 12000:
@@ -134,7 +134,7 @@ def draw_zoom(data, out, zoom, bounds):
                 for x in range(xlo,xhi+1):
                     for y in range(ylo,yhi+1):
                         buckets[(x,y)].append(feature)
-    font = ImageFont.truetype(FONTS, 12 if zoom < 16 else 13)
+    font = ImageFont.truetype(font_path, 12 if zoom < 16 else 13)
     for x in range(xmin,xmax+1):
         for y in range(ymin,ymax+1):
             img = Image.new('RGB',(SIZE,SIZE),BACKGROUND)
@@ -161,12 +161,13 @@ def draw_zoom(data, out, zoom, bounds):
             for rank,a,b,name in sorted(labels,key=lambda q:-q[0]):
                 if name in names:
                     continue
-                box = d.textbbox((a,b),name,font=font,anchor='mm',stroke_width=1)
+                label = display_name(name)
+                box = d.textbbox((a,b),label,font=font,anchor='mm',stroke_width=1)
                 if box[0]<2 or box[1]<2 or box[2]>254 or box[3]>254:
                     continue
                 if any(box[0]<p[2]+3 and box[2]>p[0]-3 and box[1]<p[3]+3 and box[3]>p[1]-3 for p in occupied):
                     continue
-                d.text((a,b),name,font=font,fill='#334155',anchor='mm',stroke_width=1,stroke_fill='#ffffff')
+                d.text((a,b),label,font=font,fill='#334155',anchor='mm',stroke_width=1,stroke_fill='#ffffff')
                 occupied.append(box)
                 names.add(name)
             folder=out/str(zoom)/str(x)

@@ -34,6 +34,17 @@ describe('explicit synthetic map fixture gate',()=>{
     vi.stubEnv('EXPO_PUBLIC_API_URL','https://example.test/api');
     expect((await runtime.previewApi('/booking-map')).success).toBe(false);
   });
+  it('only serves real pilot config for explicitly selected mode and local origin',async()=>{
+    vi.stubEnv('EXPO_PUBLIC_PAKSHO_MAP_FIXTURE','tehran');
+    runtime.beginPreview('customer');
+    const result=await runtime.previewApi('/booking-map');
+    expect(result.success).toBe(true);
+    expect(result.map.tilePath).toBe('/api/booking-map/real-tiles/{z}/{x}/{y}.png');
+    expect(result.map.attribution).toContain('OpenStreetMap');
+    expect(result.map.attribution).toContain('BBBike');
+    vi.stubEnv('EXPO_PUBLIC_API_URL','https://example.test/api');
+    expect((await runtime.previewApi('/booking-map')).success).toBe(false);
+  });
   it('cannot activate in release or outside preview',async()=>{
     await expect(runtime.previewApi('/booking-map')).rejects.toThrow();
     vi.stubGlobal('__DEV__',false);runtime.beginPreview('customer');

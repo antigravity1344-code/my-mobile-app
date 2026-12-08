@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, shadowSm } from '../../theme/customerHome';
-import { previewScenario, setPreviewScenario, type Scenario } from './previewRuntime';
+import { previewActive, previewScenario, setPreviewScenario, type Scenario } from './previewRuntime';
+import { BookingMapPicker } from '../booking/BookingMapPicker';
+import { DEFAULT_MAP_CENTER, sameSelectedLocation } from '../../services/bookingMapModel';
 
 const scenarios: Array<[Scenario, string]> = [
   ['PENDING', 'در انتظار'],
@@ -22,6 +24,11 @@ export function RealUiPreview({ role, onExit, renderApp }: {
   const [selected, setSelected] = useState<Scenario>(previewScenario());
   const [revision, setRevision] = useState(0);
   const w = role === 'worker';
+  const [pilotOpen, setPilotOpen] = useState(false);
+  const [pilotConfirmed, setPilotConfirmed] = useState(false);
+  const mapPilot = !w && previewActive() && typeof __DEV__ !== 'undefined' && __DEV__ &&
+    process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran' &&
+    process.env.EXPO_PUBLIC_API_URL === 'http://127.0.0.1:8091/api';
   return (
     <View style={[styles.container, w && workerStyles.container]}>
       <View style={[styles.toolbar, w && workerStyles.toolbar]}>
@@ -30,6 +37,8 @@ export function RealUiPreview({ role, onExit, renderApp }: {
           <Text style={[styles.exit, w && workerStyles.exit]}>خروج از پیش‌نمایش</Text>
         </Pressable>
         {/* D-76: تب‌های وضعیت فقط برای پیش‌نمایش مشتری؛ متخصص با حالت پیش‌فرض «در انتظار» می‌ماند. */}
+        {mapPilot && <Pressable accessibilityRole="button" onPress={() => {setPilotConfirmed(false);setPilotOpen(true);}}><Text style={styles.exit}>آزمون مستقیم نقشه تهران (بدون فرم رزرو)</Text></Pressable>}
+        {mapPilot && pilotConfirmed && <Text style={styles.exit}>تغییر نقطه آزمایشی تأیید شد؛ سفارش یا موقعیت واقعی ذخیره نشد.</Text>}
         {!w ? (
         <ScrollView horizontal contentContainerStyle={styles.scenarios}>
           {scenarios.map(([key, label]) => (
@@ -43,6 +52,7 @@ export function RealUiPreview({ role, onExit, renderApp }: {
         ) : null}
       </View>
       <View style={styles.app}>{renderApp(revision)}</View>
+      {mapPilot && pilotOpen && <BookingMapPicker initial={DEFAULT_MAP_CENTER} onClose={() => setPilotOpen(false)} onConfirm={point => {setPilotConfirmed(!sameSelectedLocation(point, DEFAULT_MAP_CENTER));setPilotOpen(false);}} />}
     </View>
   );
 }
