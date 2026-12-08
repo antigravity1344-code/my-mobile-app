@@ -622,18 +622,18 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
         </View>}
 
         {booking.step === 2 && <View style={styles.section}>
-          <Text style={styles.heading}>تاریخ و ساعت</Text>
+          <Text style={[styles.heading, styles.centeredText]}>تاریخ و ساعت</Text>
           <Text style={styles.earlyBirdHint}>مبلغ نهایی را سرور از تعرفه شرکت محاسبه می‌کند و قبل از ثبت نشان می‌دهد.</Text>
           {offerMode && offerDraft && <View style={styles.optionBlock}>
             <Text style={styles.label}>ساعت پیشنهادی {offerDraft.workerName}</Text>
-            <Text style={styles.muted}>{booking.selectedDate?.dayOfWeek} {toPersianDigits(booking.selectedDate?.dayOfMonth ?? '')} {booking.selectedDate?.monthName} · از ساعت {toPersianDigits(booking.selectedTimeSlot?.startTime ?? '')}</Text>
+            <Text style={[styles.muted, styles.centeredText]}>{booking.selectedDate?.dayOfWeek} {toPersianDigits(booking.selectedDate?.dayOfMonth ?? '')} {booking.selectedDate?.monthName} · از ساعت {toPersianDigits(booking.selectedTimeSlot?.startTime ?? '')}</Text>
             <Text style={styles.muted}>زمان و تکرار سفارش در این حالت ثابت است. برای زمان دیگر، سفارش عادی ثبت کنید.</Text>
           </View>}
           {!offerMode && <>
           <Text style={styles.label}>تاریخ اعزام</Text>
           <FieldFeedback message={timingErrors.date} />
           <ScrollView ref={dateStripRef} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={dateStripScroll.onContentSizeChange} contentContainerStyle={[styles.horizontalList, styles.rtlStrip]}>
-            {rtlOrder(dates).map((date) => <Pressable key={date.dateString} onPress={() => { booking.setSelectedDate(date); booking.setSelectedTimeSlot(null); }} style={[styles.dateCard, booking.selectedDate?.dateString === date.dateString && styles.dateSelected]}><Text style={styles.dateDay}>{date.dayOfWeek}</Text><Text style={styles.dateNumber}>{toPersianDigits(date.dayOfMonth)}</Text><Text style={styles.muted}>{date.monthName}</Text></Pressable>)}
+            {rtlOrder(dates).map((date) => <Pressable key={date.dateString} onPress={() => { booking.setSelectedDate(date); booking.setSelectedTimeSlot(null); }} style={[styles.dateCard, booking.selectedDate?.dateString === date.dateString && styles.dateSelected]}><Text style={[styles.dateDay, styles.centeredText]}>{date.dayOfWeek}</Text><Text style={[styles.dateNumber, styles.centeredText]}>{toPersianDigits(date.dayOfMonth)}</Text><Text style={[styles.muted, styles.centeredText]}>{date.monthName}</Text></Pressable>)}
           </ScrollView>
           <Text style={styles.label}>ساعت شروع کار</Text>
           <FieldFeedback message={timingErrors.time} />

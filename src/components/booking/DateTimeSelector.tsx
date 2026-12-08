@@ -46,11 +46,11 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
   return (
     <div className="space-y-5 text-right" dir="rtl">
       <div>
-        <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+        <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center justify-center gap-2 text-center">
           <Calendar className="w-5 h-5 text-sky-600" />
           <span>۲. تاریخ و زمان اعزام متخصص</span>
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+        <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed text-center">
           تاریخ مورد نظر خود را انتخاب کرده و سپس ساعت دقیق را مشخص کنید.
         </p>
       </div>
@@ -82,7 +82,7 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
                 key={date.dateString}
                 type="button"
                 onClick={() => onSelectDate(date)}
-                className={`w-full flex items-center gap-3 p-3 rounded-xl border transition cursor-pointer text-left ${isSelected ? 'bg-sky-50 border-sky-300 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}`}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl border transition cursor-pointer text-center ${isSelected ? 'bg-sky-50 border-sky-300 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}`}
               >
                 <div className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 ${isSelected ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
                   <span className="text-[10px] font-medium">{date.dayOfWeek}</span>
@@ -90,7 +90,7 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
                   <span className="text-[10px] text-slate-500">{date.monthName}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-2">
                     <span className={`text-sm font-bold ${isSelected ? 'text-sky-700' : 'text-slate-800'}`}>
                       {date.dayOfWeek} {date.dayOfMonth} {date.monthName}
                     </span>
@@ -128,7 +128,7 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
           )}
 
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 block">
+            <label className="text-xs font-bold text-slate-700 block text-center">
               ساعت شروع کار
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -142,7 +142,7 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
                     type="button"
                     disabled={!isAvailable}
                     onClick={() => isAvailable && onSelectTimeSlot(slot)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-xl border transition cursor-pointer text-left ${isSelected && isAvailable ? 'bg-sky-50 border-sky-300 shadow-sm' : isAvailable ? 'bg-white border-slate-200 hover:border-slate-300' : 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed'}`}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl border transition cursor-pointer text-center ${isSelected && isAvailable ? 'bg-sky-50 border-sky-300 shadow-sm' : isAvailable ? 'bg-white border-slate-200 hover:border-slate-300' : 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed'}`}
                   >
                     <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${isSelected ? 'bg-sky-600 text-white' : isAvailable ? 'bg-slate-100 text-slate-600' : 'bg-slate-50 text-slate-300'}`}>
                       <Clock className="w-5 h-5" />
