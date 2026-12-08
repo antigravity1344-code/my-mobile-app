@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, shadowSm } from '../../theme/customerHome';
 import { previewActive, previewScenario, setPreviewScenario, type Scenario } from './previewRuntime';
 import { BookingMapPicker } from '../booking/BookingMapPicker';
-import { DEFAULT_MAP_CENTER, sameSelectedLocation } from '../../services/bookingMapModel';
+import { DEFAULT_MAP_CENTER, normalizeSelectedLocation, sameSelectedLocation } from '../../services/bookingMapModel';
+import type { AddressCoordinates } from '../../types/booking';
 
 const scenarios: Array<[Scenario, string]> = [
   ['PENDING', 'در انتظار'],
@@ -25,7 +26,7 @@ export function RealUiPreview({ role, onExit, renderApp }: {
   const [revision, setRevision] = useState(0);
   const w = role === 'worker';
   const [pilotOpen, setPilotOpen] = useState(false);
-  const [pilotConfirmed, setPilotConfirmed] = useState(false);
+  const [pilotPoint, setPilotPoint] = useState<AddressCoordinates | null>(null);
   const mapPilot = !w && previewActive() && typeof __DEV__ !== 'undefined' && __DEV__ &&
     process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran' &&
     process.env.EXPO_PUBLIC_API_URL === 'http://127.0.0.1:8091/api';
@@ -37,8 +38,12 @@ export function RealUiPreview({ role, onExit, renderApp }: {
           <Text style={[styles.exit, w && workerStyles.exit]}>خروج از پیش‌نمایش</Text>
         </Pressable>
         {/* D-76: تب‌های وضعیت فقط برای پیش‌نمایش مشتری؛ متخصص با حالت پیش‌فرض «در انتظار» می‌ماند. */}
-        {mapPilot && <Pressable accessibilityRole="button" onPress={() => {setPilotConfirmed(false);setPilotOpen(true);}}><Text style={styles.exit}>آزمون مستقیم نقشه تهران (بدون فرم رزرو)</Text></Pressable>}
-        {mapPilot && pilotConfirmed && <Text style={styles.exit}>تغییر نقطه آزمایشی تأیید شد؛ سفارش یا موقعیت واقعی ذخیره نشد.</Text>}
+        {mapPilot && <Pressable accessibilityRole="button" onPress={() => setPilotOpen(true)}><Text style={styles.exit}>آزمون مستقیم نقشه تهران (بدون فرم رزرو)</Text></Pressable>}
+        {mapPilot && pilotPoint && <View style={styles.pilotResult} accessibilityLiveRegion="polite">
+          <Text style={styles.pilotResultText}>نقطه آزمایشی تأیید شد. {sameSelectedLocation(pilotPoint, DEFAULT_MAP_CENTER) ? 'نقطه اولیه بدون تغییر است.' : 'نقطه جدید انتخاب شد.'}</Text>
+          <Text style={styles.pilotResultText}>برای مشاهده همان نقطه، دوباره آزمون مستقیم نقشه را باز کنید. فقط تا پایان این پیش‌نمایش حفظ می‌شود.</Text>
+          <Text style={styles.pilotCoordinates}>{pilotPoint.latitude.toFixed(7)} , {pilotPoint.longitude.toFixed(7)}</Text>
+        </View>}
         {!w ? (
         <ScrollView horizontal contentContainerStyle={styles.scenarios}>
           {scenarios.map(([key, label]) => (
@@ -52,7 +57,12 @@ export function RealUiPreview({ role, onExit, renderApp }: {
         ) : null}
       </View>
       <View style={styles.app}>{renderApp(revision)}</View>
-      {mapPilot && pilotOpen && <BookingMapPicker initial={DEFAULT_MAP_CENTER} onClose={() => setPilotOpen(false)} onConfirm={point => {setPilotConfirmed(!sameSelectedLocation(point, DEFAULT_MAP_CENTER));setPilotOpen(false);}} />}
+      {mapPilot && pilotOpen && <BookingMapPicker initial={pilotPoint ?? DEFAULT_MAP_CENTER} onClose={() => setPilotOpen(false)} onConfirm={point => {
+        const valid = normalizeSelectedLocation(point);
+        if (!valid) return;
+        setPilotPoint(valid);
+        setPilotOpen(false);
+      }} />}
     </View>
   );
 }
@@ -61,6 +71,9 @@ const styles = StyleSheet.create({
   toolbar: { paddingTop: 8, paddingHorizontal: 10, paddingBottom: 6, backgroundColor: '#102b43', gap: 7 },
   title: { color: '#fff', fontWeight: '800', textAlign: 'right', fontSize: 13 },
   exit: { color: '#f8d78b', textAlign: 'right', textDecorationLine: 'underline', fontSize: 12 },
+  pilotResult: { backgroundColor: '#e6f4f2', padding: 8, borderRadius: 8, gap: 3 },
+  pilotResultText: { color: '#075e54', textAlign: 'right', fontSize: 12, fontWeight: '700' },
+  pilotCoordinates: { color: '#164a63', textAlign: 'center', fontSize: 12 },
   scenarios: { flexDirection: 'row-reverse', gap: 5, paddingBottom: 2 },
   chip: { borderRadius: 10, paddingVertical: 6, paddingHorizontal: 9, backgroundColor: '#304e63' },
   active: { backgroundColor: '#e3f6ff' },
