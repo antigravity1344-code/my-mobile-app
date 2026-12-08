@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, shadowSm } from '../../theme/customerHome';
-import { previewActive, previewScenario, setPreviewScenario, type Scenario } from './previewRuntime';
+import { previewActive, previewScenario, setPreviewScenario, beginMapWorkerPilot, endMapWorkerPilot, type Scenario } from './previewRuntime';
+import { MapWorkerPilot } from './MapWorkerPilot';
 import { BookingMapPicker } from '../booking/BookingMapPicker';
 import { DEFAULT_MAP_CENTER, normalizeSelectedLocation, sameSelectedLocation } from '../../services/bookingMapModel';
 import type { AddressCoordinates } from '../../types/booking';
@@ -27,9 +28,17 @@ export function RealUiPreview({ role, onExit, renderApp }: {
   const w = role === 'worker';
   const [pilotOpen, setPilotOpen] = useState(false);
   const [pilotPoint, setPilotPoint] = useState<AddressCoordinates | null>(null);
+  const [pilotAddress, setPilotAddress] = useState('');
+  const [workerPilot, setWorkerPilot] = useState(false);
   const mapPilot = !w && previewActive() && typeof __DEV__ !== 'undefined' && __DEV__ &&
     process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran' &&
     process.env.EXPO_PUBLIC_API_URL === 'http://127.0.0.1:8091/api';
+  if (mapPilot && workerPilot) return <View style={styles.container}>
+    <View style={styles.toolbar}><Text style={styles.title}>آزمون متخصص | سفارش شبیه‌سازی‌شده، بدون سرور</Text>
+      <Pressable accessibilityRole="button" onPress={() => { endMapWorkerPilot(); setWorkerPilot(false); }}><Text style={styles.exit}>بازگشت به آزمون مشتری</Text></Pressable>
+    </View>
+    <MapWorkerPilot onReturn={() => { endMapWorkerPilot(); setWorkerPilot(false); }} />
+  </View>;
   return (
     <View style={[styles.container, w && workerStyles.container]}>
       <View style={[styles.toolbar, w && workerStyles.toolbar]}>
@@ -43,6 +52,8 @@ export function RealUiPreview({ role, onExit, renderApp }: {
           <Text style={styles.pilotResultText}>نقطه آزمایشی تأیید شد. {sameSelectedLocation(pilotPoint, DEFAULT_MAP_CENTER) ? 'نقطه اولیه بدون تغییر است.' : 'نقطه جدید انتخاب شد.'}</Text>
           <Text style={styles.pilotResultText}>برای مشاهده همان نقطه، دوباره آزمون مستقیم نقشه را باز کنید. فقط تا پایان این پیش‌نمایش حفظ می‌شود.</Text>
           <Text style={styles.pilotCoordinates}>{pilotPoint.latitude.toFixed(7)} , {pilotPoint.longitude.toFixed(7)}</Text>
+          <TextInput value={pilotAddress} onChangeText={setPilotAddress} maxLength={300} placeholder="نشانی آزمایشی (اختیاری؛ اطلاعات شخصی وارد نکنید)" placeholderTextColor="#64748b" style={styles.pilotAddress} />
+          <Pressable accessibilityRole="button" onPress={() => { if (beginMapWorkerPilot(pilotPoint, pilotAddress)) setWorkerPilot(true); }}><Text style={styles.pilotResultText}>آزمون پنل متخصص با همین نقطه</Text></Pressable>
         </View>}
         {!w ? (
         <ScrollView horizontal contentContainerStyle={styles.scenarios}>
@@ -60,6 +71,7 @@ export function RealUiPreview({ role, onExit, renderApp }: {
       {mapPilot && pilotOpen && <BookingMapPicker initial={pilotPoint ?? DEFAULT_MAP_CENTER} onClose={() => setPilotOpen(false)} onConfirm={point => {
         const valid = normalizeSelectedLocation(point);
         if (!valid) return;
+        if (!sameSelectedLocation(valid, pilotPoint)) setPilotAddress('');
         setPilotPoint(valid);
         setPilotOpen(false);
       }} />}
@@ -74,6 +86,7 @@ const styles = StyleSheet.create({
   pilotResult: { backgroundColor: '#e6f4f2', padding: 8, borderRadius: 8, gap: 3 },
   pilotResultText: { color: '#075e54', textAlign: 'right', fontSize: 12, fontWeight: '700' },
   pilotCoordinates: { color: '#164a63', textAlign: 'center', fontSize: 12 },
+  pilotAddress: { backgroundColor: '#fff', color: '#102b43', textAlign: 'right', padding: 6, borderRadius: 6, fontSize: 12 },
   scenarios: { flexDirection: 'row-reverse', gap: 5, paddingBottom: 2 },
   chip: { borderRadius: 10, paddingVertical: 6, paddingHorizontal: 9, backgroundColor: '#304e63' },
   active: { backgroundColor: '#e3f6ff' },

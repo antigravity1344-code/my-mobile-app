@@ -87,6 +87,7 @@ vi.mock('../../utils/storage', () => ({ appStorage: {
 vi.mock('../../api/apiClient', () => ({ apiFetch: harness.api, CONNECTION_ERROR_MESSAGE: 'connection' }));
 vi.mock('../../api/authToken', () => ({ attachStoredAuthToken: harness.attachToken }));
 vi.mock('./previewRuntime', () => ({ previewActive: () => false }));
+vi.mock('../booking/BookingMapPicker', () => ({ OrderLocationButton: 'LocationMap' }));
 vi.mock('./WorkerIncomeReportNativePanel', () => ({ WorkerIncomeReportNativePanel: 'Income' }));
 vi.mock('./WorkerWalletNativePanel', () => ({ WorkerWalletNativePanel: 'Wallet' }));
 vi.mock('../../features/orders/components/OrderFilterTabs', () => ({ OrderFilterTabs: 'FilterTabs' }));
@@ -140,8 +141,9 @@ afterEach(async () => {
 describe('worker acceptance → my jobs → customer status (mock API)', () => {
   it('opens the summary card, accepts in details, moves the order to my jobs and refreshes the customer badge', async () => {
     const worker = { id: 'QA-WORKER', name: 'متخصص آزمایشی', phone: '', role: 'WORKER' as const, status: 'ACTIVE' as const };
+    const point = { latitude: 35.68987654321, longitude: 51.38876543219 };
     let stored = {
-      id: 'QA-ACCEPTANCE-1', userId: 'QA-CUSTOMER', status: 'PENDING',
+      id: 'QA-ACCEPTANCE-1', userId: 'QA-CUSTOMER', status: 'PENDING', orderLocation: point,
       serviceId: 'home_unit_cleaning', serviceTitle: 'نظافت واحد', area: 'ونک',
       address: 'نشانی دقیق آزمایشی', date: '1405/08/05', time: '09:00', durationHours: 3,
       price: 450000, currencyUnit: 'minor', createdAt: '2026-10-27T07:00:00Z',
@@ -191,6 +193,7 @@ describe('worker acceptance → my jobs → customer status (mock API)', () => {
     expect((details.props.order as { id: string }).id).toBe(stored.id);
     expect(text(view)).toContain('جزئیات سفارش');
     expect(text(view)).not.toContain(stored.address);
+    expect(nodes(view).some(node => node.type === 'LocationMap')).toBe(false);
     expect(harness.api.mock.calls.filter(([, options]) => options?.method === 'PUT')).toHaveLength(0);
 
     press(view, node => node.props.accessibilityLabel === 'پذیرش سفارش');
@@ -205,6 +208,7 @@ describe('worker acceptance → my jobs → customer status (mock API)', () => {
     view = specialist();
     expect(text(view)).toContain(stored.serviceTitle);
     expect(text(view)).toContain(stored.address);
+    expect(nodes(view).filter(node => node.type === 'LocationMap').map(node => node.props.point)).toEqual([point]);
     expect(text(view)).toContain('پذیرفته‌شده');
     expect(text(view)).not.toContain('هنوز سفارشی نپذیرفته‌اید');
 
@@ -215,7 +219,7 @@ describe('worker acceptance → my jobs → customer status (mock API)', () => {
     await vi.advanceTimersByTimeAsync(CUSTOMER_ORDER_STATUS_INTERVAL_MS);
     const customerView = customer();
     const customerCard = nodes(customerView).find(node => node.type === OrderCard)!;
-    expect(customerCard.props.order).toMatchObject({ id: stored.id, status: 'ACCEPTED', cleaner: { id: worker.id } });
+    expect(customerCard.props.order).toMatchObject({ id: stored.id, status: 'ACCEPTED', cleaner: { id: worker.id }, address: { coordinates: point } });
     expect(text(customerCard)).toContain('پذیرفته‌شده');
     expect(text(customerCard)).not.toContain('در انتظار متخصص');
     expect(harness.alert).not.toHaveBeenCalled();

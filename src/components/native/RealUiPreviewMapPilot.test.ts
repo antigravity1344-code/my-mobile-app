@@ -20,18 +20,20 @@ vi.mock('react/jsx-runtime', () => ({
   jsxs: (type: unknown, props: unknown) => ({ type, props }),
 }));
 vi.mock('react-native', () => ({
-  Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
+  Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput', View: 'View',
   StyleSheet: { create: (styles: unknown) => styles },
 }));
 vi.mock('../../theme/customerHome', () => ({ colors: {}, shadowSm: {} }));
 vi.mock('./previewRuntime', () => ({
   previewActive: () => harness.active,
   previewScenario: () => 'PENDING',
-  setPreviewScenario: vi.fn(),
+  setPreviewScenario: vi.fn(), beginMapWorkerPilot: vi.fn(() => true), endMapWorkerPilot: vi.fn(),
 }));
 vi.mock('../booking/BookingMapPicker', () => ({ BookingMapPicker: 'MapPicker' }));
+vi.mock('./MapWorkerPilot', () => ({ MapWorkerPilot: 'WorkerPilot' }));
 
 import { RealUiPreview } from './RealUiPreview';
+import { beginMapWorkerPilot, endMapWorkerPilot } from './previewRuntime';
 import { DEFAULT_MAP_CENTER } from '../../services/bookingMapModel';
 import type { AddressCoordinates } from '../../types/booking';
 
@@ -92,6 +94,24 @@ describe('local map pilot confirmation', () => {
     (map.props.onClose as () => void)();
     expect(open().props.initial).toEqual(DEFAULT_MAP_CENTER);
   });
+
+  it('passes the confirmed point and test address into the real worker pane and returns to the same point', () => {
+    const moved = { latitude: 35.68987654321, longitude: 51.38876543219 };
+    const map = open();
+    (map.props.onConfirm as (point: AddressCoordinates) => void)(moved);
+    const input = nodes(render()).find(n => n.type === 'TextInput')!;
+    (input.props.onChangeText as (value: string) => void)('نشانی آزمایشی');
+    const button = nodes(render()).find(n => n.type === 'Pressable' && text(n).includes('آزمون پنل متخصص با همین نقطه'))!;
+    (button.props.onPress as () => void)();
+    expect(beginMapWorkerPilot).toHaveBeenLastCalledWith(moved, 'نشانی آزمایشی');
+    const pane = nodes(render()).find(n => n.type === 'WorkerPilot')!;
+    expect(pane).toBeDefined();
+    expect(shortcut(render())).toBeUndefined();
+    (pane.props.onReturn as () => void)();
+    expect(endMapWorkerPilot).toHaveBeenCalled();
+    expect(open().props.initial).toEqual(moved);
+  });
+
   it('keeps the shortcut absent in release, worker, inactive or nonlocal mode', () => {
     expect(shortcut(render('worker'))).toBeUndefined();
     harness.active = false;

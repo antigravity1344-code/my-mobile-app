@@ -1,4 +1,6 @@
 import { WEB_PREVIEW_GATE } from '../../config/webPreviewGate';
+import type { ApiOrder } from '../../api/types';
+import { normalizeSelectedLocation } from '../../services/bookingMapModel';
 import { previewAuditMock, startPreviewNetworkAudit, stopPreviewNetworkAudit } from './previewNetworkAudit';
 /** DEV-ONLY. No production auth or network data is used in preview. */
 type Role = 'customer' | 'worker';
@@ -14,6 +16,7 @@ export function beginPreviewShutdown(): void {
   if (role === null) return;
   closing = true;
   generation += 1;
+  endMapWorkerPilot();
   store.clear();
   console.info('[PAKSHO_PREVIEW_NETWORK_AUDIT]', 'preview_quarantined');
 }
@@ -33,6 +36,7 @@ export function beginPreview(nextRole: Role): void {
   if (!previewAvailable()) return;
   if (closing) return; // A retired JS context must reload before any new session.
   role = nextRole;
+  endMapWorkerPilot();
   generation += 1;
   startPreviewNetworkAudit();
   scenario = 'PENDING';
@@ -56,6 +60,53 @@ export function setPreviewScenario(next: Scenario): void { if (previewActive()) 
 export function previewRead(key: string): string | null { return closing ? null : store.get(key) ?? null; }
 export function previewWrite(key: string, value: string): void { if (!closing) store.set(key, value); }
 export function previewRemove(key: string): void { if (!closing) store.delete(key); }
+
+
+/** Dedicated QA-only in-memory order; never reaches a server or persistent storage. */
+export const MAP_PILOT_WORKER_ID = 'PREVIEW-MAP-WORKER';
+const MAP_PILOT_ORDER_ID = 'PREVIEW-MAP-LOCATION-ORDER';
+let mapWorkerOrder: (ApiOrder & { area: string }) | null = null;
+function localTehranPilot(): boolean {
+  return previewActive() && !closing && role === 'customer' &&
+    typeof __DEV__ !== 'undefined' && __DEV__ &&
+    process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === 'tehran' &&
+    process.env.EXPO_PUBLIC_API_URL === 'http://127.0.0.1:8091/api';
+}
+export function beginMapWorkerPilot(value: unknown, address: string): boolean {
+  const point = normalizeSelectedLocation(value);
+  if (!localTehranPilot() || !point || mapWorkerOrder || typeof address !== 'string' || address.length > 300) return false;
+  mapWorkerOrder = {
+    id: MAP_PILOT_ORDER_ID, customerId: 'PREVIEW-MAP-CUSTOMER',
+    customerName: 'مشتری آزمایشی نقشه', customerPhone: '', customerAvatar: '',
+    cleanerId: null, cleanerName: null, cleanerAvatar: null,
+    serviceId: 'home_unit_cleaning', serviceTitle: 'سفارش آزمایشی مکان‌یابی',
+    area: 'تهران', address: address.trim() || 'نشانی متنی آزمایشی وارد نشده است.',
+    orderLocation: point, date: '1405/09/17', time: '10:00', durationHours: 3,
+    price: 450000, currencyUnit: 'toman', paymentMethod: 'CASH',
+    status: 'PENDING', createdAt: '2026-12-08T00:00:00Z',
+  };
+  return true;
+}
+export function endMapWorkerPilot(): void { mapWorkerOrder = null; }
+function mapPilotResponse(path: string, method: string, options: RequestInit): unknown | undefined {
+  if (!localTehranPilot() || !mapWorkerOrder) return undefined;
+  const row = mapWorkerOrder;
+  if (method === 'GET' && path === '/orders/available') {
+    const { orderLocation: _privatePoint, ...visible } = row;
+    return { success: true, orders: row.status === 'PENDING' ? [{ ...visible, address: row.area }] : [] };
+  }
+  if (method === 'GET' && path === '/orders') {
+    return { success: true, orders: row.status === 'ACCEPTED' ? [{ ...row, orderLocation: { ...row.orderLocation! } }] : [] };
+  }
+  if (path === '/orders/' + MAP_PILOT_ORDER_ID + '/accept' && method === 'PUT') {
+    let body;
+    try { body = JSON.parse(typeof options.body === 'string' ? options.body : 'null'); } catch { return { success: false }; }
+    if (row.status !== 'PENDING' || !body || Object.keys(body).length !== 1 || body.cleanerId !== MAP_PILOT_WORKER_ID) return { success: false };
+    mapWorkerOrder = { ...row, status: 'ACCEPTED', cleanerId: MAP_PILOT_WORKER_ID, cleanerName: 'متخصص آزمایشی نقشه' };
+    return { success: true };
+  }
+  return undefined;
+}
 
 const order = () => ({
   id: 'PREVIEW-ORDER-1',
@@ -84,7 +135,10 @@ export async function previewApi(endpoint: string, options: RequestInit = {}): P
   const method = (options.method || 'GET').toUpperCase();
   previewAuditMock(method);
   const path = endpoint.split('?')[0];
-  // Reject ALL mutations before any mock route, including wallet, addresses, alerts and logout.
+  // Only the explicit, memory-only map acceptance fixture can simulate its own PUT.
+  const mapPilot = mapPilotResponse(path, method, options);
+  if (mapPilot !== undefined) return mapPilot;
+  // Reject all other mutations, including wallet, addresses, alerts and logout.
   if (method !== 'GET') return { success: false, message: 'این عملیات در پیش‌نمایش غیرفعال است؛ داده‌ای ارسال نشد.' };
   // Explicit development-only synthetic map; native Image bypasses JS fetch audit.
   if (path === '/booking-map' &&
