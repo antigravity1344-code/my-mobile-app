@@ -11,6 +11,7 @@ const {
 } = require('./workerDocumentStorage');
 const { createDataStore, normalizeIsoTimestamp } = require('./dataStore');
 const { normalizeOrderLocation, sameOrderLocation, bookingMapConfig, readLocalBookingMapTile } = require('./orderLocation');
+const { reverseBookingAddress } = require('./bookingAddress');
 const { registerCommissionRoutes } = require('./commissionRoutes');
 const { registerCompletionRoutes } = require('./completionRoutes');
 const customerRequestDurationPolicy = require('./customerRequestDurationPolicy.json');
@@ -2363,6 +2364,17 @@ app.get('/api/site/features', (req, res) => {
 app.get('/api/booking-map', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, map: bookingMapConfig() });
+});
+
+app.post('/api/booking-map/reverse', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const customer = requireUser(req, res);
+  if (!customer) return;
+  if (customer.role !== 'CUSTOMER') return res.status(403).json({ success: false });
+  const point = normalizeOrderLocation(req.body);
+  if (!point) return res.status(400).json({ success: false });
+  // Only local, licensed data; no coordinate logging, persistence or outgoing request.
+  return res.json({ success: true, suggestion: reverseBookingAddress(point) });
 });
 
 app.get('/api/booking-map/tiles/:z/:x/:tile', async (req, res) => {

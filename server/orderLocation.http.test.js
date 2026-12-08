@@ -49,6 +49,30 @@ test('chosen point survives a real isolated order, duplicate retry and authorize
   const worker = harness.store.getUser(workerLogin.user.id);
   worker.status = 'APPROVED';
   harness.store.updateUser(worker);
+
+  const indexFile = path.join(tmp, 'address-index.json');
+  fs.writeFileSync(indexFile, JSON.stringify({
+    version:1, bounds:[51.1,35.0,51.3,35.2], names:['Test street','Test area'],
+    roads:[[0,51.19,35.1,51.21,35.1]], places:[[1,51.2,35.101]],
+  }));
+  const oldAddressIndex = process.env.PAKSHO_BOOKING_ADDRESS_INDEX;
+  t.after(() => {
+    if (oldAddressIndex === undefined) delete process.env.PAKSHO_BOOKING_ADDRESS_INDEX;
+    else process.env.PAKSHO_BOOKING_ADDRESS_INDEX = oldAddressIndex;
+  });
+  process.env.PAKSHO_BOOKING_ADDRESS_INDEX = indexFile;
+  const reverse = (token, body) => request(server, { method:'POST', pathname:'/api/booking-map/reverse', token, body });
+  const publicPoint = {latitude:35.1,longitude:51.2};
+  assert.equal((await reverse(undefined, publicPoint)).status,401);
+  assert.equal((await reverse(workerLogin.token, publicPoint)).status,403);
+  assert.equal((await reverse(customer.token, {latitude:100,longitude:51.2})).status,400);
+  assert.equal((await reverse(customer.token, publicPoint)).json.suggestion,null);
+  process.env.PAKSHO_BOOKING_MAP_ENABLED = '1';
+  const address = await reverse(customer.token, publicPoint);
+  assert.equal(address.status,200);
+  assert.deepEqual(address.json.suggestion,{street:'Test street',nearbyArea:'Test area',distanceMeters:0,approximate:true});
+  assert.equal((await reverse(customer.token,{latitude:35.2,longitude:51.3})).json.suggestion,null);
+  process.env.PAKSHO_BOOKING_MAP_ENABLED = '0';
   const admin = await harness.adminLogin(server);
   const quote = await request(server, { method:'POST', pathname:'/api/pricing/quote', token:customer.token, body:{ serviceId:'fixed' } });
   assert.equal(quote.status, 200);

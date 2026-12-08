@@ -44,6 +44,7 @@ import { addressFieldTone, firstAddressHint } from './addressFieldTone';
 import { createGpsRequestGate, messageForGpsResult } from './gpsFeedback';
 import { BookingMapPicker } from './BookingMapPicker';
 import { normalizeSelectedLocation, sameSelectedLocation } from '../../services/bookingMapModel';
+import { useBookingAddressSuggestion } from '../../services/bookingAddressSuggestion';
 import { RTL_SINGLE_LINE_INPUT } from '../native/rtlInput';
 import {
   attemptAfterSubmit,
@@ -145,6 +146,7 @@ interface NativeBookingWizardProps {
 export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWizardProps) => {
   useServiceAvailability();
   const booking = useBooking();
+  const addressSuggestion = useBookingAddressSuggestion(booking.addressDetails.coordinates, booking.step === 3);
   useEffect(() => {
     if (booking.step === 2) void refreshServiceAvailability();
   }, [booking.step]);
@@ -795,6 +797,22 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
           {normalizeSelectedLocation(booking.addressDetails.coordinates) ? (
             <Text style={styles.successMessage}>موقعیت انتخاب شده است؛ نشانی متنی را نیز بررسی کنید.</Text>
           ) : null}
+          {normalizeSelectedLocation(booking.addressDetails.coordinates) && (
+            <View>
+              <Text accessibilityLiveRegion="polite" style={styles.gpsText}>
+                {addressSuggestion.loading ? 'در حال یافتن خیابان نزدیک…' : addressSuggestion.suggestion
+                  ? 'نشانی پیشنهادی (تقریبی): ' + addressSuggestion.suggestion.street +
+                    (addressSuggestion.suggestion.nearbyArea ? '، نزدیک ' + addressSuggestion.suggestion.nearbyArea : '')
+                  : 'نشانی خودکار موجود نیست؛ نشانی را دستی وارد کنید.'}
+              </Text>
+              {addressSuggestion.suggestion && !booking.addressDetails.fullAddress.trim() && <Pressable accessibilityRole="button" style={styles.gpsButton} onPress={() => {
+                const suggested = addressSuggestion.suggestion;
+                if (!suggested) return;
+                setSelectedSavedAddressId(null);
+                booking.updateAddressField('fullAddress', suggested.street);
+              }}><Text style={styles.gpsText}>استفاده از نام خیابان پیشنهادی</Text></Pressable>}
+            </View>
+          )}
           {mapOpen && <BookingMapPicker initial={booking.addressDetails.coordinates} onClose={() => setMapOpen(false)} onConfirm={point => {
             clearGpsFeedback(); setSelectedSavedAddressId(null);
             booking.updateAddressField('coordinates', point); setMapOpen(false);
