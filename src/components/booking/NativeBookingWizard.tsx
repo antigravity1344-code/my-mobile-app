@@ -752,7 +752,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
         </View>}
 
         {booking.step === 3 && <View style={styles.section}>
-          <Text style={styles.heading}>آدرس و مشخصات مشتری</Text>
+          <Text style={[styles.heading, styles.centeredText]}>آدرس و مشخصات مشتری</Text>
           {savedAddresses.length > 0 ? (
             <View style={styles.savedAddressBlock}>
               <Text style={styles.label}>آدرس‌های ذخیره‌شده</Text>

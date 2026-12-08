@@ -65,7 +65,7 @@ export const AddressLocationSelector: React.FC<AddressLocationSelectorProps> = (
   return (
     <div className="space-y-6 text-right" dir="rtl">
       <div>
-        <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+        <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center justify-center gap-2 text-center">
           <MapPin className="w-5 h-5 text-sky-600" />
           <span>۳. موقعیت مکانی، آدرس و مشخصات مشتری</span>
         </h2>
