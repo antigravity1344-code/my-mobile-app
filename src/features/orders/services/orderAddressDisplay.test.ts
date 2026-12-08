@@ -38,6 +38,9 @@ describe('written booking address across customer and assigned specialist', () =
 
 it('offers a per-order optional floor and uses the submitted address in customer review', () => {
   const wizard = readFileSync(join(__dirname, '../../../components/booking/NativeBookingWizard.tsx'), 'utf8').replace(/\r\n/g, '\n');
+  expect(wizard).toContain('accessibilityLabel="طبقه (اختیاری)" keyboardType="numeric"');
+  expect(formatSubmittedAddress({ city: 'تهران', fullAddress: 'خیابان آزمایشی', plaque: '12', floor: '-1' })).toContain('طبقه -1');
+  expect(formatSubmittedAddress({ city: 'تهران', fullAddress: 'خیابان آزمایشی', plaque: '12', floor: '0' })).toContain('طبقه 0');
   expect(wizard).toContain("value={booking.addressDetails.floor ?? ''}");
   expect(wizard).toContain("booking.updateAddressField('floor', value)");
   expect(wizard).toContain("unit: address.unit || '',\n      floor: '',");

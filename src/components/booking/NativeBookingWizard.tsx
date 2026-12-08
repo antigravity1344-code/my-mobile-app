@@ -842,7 +842,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
           </View>
           <View style={[styles.addressNumberField, { alignSelf: 'center' }]}>
             <Text style={[styles.inputLabel, styles.centeredText]}>طبقه (اختیاری)</Text>
-            <TextInput accessibilityLabel="طبقه (اختیاری)" textAlign="center" value={booking.addressDetails.floor ?? ''} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('floor', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۲" placeholderTextColor="#94a3b8" style={[styles.input, styles.addressNumberInput, shadowSm]} />
+            <TextInput accessibilityLabel="طبقه (اختیاری)" keyboardType="numeric" textAlign="center" value={booking.addressDetails.floor ?? ''} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('floor', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۲" placeholderTextColor="#94a3b8" style={[styles.input, styles.addressNumberInput, shadowSm]} />
           </View>
           <Text style={[styles.label, styles.centeredText]}>نام مشتری</Text>
           <TextInput
