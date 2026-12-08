@@ -1,0 +1,112 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 7cbf2fe..a9223fa 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -42,7 +42,7 @@ react {
+     // codegenDir = file("../../node_modules/@react-native/codegen")
+ 
+     /* Variants */
+-    debuggableVariants = []
++    debuggableVariants = ["customerDebug"]
+ 
+     /* Bundling */
+     //   A list containing the node command and its flags. Default is just 'node'.
+@@ -100,7 +100,7 @@ android {
+     // namespace باید با مسیر Java/Kotlin فعلی هم‌خوان باشد؛ شناسه نصب از flavorهاست.
+     namespace 'com.anonymous.cleaningmobile'
+     defaultConfig {
+-        applicationId 'com.paksho.customer'
++        applicationId 'com.paksho.dev'
+         minSdkVersion rootProject.ext.minSdkVersion
+         targetSdkVersion rootProject.ext.targetSdkVersion
+         versionCode 2
+@@ -114,14 +114,14 @@ android {
+     productFlavors {
+         customer {
+             dimension "app"
+-            applicationId 'com.paksho.customer'
+-            manifestPlaceholders = [appName: "پاکشو (مشتریان)", expoUpdateUrl: "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
++            applicationId 'com.paksho.dev'
++            manifestPlaceholders = [appName: "Paksho Dev - private", expoUpdateUrl: "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
+             buildConfigField "String", "APP_FLAVOR", "\"customer\""
+         }
+         worker {
+             dimension "app"
+-            applicationId 'com.paksho.worker'
+-            manifestPlaceholders = [appName: "پاکشو (متخصصین)", expoUpdateUrl: "https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
++            applicationId 'com.paksho.worker.dev'
++            manifestPlaceholders = [appName: "Paksho Worker Dev - private", expoUpdateUrl: "https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
+             buildConfigField "String", "APP_FLAVOR", "\"worker\""
+         }
+     }
+@@ -132,22 +132,12 @@ android {
+             keyAlias 'androiddebugkey'
+             keyPassword 'android'
+         }
+-        release {
+-            if (!keystorePropertiesFile.exists()) {
+-                throw new GradleException('Missing android/keystore.properties for Release signing')
+-            }
+-            storeFile new File(keystoreProperties['PAKSHO_RELEASE_STORE_FILE'])
+-            storePassword keystoreProperties['PAKSHO_RELEASE_STORE_PASSWORD']
+-            keyAlias keystoreProperties['PAKSHO_RELEASE_KEY_ALIAS']
+-            keyPassword keystoreProperties['PAKSHO_RELEASE_KEY_PASSWORD']
+-        }
+     }
+     buildTypes {
+         debug {
+             signingConfig signingConfigs.debug
+         }
+         release {
+-            signingConfig signingConfigs.release
+             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
+             shrinkResources enableShrinkResources.toBoolean()
+             minifyEnabled enableMinifyInReleaseBuilds
+@@ -168,6 +158,13 @@ android {
+ }
+ 
+ 
++// Private development copy: never produce a release variant.
++androidComponents {
++    beforeVariants(selector().withBuildType("release")) { variantBuilder ->
++        variantBuilder.enable = false
++    }
++}
++
+ // Apply static values from `gradle.properties` to the `android.packagingOptions`
+ // Accepts values in comma delimited lists, example:
+ // android.packagingOptions.pickFirsts=/LICENSE,**/picasa.ini
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 32c0b6c..e3dbde3 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -13,14 +13,8 @@
+       <data android:scheme="https"/>
+     </intent>
+   </queries>
+-  <application android:name=".MainApplication" android:label="${appName}" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="true" android:theme="@style/AppTheme" android:supportsRtl="true" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="true" tools:targetApi="28">
+-    <meta-data android:name="expo.modules.updates.ENABLED" android:value="true"/>
+-    <meta-data android:name="expo.modules.updates.EXPO_UPDATE_URL" android:value="${expoUpdateUrl}"/>
+-    <meta-data android:name="expo.modules.updates.EXPO_RUNTIME_VERSION" android:value="${expoRuntimeVersion}"/>
+-    <meta-data android:name="expo.modules.updates.UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY" android:value="${expoUpdateRequestHeaders}"/>
+-    <meta-data android:name="expo.modules.updates.ENABLE_BSDIFF_PATCH_SUPPORT" android:value="true"/>
+-    <meta-data android:name="expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH" android:value="ALWAYS"/>
+-    <meta-data android:name="expo.modules.updates.EXPO_UPDATES_LAUNCH_WAIT_MS" android:value="0"/>
++  <application android:name=".MainApplication" android:label="${appName}" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" android:theme="@style/AppTheme" android:supportsRtl="true" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="true" tools:targetApi="28">
++    <meta-data android:name="expo.modules.updates.ENABLED" android:value="false"/>
+     <activity android:name=".MainActivity" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|assetsPaths" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.App.SplashScreen" android:exported="true">
+       <intent-filter>
+         <action android:name="android.intent.action.MAIN"/>
+diff --git a/android/app/src/main/java/com/anonymous/cleaningmobile/MainActivity.kt b/android/app/src/main/java/com/anonymous/cleaningmobile/MainActivity.kt
+index e6551db..3307e95 100644
+--- a/android/app/src/main/java/com/anonymous/cleaningmobile/MainActivity.kt
++++ b/android/app/src/main/java/com/anonymous/cleaningmobile/MainActivity.kt
+@@ -40,7 +40,7 @@ class MainActivity : ReactActivity() {
+           ){
+               override fun getLaunchOptions(): Bundle {
+                   val initialProps = Bundle()
+-                  initialProps.putString("appFlavor", BuildConfig.FLAVOR)
++                  // Metro chooses the role in the private development client.
+                   return initialProps
+               }
+           })
