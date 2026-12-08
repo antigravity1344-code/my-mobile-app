@@ -86,6 +86,16 @@ export async function previewApi(endpoint: string, options: RequestInit = {}): P
   const path = endpoint.split('?')[0];
   // Reject ALL mutations before any mock route, including wallet, addresses, alerts and logout.
   if (method !== 'GET') return { success: false, message: 'این عملیات در پیش‌نمایش غیرفعال است؛ داده‌ای ارسال نشد.' };
+  // Explicit development-only synthetic map; native Image bypasses JS fetch audit.
+  if (path === '/booking-map' &&
+      typeof __DEV__ !== 'undefined' && __DEV__ &&
+      process.env.EXPO_PUBLIC_PAKSHO_MAP_FIXTURE === '1' &&
+      process.env.EXPO_PUBLIC_API_URL === 'http://127.0.0.1:8091/api') {
+    return { success: true, map: { available: true,
+      tilePath: '/api/booking-map/tiles/{z}/{x}/{y}.png',
+      attribution: 'تصویر آزمایشی — نقشه واقعی نیست',
+      attributionUrl: 'https://example.test/synthetic-fixture' } };
+  }
   if (scenario === 'ERROR' && (path === '/orders' || path === '/orders/available')) {
     return { success: false, message: 'خطای آزمایشی دریافت سفارش‌ها' };
   }
