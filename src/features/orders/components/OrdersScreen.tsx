@@ -118,24 +118,24 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
       ) : null}
       {/* Top Header */}
       <View style={styles.header}>
-        <View pointerEvents="none" style={styles.headerSpacer} />
-        <View style={styles.headerTitleCol}>
-          <Text style={styles.title}>سفارش‌های من</Text>
-          <Text style={styles.subtitle}>
-            پیگیری وضعیت زنده، مشاهده فاکتورها و بازخورد
-          </Text>
+        <View style={styles.headerRow}>
+          <View pointerEvents="none" style={styles.headerSpacer} />
+          <View style={styles.headerTitleCol}>
+            <Text style={styles.title}>سفارش‌های من</Text>
+          </View>
+          <Pressable
+            onPress={() => void refreshOrders()}
+            style={({ pressed }) => [styles.refreshBtn, pressed && styles.refreshBtnPressed]}
+            disabled={refreshing}
+          >
+            {refreshing ? (
+              <ActivityIndicator size="small" color={colors.teal} />
+            ) : (
+              <RotateCw size={17} color={colors.teal} />
+            )}
+          </Pressable>
         </View>
-        <Pressable
-          onPress={() => void refreshOrders()}
-          style={({ pressed }) => [styles.refreshBtn, pressed && styles.refreshBtnPressed]}
-          disabled={refreshing}
-        >
-          {refreshing ? (
-            <ActivityIndicator size="small" color={colors.teal} />
-          ) : (
-            <RotateCw size={17} color={colors.teal} />
-          )}
-        </Pressable>
+        <Text style={styles.subtitle}>پیگیری وضعیت زنده، مشاهده فاکتورها و ارسال بازخورد</Text>
       </View>
 
       <ScrollView
@@ -337,9 +337,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   header: {
-    flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 14,
@@ -347,6 +344,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
   },
+  headerRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
   headerSpacer: { width: 44, flexShrink: 0 },
   headerTitleCol: {
     flex: 1,

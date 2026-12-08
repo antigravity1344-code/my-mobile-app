@@ -38,3 +38,9 @@ it('centres the orders screen heading while keeping refresh available', () => {
   expect(screen.match(/\n  refreshBtn: \{([^}]*)\}/)?.[1]).toContain('width: 44');
   expect(screen).toContain('onPress={() => void refreshOrders()}');
 });
+
+it('places the full subtitle below the refresh row', () => {
+  const screen = readFileSync(join(__dirname, 'components', 'OrdersScreen.tsx'), 'utf8');
+  expect(screen).toMatch(/<\/Pressable>\s*<\/View>\s*<Text style=\{styles.subtitle\}>پیگیری وضعیت زنده، مشاهده فاکتورها و ارسال بازخورد<\/Text>/);
+  expect(screen.match(/\n  header: \{([^}]*)\}/)?.[1]).not.toContain('flexDirection');
+});
