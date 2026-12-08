@@ -45,7 +45,7 @@ vi.mock('react/jsx-runtime', () => ({
 }));
 vi.mock('react-native', () => ({
   ActivityIndicator:'ActivityIndicator', Image:'Image', Linking:{openURL:vi.fn()}, Modal:'Modal',
-  PanResponder:{create:(handlers: unknown)=>({panHandlers:handlers})},
+  PanResponder:{create:(handlers: unknown)=>({panHandlers:handlers})}, Platform:{OS:'android'},
   Pressable:'Pressable', StyleSheet:{create:(style: unknown)=>style, absoluteFill:{}}, Text:'Text', View:'View',
 }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView:'SafeAreaView' }));

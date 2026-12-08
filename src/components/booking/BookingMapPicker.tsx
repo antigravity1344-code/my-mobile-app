@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MapPin } from 'lucide-react-native';
 import { API_BASE_URL, apiFetch } from '../../api/apiClient';
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   header:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10},
   heading:{flex:1,textAlign:'right',fontSize:18,fontWeight:'bold',color:'#17343b'},
   text:{fontSize:14,lineHeight:22,color:'#334155',textAlign:'right'},
-  map:{flex:1,minHeight:180,overflow:'hidden',backgroundColor:'#e2e8f0',borderRadius:12,direction:'ltr'},
+  map:{flex:1,minHeight:180,overflow:'hidden',backgroundColor:'#e2e8f0',borderRadius:12,...(Platform.OS === 'web' ? { writingDirection:'ltr' as const } : { direction:'ltr' as const })},
   tile:{position:'absolute',width:TILE_SIZE,height:TILE_SIZE},
   pin:{position:'absolute',top:0,bottom:0,start:0,end:0,alignItems:'center',justifyContent:'center',transform:[{translateY:-20}]},
   mapMessage:{position:'absolute',top:8,start:8,end:8,padding:8,backgroundColor:'#ffffffee',borderRadius:8},
