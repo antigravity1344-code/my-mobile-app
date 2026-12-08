@@ -59,6 +59,7 @@ vi.mock('../../api/apiClient', () => ({ apiFetch: harness.api }));
 vi.mock('../../api/authToken', () => ({ attachStoredAuthToken: vi.fn() }));
 vi.mock('./previewRuntime', () => ({ previewActive: () => false }));
 vi.mock('./useWorkerOrders', () => ({ useWorkerOrders: vi.fn() }));
+vi.mock('../booking/BookingMapPicker', () => ({ OrderLocationButton: 'LocationMap' }));
 vi.mock('./WorkerIncomeReportNativePanel', () => ({ WorkerIncomeReportNativePanel: 'Income' }));
 vi.mock('./WorkerWalletNativePanel', () => ({ WorkerWalletNativePanel: 'Wallet' }));
 vi.mock('./WorkerAvailableOrder', () => ({ WorkerAvailableOrderCard: 'OrderCard', WorkerAvailableOrderDetails: 'OrderDetails' }));
@@ -144,5 +145,32 @@ describe('available order list → details → acceptance', () => {
     expect(find(f.render(), 'OrderDetails')!.props.busy).toBe(false);
     expect(harness.alert).toHaveBeenCalledWith('خطا', 'این سفارش دیگر قابل پذیرش نیست.', [{ text: 'باشه' }]);
     expect(f.fetchOrders).toHaveBeenCalledExactlyOnceWith('after-action');
+  });
+});
+
+
+describe('worker location privacy and exact map input', () => {
+  const point = { latitude:35.689234567, longitude:51.389876543 };
+  it('preserves the exact active order point and hides it in other statuses', () => {
+    for (const status of ['ACCEPTED','CONFIRMED','ASSIGNED','IN_PROGRESS']) {
+      expect(mapWorkerOrder({ id:'QA-LOCATION', status, orderLocation:point } as ApiOrder).orderLocation).toEqual(point);
+    }
+    for (const status of ['PENDING','COMPLETED','CANCELLED','CANCEL_REQUESTED','UNKNOWN']) {
+      expect(mapWorkerOrder({ id:'QA-LOCATION', status, orderLocation:point } as ApiOrder).orderLocation).toBeUndefined();
+    }
+  });
+  it('passes the accepted point to the actual worker map component and hides the history map', () => {
+    const f = fixture();
+    f.props.orders.ordersState.available = [];
+    f.props.orders.ordersState.mine = [
+      { ...order, id:'QA-ACTIVE', status:'ACCEPTED', orderLocation:point },
+      { ...order, id:'QA-HISTORY', status:'COMPLETED', orderLocation:{latitude:35.1,longitude:51.2} },
+    ];
+    const tab = nodes(f.render()).find(node => node.type === 'Pressable' && nodes(node.props.children).some(child => child.type === 'Text' && String([child.props.children].flat(Infinity).join('')).includes('کارهای من')));
+    expect(tab).toBeDefined();
+    (tab!.props.onPress as () => void)();
+    const maps = nodes(f.render()).filter(node => node.type === ('LocationMap' as unknown));
+    expect(maps).toHaveLength(1);
+    expect(maps[0].props.point).toEqual(point);
   });
 });

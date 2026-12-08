@@ -71,3 +71,38 @@ describe('customer orders cache across logout (I12)', () => {
     expect(storage.removeItem).toHaveBeenCalledWith(LEGACY_ORDERS_STORAGE_KEY);
   });
 });
+
+
+describe('order location client round trip', () => {
+  const point = { latitude: 35.689234567, longitude: 51.389876543 };
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await orderService.clearOrdersCache();
+  });
+  async function draft() {
+    api.apiFetch.mockResolvedValueOnce({ success: true, orders: [userAOrder] });
+    const { orders } = await orderService.getOrders('ALL', '', 'NEWEST', 'user-a');
+    return { ...orders[0], quoteToken: 'test-quote', confirmedTotal: 800000,
+      address: { ...orders[0].address, coordinates: point } };
+  }
+  it('sends exact selected point, trusts server echo and restores it from the order list', async () => {
+    const order = await draft();
+    api.apiFetch.mockResolvedValueOnce({ success: true, order: { id: 'location-order', orderLocation: { ...point } } });
+    const created = await orderService.addOrder(order, 'user-a');
+    expect(created.success).toBe(true);
+    const call = api.apiFetch.mock.calls.find(([path, options]) => path === '/orders' && options?.method === 'POST');
+    expect(call).toBeDefined();
+    expect(JSON.parse(call![1].body).orderLocation).toEqual(point);
+    expect(created.order?.address.coordinates).toEqual(point);
+    api.apiFetch.mockResolvedValueOnce({ success: true, orders: [{ ...userAOrder, id: 'location-order', orderLocation: { ...point } }] });
+    const reloaded = await orderService.getOrders('ALL', '', 'NEWEST', 'user-a');
+    expect(reloaded.orders.find(row => row.id === 'location-order')?.address.coordinates).toEqual(point);
+  });
+  it('does not claim the point was stored when the server omits it', async () => {
+    const order = await draft();
+    api.apiFetch.mockResolvedValueOnce({ success: true, order: { id: 'old-server-order' } });
+    const created = await orderService.addOrder(order, 'user-a');
+    expect(created.success).toBe(true);
+    expect(created.order?.address.coordinates).toEqual({ latitude: 0, longitude: 0 });
+  });
+});
