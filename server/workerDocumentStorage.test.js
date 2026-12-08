@@ -287,6 +287,123 @@ test('worker identity documents stay private', async (t) => {
     assert.equal(missing.buf.toString('utf8').includes(tmp), false);
   });
 
+  await t.test('three separate documents are private and all require review before activation', async () => {
+    const kinds = ['nationalId', 'birthCertificate', 'criminalRecord'];
+    const images = {
+      nationalId: { mimeType: 'image/jpeg', data: jpeg.toString('base64') },
+      birthCertificate: { mimeType: 'image/png', data: png.toString('base64') },
+      criminalRecord: { mimeType: 'image/jpeg', data: Buffer.from([255,216,255,1,2,255,217]).toString('base64') },
+    };
+    const body = { ...onboardingBody(jpeg.toString('base64'), 'image/jpeg'), identityDocuments: images };
+    delete body.idDocFile;
+    const submit = value => request(server, { method: 'PUT', pathname: '/api/users/worker-onboarding', token: workerToken, body: value });
+    const adminRecord = async () => (await request(server, { pathname: '/api/admin/users?role=WORKER', token: adminToken })).json.users.find(u => u.id === workerId);
+    const docUrl = kind => '/api/admin/workers/' + workerId + '/documents/' + kind;
+    const review = (kind, decision, expectedRevision, token = adminToken) => request(server, {
+      method: 'PUT', pathname: docUrl(kind) + '/review', token, body: { review: decision, expectedRevision },
+    });
+    const approve = () => request(server, { method: 'PUT', pathname: '/api/admin/approve-worker/' + workerId, token: adminToken });
+    const activate = () => request(server, { method: 'PUT', pathname: '/api/admin/users/' + workerId + '/status', token: adminToken, body: { status: 'ACTIVE' } });
+    assert.equal((await approve()).status, 409);
+    assert.equal((await activate()).status, 409);
+    assert.equal((await submit({ ...body, identityDocuments: { nationalId: images.nationalId } })).status, 400);
+    assert.equal((await submit({ ...body, identityDocuments: { ...images, criminalRecord: { mimeType: 'image/png', data: images.criminalRecord.data } } })).status, 400);
+    assert.deepEqual(workerRecord().workerIdentityDocuments, {});
+    assert.equal(fs.readdirSync(process.env.PAKSHO_WORKER_DOC_DIR).length, 0);
+
+    const sent = await submit(body);
+    assert.equal(sent.status, 200);
+    assert.equal(sent.json.user.status, 'PENDING_VERIFICATION');
+    assert.equal(Object.hasOwn(sent.json.user, 'workerIdentityDocuments'), false);
+    assert.equal(Object.hasOwn(sent.json.user, 'identityDocuments'), false);
+    const first = workerRecord().workerIdentityDocuments;
+    assert.equal(new Set(kinds.map(kind => first[kind].documentId)).size, 3);
+    assert.equal(workerRecord().idDoc, first.nationalId.documentId);
+    const firstAdmin = await adminRecord();
+    for (const kind of kinds) {
+      assert.equal(firstAdmin.identityDocuments[kind].review, 'PENDING');
+      assert.equal(firstAdmin.identityDocuments[kind].present, true);
+      assert.equal(JSON.stringify(firstAdmin).includes(first[kind].documentId), false);
+      assert.equal((await request(server, { pathname: docUrl(kind), token: workerToken })).status, 401);
+      assert.equal((await request(server, { pathname: docUrl(kind) })).status, 401);
+      const file = await request(server, { pathname: docUrl(kind), token: adminToken });
+      assert.equal(file.status, 200);
+      assert.deepEqual(file.buf, Buffer.from(images[kind].data, 'base64'));
+      assert.equal(file.type, images[kind].mimeType);
+      assert.equal((await request(server, { pathname: '/uploads/worker-docs/' + first[kind].documentId + '.jpg' })).status, 404);
+    }
+    assert.equal((await request(server, { pathname: docUrl('unknown'), token: adminToken })).status, 404);
+    assert.equal((await review('nationalId', 'APPROVED', firstAdmin.identityDocuments.nationalId.revision, workerToken)).status, 401);
+    assert.equal((await review('birthCertificate', 'REJECTED', firstAdmin.identityDocuments.birthCertificate.revision)).status, 200);
+    assert.equal(workerRecord().status, 'REJECTED');
+    assert.equal((await activate()).status, 409);
+    assert.equal((await request(server, { method: 'DELETE', pathname: '/api/admin/workers/' + workerId + '/document', token: adminToken })).status, 409);
+    const removed = await request(server, {
+      method: 'DELETE', pathname: docUrl('criminalRecord'), token: adminToken,
+      body: { expectedRevision: firstAdmin.identityDocuments.criminalRecord.revision },
+    });
+    assert.equal(removed.status, 200);
+    assert.equal((await request(server, { pathname: docUrl('criminalRecord'), token: adminToken })).status, 404);
+    assert.equal(fs.readdirSync(process.env.PAKSHO_WORKER_DOC_DIR).length, 2);
+    assert.deepEqual(workerRecord().workerIdentityDocuments.nationalId, first.nationalId);
+
+    // Replacing a complete set invalidates prior review revisions and removes old files.
+    assert.equal((await submit(body)).status, 200);
+    const second = workerRecord().workerIdentityDocuments;
+    assert.equal(fs.readdirSync(process.env.PAKSHO_WORKER_DOC_DIR).length, 3);
+    for (const kind of kinds) assert.notEqual(first[kind].documentId, second[kind].documentId);
+    assert.equal((await review('birthCertificate', 'APPROVED', firstAdmin.identityDocuments.birthCertificate.revision)).status, 409);
+
+    const { DatabaseSync } = require('node:sqlite');
+    const side = new DatabaseSync(process.env.PAKSHO_SQLITE_PATH);
+    side.exec("CREATE TRIGGER fail_identity_set BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT, 'forced'); END");
+    try {
+      assert.equal((await submit(body)).status, 500);
+    } finally {
+      side.exec('DROP TRIGGER fail_identity_set');
+      side.close();
+    }
+    assert.deepEqual(workerRecord().workerIdentityDocuments, second);
+    assert.equal(fs.readdirSync(process.env.PAKSHO_WORKER_DOC_DIR).length, 3);
+
+    const currentAdmin = await adminRecord();
+    for (const kind of kinds.slice(0, 2)) {
+      assert.equal((await review(kind, 'APPROVED', currentAdmin.identityDocuments[kind].revision)).status, 200);
+    }
+    assert.equal((await approve()).status, 409);
+    assert.equal((await activate()).status, 409);
+    assert.equal((await review('criminalRecord', 'APPROVED', currentAdmin.identityDocuments.criminalRecord.revision)).status, 200);
+    // All reviews alone are insufficient when a referenced file has been lost.
+    const missingPath = path.join(process.env.PAKSHO_WORKER_DOC_DIR, second.criminalRecord.documentId + '.jpg');
+    fs.renameSync(missingPath, missingPath + '.test-held');
+    try { assert.equal((await approve()).status, 409); }
+    finally { fs.renameSync(missingPath + '.test-held', missingPath); }
+    assert.equal((await approve()).status, 200);
+    assert.equal(workerRecord().status, 'APPROVED');
+    const approvedAdmin = await adminRecord();
+    assert.equal((await request(server, {
+      method: 'DELETE', pathname: docUrl('criminalRecord'), token: adminToken,
+      body: { expectedRevision: approvedAdmin.identityDocuments.criminalRecord.revision },
+    })).status, 409);
+  });
+
+  await t.test('a partial three-document storage failure removes only newly staged files', () => {
+    const { uploadDocuments } = require('./workerIdentityDocuments');
+    const storage = createWorkerDocumentStorage(path.join(tmp, 'partial-rollback'));
+    const existing = storage.uploadWorkerDocument({ buffer: jpeg, ext: 'jpg' });
+    let count = 0;
+    const wrapped = {
+      ...storage,
+      uploadWorkerDocument(file) {
+        if (++count === 2) throw Error('forced storage failure');
+        return storage.uploadWorkerDocument(file);
+      },
+    };
+    const file = { buffer: jpeg, ext: 'jpg' };
+    assert.throws(() => uploadDocuments(wrapped, { nationalId: file, birthCertificate: file, criminalRecord: file }), /forced storage failure/);
+    assert.deepEqual(fs.readdirSync(path.join(tmp, 'partial-rollback')), [existing.documentId + '.jpg']);
+  });
+
   await t.test('a failed record save restores the previous document', () => {
     const storage = createWorkerDocumentStorage(path.join(tmp, 'rollback'));
     const first = storage.uploadWorkerDocument({ buffer: jpeg, ext: 'jpg' });

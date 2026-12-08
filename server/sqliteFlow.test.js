@@ -9,6 +9,7 @@ if (!isMainThread) {
 } else {
   const { test } = require('node:test');
   const assert = require('node:assert/strict');
+const { fixtureDocuments, reviewAllWorkerDocuments, submitAndReviewWorkerDocuments } = require('./testWorkerIdentityFixtures');
   const fs = require('node:fs');
   const http = require('node:http');
   const os = require('node:os');
@@ -185,7 +186,7 @@ function completionPayload(orderId) {
         address: 'تهران',
         city: 'تهران',
         bankSheba: 'IR120000000000000000000000',
-        idDocFile: { mimeType: 'image/jpeg', data: jpeg.toString('base64') },
+        identityDocuments: fixtureDocuments({ mimeType: 'image/jpeg', data: jpeg.toString('base64') }),
       },
     });
     assert.equal(onboard.status, 200);
@@ -197,6 +198,7 @@ function completionPayload(orderId) {
       pathname: '/api/admin/login',
       body: { password: process.env.PAKSHO_ADMIN_PASSWORD },
     });
+    await reviewAllWorkerDocuments(request, server, worker.user.id, admin.json.token);
     const approved = await request(server, {
       method: 'PUT',
       pathname: '/api/admin/approve-worker/' + worker.user.id,

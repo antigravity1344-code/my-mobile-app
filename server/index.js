@@ -103,6 +103,7 @@ const MIN_ORDER_PRICE = 50000;
 const MAX_ORDER_PRICE = 20000000;
 const MAX_DOC_CHARS = 400000;
 const MAX_ID_DOC_BYTES = 8 * 1024 * 1024;
+const workerIdentity = require('./workerIdentityDocuments');
 const workerDocuments = createWorkerDocumentStorage(
   process.env.PAKSHO_WORKER_DOC_DIR
     ? path.resolve(process.env.PAKSHO_WORKER_DOC_DIR)
@@ -111,6 +112,8 @@ const workerDocuments = createWorkerDocumentStorage(
 
 const { corsOptionsFromEnv } = require('./corsConfig');
 app.use(cors(corsOptionsFromEnv(process.env)));
+// Only onboarding receives up to three 8 MiB images as base64. Other JSON limits are unchanged.
+app.put('/api/users/worker-onboarding', express.json({ limit: '34mb' }));
 app.use(express.json({ limit: '12mb' }));
 app.use('/uploads', (req, res) => {
   res.status(404).json({ success: false, message: 'یافت نشد.' });
@@ -278,7 +281,8 @@ function adminUserView(user) {
       : '',
     hasNationalId: !!user.nationalId,
     hasBankSheba: !!user.bankSheba,
-    hasIdDoc: !!user.idDoc
+    hasIdDoc: !!user.idDoc,
+    ...(user.role === 'WORKER' ? { identityDocuments: workerIdentity.summarizeDocuments(user.workerIdentityDocuments) } : {}),
   };
 }
 
@@ -835,7 +839,7 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   if (authUser.role !== 'WORKER') {
     return res.status(403).json({ success: false, message: 'فقط متخصص می‌تواند مدارک خودش را ثبت کند.' });
   }
-  const { userId, name, nationalId, birthDate, avatar, idDocFile, address, city, skills, bankSheba, gender } = req.body || {};
+  const { userId, name, nationalId, birthDate, avatar, idDocFile, identityDocuments, address, city, skills, bankSheba, gender } = req.body || {};
   if (userId && userId !== authUser.id) {
     return res.status(403).json({ success: false, message: 'تغییر مدارک متخصص دیگر مجاز نیست.' });
   }
@@ -853,7 +857,14 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   if (nextGender && !WORKER_GENDERS.includes(nextGender)) {
     return res.status(400).json({ success: false, message: 'جنسیت متخصص باید مرد یا زن باشد.' });
   }
-  const uploadedIdDoc = parseIdDocFile(idDocFile);
+  // Legacy clients may submit a single document for pending review only.
+  // Never treat that untyped document as the three required documents.
+  const typedSubmission = identityDocuments !== undefined;
+  if (!typedSubmission && Object.keys(user.workerIdentityDocuments || {}).length) {
+    return res.status(400).json({ success: false, message: 'برای تکمیل مدارک از نسخه جدید اپ متخصص استفاده کنید.' });
+  }
+  const parsedDocuments = typedSubmission ? workerIdentity.parseDocuments(identityDocuments, parseIdDocFile) : null;
+  const uploadedIdDoc = typedSubmission ? null : parseIdDocFile(idDocFile);
 
   if (!nextName) {
     return res.status(400).json({ success: false, message: 'نام متخصص الزامی است.' });
@@ -867,22 +878,30 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   if (nextAvatar && nextAvatar.length > MAX_DOC_CHARS) {
     return res.status(400).json({ success: false, message: 'حجم تصویر پروفایل بیش از حد مجاز است.' });
   }
-  if (uploadedIdDoc.error) {
-    return res.status(400).json({ success: false, message: uploadedIdDoc.error });
+  const documentError = typedSubmission ? parsedDocuments.error : uploadedIdDoc.error;
+  if (documentError) {
+    return res.status(400).json({ success: false, message: documentError });
   }
   if (nextAvatar && nextAvatar.startsWith('data:') && !/^data:image\/(png|jpeg|jpg|webp);/i.test(nextAvatar)) {
     return res.status(400).json({ success: false, message: 'فرمت تصویر پروفایل مجاز نیست.' });
   }
 
   const previousDocument = rememberDocument(user);
+  const previousIdentityDocuments = workerIdentity.normalizedDocuments(user.workerIdentityDocuments);
   let storedDocument;
+  let storedIdentityDocuments = {};
   try {
-    storedDocument = workerDocuments.uploadWorkerDocument({
-      buffer: uploadedIdDoc.buffer,
-      ext: uploadedIdDoc.ext,
-    });
+    if (typedSubmission) {
+      storedIdentityDocuments = workerIdentity.uploadDocuments(workerDocuments, parsedDocuments.files);
+      storedDocument = storedIdentityDocuments.nationalId;
+    } else {
+      storedDocument = workerDocuments.uploadWorkerDocument({
+        buffer: uploadedIdDoc.buffer,
+        ext: uploadedIdDoc.ext,
+      });
+    }
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'ذخیره مدرک هویتی ممکن نشد.' });
+    return res.status(500).json({ success: false, message: 'ذخیره مدارک هویتی ممکن نشد.' });
   }
 
   let savedUser;
@@ -894,6 +913,7 @@ app.put('/api/users/worker-onboarding', (req, res) => {
       current.birthDate = typeof birthDate === 'string' ? birthDate.trim().slice(0, 20) : current.birthDate;
       if (nextAvatar) current.avatar = nextAvatar;
       assignDocument(current, storedDocument.documentId);
+      current.workerIdentityDocuments = storedIdentityDocuments;
       current.address = typeof address === 'string' ? address.trim().slice(0, 300) : current.address;
       current.city = typeof city === 'string' ? city.trim().slice(0, 80) : current.city;
       current.skills = Array.isArray(skills) ? skills.slice(0, 20).map(s => String(s).slice(0, 40)) : current.skills;
@@ -904,20 +924,13 @@ app.put('/api/users/worker-onboarding', (req, res) => {
       return store.updateUser(current);
     });
   } catch (error) {
-    try {
-      workerDocuments.deleteWorkerDocument(storedDocument.documentId);
-    } catch (cleanupError) {
-      // فایل جدید بدون رکورد معتبر باقی نمی‌ماند.
-    }
-    return res.status(500).json({ success: false, message: 'ذخیره مدرک هویتی ممکن نشد.' });
+    workerIdentity.deleteDocuments(workerDocuments, [storedDocument.documentId, ...Object.values(storedIdentityDocuments).map(doc => doc.documentId)]);
+    return res.status(500).json({ success: false, message: 'ذخیره مدارک هویتی ممکن نشد.' });
   }
-  if (previousDocument.idDoc && previousDocument.idDoc !== storedDocument.documentId) {
-    try {
-      workerDocuments.deleteWorkerDocument(previousDocument.idDoc);
-    } catch (error) {
-      // شناسه جدید ذخیره شده است و مدرک قبلی دیگر مرجع نیست.
-    }
-  }
+  workerIdentity.deleteDocuments(workerDocuments, [
+    previousDocument.idDoc,
+    ...Object.values(previousIdentityDocuments).map(doc => doc.documentId),
+  ].filter(id => id !== storedDocument.documentId));
   if (previousDocument.hadPath) {
     try {
       workerDocuments.discardLegacyPath(previousDocument.idDocPath);
@@ -929,7 +942,7 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   res.json({
     success: true,
     user: publicUser(savedUser),
-    message: 'مدارک شما ثبت شد و در انتظار بررسی مدیریت قرار گرفت.'
+    message: typedSubmission ? 'هر سه مدرک ثبت شد و در انتظار بررسی مدیریت قرار گرفت.' : 'مدرک قبلی ثبت شد؛ برای تکمیل احراز هویت هر سه مدرک را در نسخه جدید اپ ارسال کنید.'
   });
 });
 
@@ -2673,6 +2686,11 @@ app.put('/api/admin/users/:userId/status', (req, res) => {
 
   const existing = store.getUser(userId);
   if (!existing) return res.status(404).json({ success: false, message: 'کاربر یافت نشد.' });
+  if (existing.role === 'WORKER' && ['APPROVED', 'ACTIVE'].includes(status)
+    && !['APPROVED', 'ACTIVE'].includes(existing.status)
+    && !workerIdentity.approvedDocuments(existing.workerIdentityDocuments, workerDocuments)) {
+    return res.status(409).json({ success: false, message: 'فعال‌سازی متخصص فقط پس از تأیید هر سه مدرک امکان‌پذیر است.' });
+  }
   existing.status = status;
   const user = store.updateUser(existing);
 
@@ -2698,6 +2716,9 @@ app.delete('/api/admin/workers/:userId/document', (req, res) => {
   const user = store.getUser(req.params.userId);
   if (!user || user.role !== 'WORKER') {
     return res.status(404).json({ success: false, message: 'متخصص یافت نشد.' });
+  }
+  if (Object.keys(user.workerIdentityDocuments || {}).length) {
+    return res.status(409).json({ success: false, message: 'مدرک دارای نوع مشخص است؛ از مسیر همان مدرک استفاده کنید.' });
   }
   const previous = rememberDocument(user);
   if (!previous.idDoc) {
@@ -2733,6 +2754,93 @@ app.delete('/api/admin/workers/:userId/document', (req, res) => {
   res.json({ success: true, message: 'مدرک هویتی حذف شد.' });
 });
 
+// These routes are covered by the existing /api/admin authorization middleware.
+app.get('/api/admin/workers/:userId/documents/:kind', (req, res) => {
+  const user = store.getUser(req.params.userId);
+  const kind = req.params.kind;
+  if (!user || user.role !== 'WORKER' || !workerIdentity.KINDS.includes(kind)) {
+    return res.status(404).json({ success: false, message: 'مدرک یافت نشد.' });
+  }
+  const entry = workerIdentity.normalizedDocuments(user.workerIdentityDocuments)[kind];
+  const document = entry && workerDocuments.getWorkerDocument(entry.documentId);
+  if (!document) return res.status(404).json({ success: false, message: 'مدرک یافت نشد.' });
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.type(document.mimeType);
+  res.send(document.data);
+});
+
+app.put('/api/admin/workers/:userId/documents/:kind/review', (req, res) => {
+  const user = store.getUser(req.params.userId);
+  const kind = req.params.kind;
+  const { review, expectedRevision } = req.body || {};
+  if (!user || user.role !== 'WORKER' || !workerIdentity.KINDS.includes(kind)) {
+    return res.status(404).json({ success: false, message: 'مدرک یافت نشد.' });
+  }
+  if (!['APPROVED', 'REJECTED'].includes(review)) {
+    return res.status(400).json({ success: false, message: 'وضعیت بررسی مدرک معتبر نیست.' });
+  }
+  if (!['PENDING_VERIFICATION', 'REJECTED'].includes(user.status)) {
+    return res.status(409).json({ success: false, message: 'این متخصص در مرحله بررسی مدارک نیست.' });
+  }
+  const docs = workerIdentity.normalizedDocuments(user.workerIdentityDocuments);
+  const entry = docs[kind];
+  if (!entry || !workerDocuments.hasWorkerDocument(entry.documentId)) {
+    return res.status(404).json({ success: false, message: 'فایل مدرک یافت نشد.' });
+  }
+  if (workerIdentity.revision(entry) !== expectedRevision) {
+    return res.status(409).json({ success: false, message: 'مدرک یا وضعیت آن تغییر کرده است. دوباره بارگذاری کنید.' });
+  }
+  docs[kind] = { ...entry, review };
+  user.workerIdentityDocuments = docs;
+  if (review === 'REJECTED') user.status = 'REJECTED';
+  else if (user.status === 'REJECTED' && !Object.values(docs).some(doc => doc.review === 'REJECTED')) user.status = 'PENDING_VERIFICATION';
+  const saved = store.updateUser(user);
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ success: true, user: adminUserView(saved) });
+});
+
+app.delete('/api/admin/workers/:userId/documents/:kind', (req, res) => {
+  const user = store.getUser(req.params.userId);
+  const kind = req.params.kind;
+  if (!user || user.role !== 'WORKER' || !workerIdentity.KINDS.includes(kind)) {
+    return res.status(404).json({ success: false, message: 'مدرک یافت نشد.' });
+  }
+  if (['APPROVED', 'ACTIVE'].includes(user.status)) {
+    return res.status(409).json({ success: false, message: 'حذف مدرک متخصص فعال مجاز نیست.' });
+  }
+  const docs = workerIdentity.normalizedDocuments(user.workerIdentityDocuments);
+  const entry = docs[kind];
+  if (!entry) return res.status(404).json({ success: false, message: 'مدرک یافت نشد.' });
+  if (workerIdentity.revision(entry) !== (req.body || {}).expectedRevision) {
+    return res.status(409).json({ success: false, message: 'مدرک تغییر کرده است. دوباره بارگذاری کنید.' });
+  }
+  const previous = { ...docs };
+  const oldId = user.idDoc;
+  const oldStatus = user.status;
+  delete docs[kind];
+  user.workerIdentityDocuments = docs;
+  if (kind === 'nationalId') user.idDoc = '';
+  if (user.status === 'PENDING_VERIFICATION') user.status = 'REJECTED';
+  try {
+    store.updateUser(user);
+  } catch {
+    return res.status(500).json({ success: false, message: 'حذف مدرک ممکن نشد.' });
+  }
+  try {
+    workerDocuments.deleteWorkerDocument(entry.documentId);
+  } catch {
+    try {
+      user.workerIdentityDocuments = previous;
+      user.idDoc = oldId;
+      user.status = oldStatus;
+      store.updateUser(user);
+    } catch { /* The unreferenced file remains private. */ }
+    return res.status(500).json({ success: false, message: 'حذف مدرک ممکن نشد.' });
+  }
+  res.json({ success: true, message: 'مدرک حذف شد.' });
+});
+
 app.put('/api/admin/approve-worker/:userId', (req, res) => {
   const { userId } = req.params;
   const existing = store.getUser(userId);
@@ -2748,6 +2856,9 @@ app.put('/api/admin/approve-worker/:userId', (req, res) => {
     });
   }
 
+  if (!workerIdentity.approvedDocuments(existing.workerIdentityDocuments, workerDocuments)) {
+    return res.status(409).json({ success: false, message: 'فعال‌سازی متخصص فقط پس از تأیید هر سه مدرک امکان‌پذیر است.' });
+  }
   existing.status = 'APPROVED';
   const user = store.updateUser(existing);
 
@@ -3974,14 +4085,19 @@ app.get('/admin', (req, res) => {
       }
     }
 
-    function workerDocumentControl(worker) {
+    function workerDocumentControl(worker, kind, label, entry) {
       const panel = adminElement('div', 'flex flex-col gap-2 min-w-0');
-      panel.setAttribute('data-worker-document', '');
-      const status = adminElement('p', 'text-xs text-slate-400', worker.hasIdDoc ? 'مدرک هویتی ثبت شده است.' : 'مدرک هویتی ثبت نشده است.');
+      panel.setAttribute('data-worker-document', kind || '');
+      const documentLabel = label || 'مدرک هویتی';
+      const present = kind ? !!entry?.present : worker.hasIdDoc;
+      const reviewLabel = entry?.review === 'APPROVED' ? 'تأیید شده' : entry?.review === 'REJECTED' ? 'رد شده' : 'در انتظار بررسی';
+      const registeredText = documentLabel + (present ? (kind ? ': ' + reviewLabel : ' ثبت شده است.') : ' ثبت نشده است.');
+      const openText = 'مشاهده ' + documentLabel;
+      const status = adminElement('p', 'text-xs text-slate-400', registeredText);
       status.setAttribute('role', 'status');
       panel.append(status);
-      if (!worker.hasIdDoc) return panel;
-      const button = adminElement('button', 'bg-sky-700 text-white text-xs px-3 py-2 rounded-xl', 'مشاهده مدرک هویتی');
+      if (!present) return panel;
+      const button = adminElement('button', 'bg-sky-700 text-white text-xs px-3 py-2 rounded-xl', openText);
       button.type = 'button';
       const preview = adminElement('div', 'flex flex-col gap-2');
       let open = false;
@@ -3989,8 +4105,8 @@ app.get('/admin', (req, res) => {
         if (open) {
           open = false;
           preview.replaceChildren();
-          button.textContent = 'مشاهده مدرک هویتی';
-          status.textContent = 'مدرک هویتی ثبت شده است.';
+          button.textContent = openText;
+          status.textContent = registeredText;
           return;
         }
         button.disabled = true;
@@ -3999,7 +4115,8 @@ app.get('/admin', (req, res) => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
         try {
-          const response = await fetch('/api/admin/workers/' + encodeURIComponent(worker.id) + '/document', {
+          const documentUrl = '/api/admin/workers/' + encodeURIComponent(worker.id) + (kind ? '/documents/' + encodeURIComponent(kind) : '/document');
+          const response = await fetch(documentUrl, {
             headers: adminHeaders(), cache: 'no-store', signal: controller.signal,
           });
           if (!response.ok) {
@@ -4008,27 +4125,61 @@ app.get('/admin', (req, res) => {
             return;
           }
           const blob = await response.blob();
-          if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) || !blob.size || blob.size > 400000) {
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) || !blob.size || blob.size > 8 * 1024 * 1024) {
             status.textContent = 'فرمت یا حجم فایل مدرک معتبر نیست.';
             return;
           }
           if (!panel.isConnected || adminToken !== tokenUsed) return;
           const image = adminElement('img', 'w-full max-w-sm object-contain rounded-lg bg-white');
-          image.alt = 'تصویر مدرک هویتی متخصص';
+          image.alt = kind ? documentLabel : 'تصویر مدرک هویتی متخصص';
           const url = URL.createObjectURL(blob);
           image.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
           image.addEventListener('error', () => {
             URL.revokeObjectURL(url);
             preview.replaceChildren();
             open = false;
-            button.textContent = 'مشاهده مدرک هویتی';
+            button.textContent = openText;
             status.textContent = 'تصویر مدرک قابل نمایش نیست.';
           }, { once: true });
           image.src = url;
           preview.replaceChildren(image);
+          if (kind && ['PENDING_VERIFICATION', 'REJECTED'].includes(worker.status)) {
+            const reviewActions = adminElement('div', 'flex flex-wrap gap-2');
+            for (const review of ['APPROVED', 'REJECTED']) {
+              const action = adminElement('button', 'text-xs px-3 py-2 rounded-xl ' + (review === 'APPROVED' ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'), review === 'APPROVED' ? 'تأیید این مدرک' : 'رد این مدرک');
+              action.type = 'button';
+              action.addEventListener('click', async () => {
+                for (const sibling of reviewActions.children) sibling.disabled = true;
+                const reviewController = new AbortController();
+                const reviewTimer = setTimeout(() => reviewController.abort(), 15000);
+                try {
+                  const result = await fetch(documentUrl + '/review', {
+                    method: 'PUT', headers: adminHeaders(), signal: reviewController.signal,
+                    body: JSON.stringify({ review, expectedRevision: entry.revision }),
+                  });
+                  const body = await result.json();
+                  if (!panel.isConnected || adminToken !== tokenUsed) return;
+                  if (!result.ok || !body.success) {
+                    status.textContent = body.message || 'ثبت نتیجه بررسی انجام نشد.';
+                    return;
+                  }
+                  await loadDashboardSection('workers', '/api/admin/users?role=WORKER', data => renderWorkers(data.users));
+                } catch {
+                  status.textContent = 'ثبت نتیجه بررسی انجام نشد؛ دوباره تلاش کنید.';
+                } finally {
+                  clearTimeout(reviewTimer);
+                  for (const sibling of reviewActions.children) sibling.disabled = false;
+                }
+              });
+              reviewActions.append(action);
+            }
+            reviewActions.hidden = true;
+            image.addEventListener('load', () => { reviewActions.hidden = false; }, { once: true });
+            preview.append(reviewActions);
+          }
           open = true;
           button.textContent = 'بستن تصویر مدرک';
-          status.textContent = 'مدرک هویتی';
+          status.textContent = kind ? registeredText : 'مدرک هویتی';
         } catch {
           status.textContent = 'دریافت مدرک انجام نشد؛ دوباره تلاش کنید.';
         } finally {
@@ -4073,7 +4224,17 @@ app.get('/admin', (req, res) => {
           adminElement('p', 'text-xs text-slate-400 mt-1', 'تلفن: ' + w.phone + ' | کد ملی: ' + (w.nationalIdMasked || w.nationalId || 'ثبت نشده') + ' | شبا: ' + (w.bankShebaMasked || w.bankSheba || 'ثبت نشده')),
           adminElement('p', 'text-xs text-slate-400', 'آدرس: ' + (w.address || 'ثبت نشده'))
         );
-        details.append(workerDocumentControl(w));
+        if (w.identityDocuments) {
+          const documentLabels = { nationalId: 'تصویر کارت ملی', birthCertificate: 'کپی شناسنامه', criminalRecord: 'گواهی عدم سوءپیشینه' };
+          for (const kind of Object.keys(documentLabels)) {
+            details.append(workerDocumentControl(w, kind, documentLabels[kind], w.identityDocuments[kind]));
+          }
+          if (w.hasIdDoc && !w.identityDocuments.nationalId?.present) {
+            details.append(workerDocumentControl(w, null, 'مدرک قبلی (نوع نامشخص)'));
+          }
+        } else {
+          details.append(workerDocumentControl(w));
+        }
         identity.append(avatar, details);
         const actions = adminElement('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2 w-full md:w-auto md:min-w-[15rem]');
         const approve = w.status !== 'APPROVED';

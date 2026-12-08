@@ -32,6 +32,12 @@ interface WorkerOnboardingScreenProps {
 }
 
 type SelectedIdDoc = PreparedIdDoc & { label: string };
+const DOCUMENTS = [
+  { kind: 'nationalId', label: 'تصویر کارت ملی' },
+  { kind: 'birthCertificate', label: 'کپی شناسنامه' },
+  { kind: 'criminalRecord', label: 'گواهی عدم سوءپیشینه' },
+] as const;
+type DocumentKind = typeof DOCUMENTS[number]['kind'];
 
 export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
   user,
@@ -44,9 +50,10 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
   const [address, setAddress] = useState(user.address || '');
   const [city, setCity] = useState(user.city || '');
   const [bankSheba, setBankSheba] = useState('');
-  const [idDocFile, setIdDocFile] = useState<SelectedIdDoc | null>(null);
+  const [documents, setDocuments] = useState<Partial<Record<DocumentKind, SelectedIdDoc>>>({});
+  const [editingDocuments, setEditingDocuments] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<DocumentKind | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [commissionPolicy, setCommissionPolicy] = useState<WorkerCommissionPolicy | null>(null);
   const [commissionPolicyLoading, setCommissionPolicyLoading] = useState(true);
@@ -85,7 +92,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
   };
 
   // اگر مدارک ارسال شده و در انتظار بررسی است:
-  if (user.status === 'PENDING_VERIFICATION') {
+  if (user.status === 'PENDING_VERIFICATION' && !editingDocuments) {
     return (
       <ScrollView contentContainerStyle={styles.statusContainer}>
         <View style={styles.statusCard}>
@@ -115,7 +122,12 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               <Text style={styles.timelineTextNext}>تأیید نهایی و شروع کار در اپ</Text>
             </View>
           </View>
-
+          <Pressable onPress={() => setEditingDocuments(true)} style={styles.submitBtn}>
+            <Text style={styles.submitBtnText}>اصلاح یا تکمیل مدارک</Text>
+          </Pressable>
+          <Pressable onPress={onLogout} style={styles.logoutButton}>
+            <Text style={styles.logoutText}>خروج از حساب</Text>
+          </Pressable>
         </View>
       </ScrollView>
     );
@@ -148,8 +160,9 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
       setErrorMsg('شماره شبا باید با IR و ۲۴ رقم باشد (مثال: IR062960000000100324200001).');
       return;
     }
-    if (!idDocFile) {
-      setErrorMsg('تصویر مدرک هویتی الزامی است.');
+    const missing = DOCUMENTS.find(({ kind }) => !documents[kind]);
+    if (missing) {
+      setErrorMsg(missing.label + ' الزامی است.');
       return;
     }
 
@@ -166,23 +179,25 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
         address,
         city,
         bankSheba: shebaNormalized,
-        idDocFile: {
-          mimeType: idDocFile.mimeType,
-          data: idDocFile.data,
-        },
+        identityDocuments: Object.fromEntries(DOCUMENTS.map(({ kind }) => {
+          const doc = documents[kind]!;
+          return [kind, { mimeType: doc.mimeType, data: doc.data }];
+        })),
       })
     });
 
     setLoading(false);
 
     if (res.success && res.user) {
+      setDocuments({});
+      setEditingDocuments(false);
       onUpdateUser(res.user);
     } else {
       setErrorMsg(res.message || 'خطا در ثبت مدارک.');
     }
   };
 
-  const handlePickIdDoc = async () => {
+  const handlePickIdDoc = async (kind: DocumentKind) => {
     setErrorMsg(null);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -206,20 +221,20 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
     }
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
-    setPicking(true);
+    setPicking(kind);
     try {
       const prepared = prepareIdDocumentFromBase64(asset.base64 || '');
       if (!prepared.ok) {
-        setIdDocFile(null);
+        setDocuments(current => { const next = { ...current }; delete next[kind]; return next; });
         setErrorMsg(prepared.message);
         return;
       }
-      setIdDocFile({
-        ...prepared.doc,
-        label: asset.fileName || 'تصویر مدرک',
-      });
+      setDocuments(current => ({
+        ...current,
+        [kind]: { ...prepared.doc, label: asset.fileName || 'تصویر مدرک' },
+      }));
     } finally {
-      setPicking(false);
+      setPicking(null);
     }
   };
 
@@ -257,6 +272,9 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
             {commissionPolicyError ? <View><Text accessibilityRole="alert" style={styles.financeDisclosureError}>{commissionPolicyError}</Text><Pressable onPress={() => void refreshCommissionPolicy()} disabled={commissionPolicyLoading}><Text style={styles.financeRetry}>دریافت دوباره</Text></Pressable></View> : null}
           </View>
 
+          {user.status === 'REJECTED' && (
+            <Text style={styles.errorText}>مدارک تأیید نشده‌اند. لطفاً هر سه مدرک خوانا و معتبر را دوباره ارسال کنید.</Text>
+          )}
           {errorMsg && (
             <View style={styles.errorBox}>
               <AlertTriangle size={16} color="#b91c1c" />
@@ -324,20 +342,24 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
             />
           </View>
 
-          <Text style={styles.label}>تصویر مدرک هویتی:</Text>
-          <Pressable onPress={handlePickIdDoc} style={[styles.input, styles.docInput]} disabled={picking || loading}>
-            {picking ? (
-              <View style={styles.docRow}>
-                <ActivityIndicator size="small" color="#0f766e" />
-                <Text style={styles.docPlaceholder}>در حال آماده‌سازی تصویر...</Text>
-              </View>
-            ) : (
-              <Text style={idDocFile ? styles.docPickedText : styles.docPlaceholder}>
-                {idDocFile ? `انتخاب شد: ${idDocFile.label}` : 'انتخاب تصویر از گالری'}
-              </Text>
-            )}
-          </Pressable>
-          <Text style={styles.docHint}>{ID_DOC_SIZE_HINT}</Text>
+          {DOCUMENTS.map(({ kind, label }) => (
+            <View key={kind}>
+              <Text style={styles.label}>{label} (الزامی):</Text>
+              <Pressable onPress={() => void handlePickIdDoc(kind)} style={[styles.input, styles.docInput]} disabled={picking !== null || loading}>
+                {picking === kind ? (
+                  <View style={styles.docRow}>
+                    <ActivityIndicator size="small" color="#0f766e" />
+                    <Text style={styles.docPlaceholder}>در حال آماده‌سازی تصویر...</Text>
+                  </View>
+                ) : (
+                  <Text style={documents[kind] ? styles.docPickedText : styles.docPlaceholder}>
+                    {documents[kind] ? 'انتخاب شد: ' + documents[kind]!.label : 'انتخاب تصویر از گالری'}
+                  </Text>
+                )}
+              </Pressable>
+              <Text style={styles.docHint}>{ID_DOC_SIZE_HINT}</Text>
+            </View>
+          ))}
 
           {/* شهر و محدوده فعالیت */}
           <Text style={styles.label}>شهر و محدوده فعالیت:</Text>
@@ -400,7 +422,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
             />
           </View>
 
-          <Pressable onPress={handleSubmitDocs} disabled={loading || commissionPolicyLoading || !commissionPolicy} style={[styles.submitBtn, (commissionPolicyLoading || !commissionPolicy) && styles.submitDisabled]}>
+          <Pressable onPress={handleSubmitDocs} disabled={loading || picking !== null || commissionPolicyLoading || !commissionPolicy} style={[styles.submitBtn, (commissionPolicyLoading || !commissionPolicy) && styles.submitDisabled]}>
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (

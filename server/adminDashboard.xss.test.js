@@ -425,7 +425,7 @@ test('admin resets a worker bank PIN through the real panel only after identity 
 });
 
 test('ordinary content, dashboard classes, empty states and existing button operations are preserved', async () => {
-  const w = worker({ id: 'WORKER-NORMAL', phone: '09120000104', name: 'متخصص & «آزمایشی»' });
+  const w = worker({ id: 'WORKER-NORMAL', phone: '09120000104', name: 'متخصص & «آزمایشی»', ...identityFixture('APPROVED') });
   store.createUser(w);
   const o = order({ id: 'ORDER-NORMAL', status: 'CANCEL_REQUESTED', cancelRequestedAt: new Date().toISOString() });
   store.createOrder(o);
@@ -501,5 +501,42 @@ test('administrator can open and close a stored worker document without exposing
     await page.evaluate(row => renderWorkers([row]), { ...w, hasIdDoc: false, idDoc: undefined });
     assert.equal(await page.locator('[data-worker-document] button').count(), 0);
     assert.match(await page.locator('[data-worker-document]').textContent(), /ثبت نشده/);
+  });
+});
+
+function identityFixture(review = 'PENDING') {
+  const { createWorkerDocumentStorage } = require('./workerDocumentStorage');
+  const storage = createWorkerDocumentStorage(process.env.PAKSHO_WORKER_DOC_DIR);
+  const documents = Object.fromEntries(['nationalId', 'birthCertificate', 'criminalRecord'].map(kind => [
+    kind, { ...storage.uploadWorkerDocument({ buffer: Buffer.from(PNG, 'base64'), ext: 'png' }), review },
+  ]));
+  return { idDoc: documents.nationalId.documentId, workerIdentityDocuments: documents };
+}
+
+test('administrator views and reviews each of the three identity documents separately', async () => {
+  const w = worker({ id: 'WORKER-THREE-DOCS', phone: '09120000988', ...identityFixture() });
+  store.createUser(w);
+  await withPage(async page => {
+    await page.locator('#tabWorkersBtn').click();
+    const card = page.locator('#workersList > div', { hasText: w.phone });
+    await card.waitFor();
+    assert.equal(await card.locator('[data-worker-document]').count(), 3);
+    const labels = { nationalId: 'تصویر کارت ملی', birthCertificate: 'کپی شناسنامه', criminalRecord: 'گواهی عدم سوءپیشینه' };
+    for (const [kind, label] of Object.entries(labels)) {
+      const panel = card.locator('[data-worker-document="' + kind + '"]');
+      assert.equal(await panel.locator('img').count(), 0);
+      await panel.getByRole('button', { name: 'مشاهده ' + label, exact: true }).click();
+      await panel.getByRole('button', { name: 'تأیید این مدرک', exact: true }).waitFor();
+      assert.equal(await panel.locator('img').getAttribute('alt'), label);
+      const reviewed = page.waitForResponse(response => response.url().endsWith('/documents/' + kind + '/review') && response.request().method() === 'PUT');
+      await panel.getByRole('button', { name: 'تأیید این مدرک', exact: true }).click();
+      assert.equal((await reviewed).status(), 200);
+      await panel.getByRole('status').filter({ hasText: 'تأیید شده' }).waitFor();
+      assert.equal(store.getUser(w.id).workerIdentityDocuments[kind].review, 'APPROVED');
+    }
+    const approved = page.waitForResponse(response => response.url().endsWith('/api/admin/users/' + w.id + '/status') && response.request().method() === 'PUT');
+    await card.locator('button[data-action="worker-status"]').click();
+    assert.equal((await approved).status(), 200);
+    assert.equal(store.getUser(w.id).status, 'APPROVED');
   });
 });

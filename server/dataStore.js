@@ -24,6 +24,7 @@ const { createPaymentCharges } = require('./paymentCharges');
 const { createServiceAreas } = require('./serviceAreas');
 const { createWorkerServiceArea } = require('./workerServiceArea');
 const { createWorkerBank } = require('./workerBank');
+const { readDocuments, normalizedDocuments } = require('./workerIdentityDocuments');
 const { IMPLEMENTED_PAYMENT_PROVIDERS } = require('./paymentProviders');
 
 const USER_FIELDS = new Set([
@@ -43,6 +44,7 @@ const USER_FIELDS = new Set([
   'skills',
   'bankSheba',
   'idDoc',
+  'workerIdentityDocuments',
   'createdAt',
   'gender',
 ]);
@@ -288,6 +290,7 @@ function createDataStore(filename) {
   // جنسیت متخصص (ستون اضافه، additive): برای فیلتر درخواست‌های مشتری بر اساس ترجیح جنسیت.
   const userColumnNames = new Set(database.prepare("PRAGMA table_info(users)").all().map((column) => column.name));
   if (!userColumnNames.has("gender")) database.exec("ALTER TABLE users ADD COLUMN gender TEXT");
+  if (!userColumnNames.has("workerIdentityDocumentsJson")) database.exec("ALTER TABLE users ADD COLUMN workerIdentityDocumentsJson TEXT NOT NULL DEFAULT '{}'");
   const orderColumnNames = new Set(
     database.prepare('PRAGMA table_info(orders)').all().map((column) => column.name)
   );
@@ -414,6 +417,7 @@ function createDataStore(filename) {
       bankSheba: fieldCrypto.decryptString(row.bankSheba || ''),
       gender: row.gender || null,
       idDoc: row.idDoc || '',
+      workerIdentityDocuments: readDocuments(row.workerIdentityDocumentsJson),
       createdAt: row.createdAt,
     };
   }
@@ -491,16 +495,16 @@ function createDataStore(filename) {
   const insertUser = database.prepare(`
     INSERT INTO users (
       id, phone, role, status, isProfileComplete, name, nationalId, birthDate, avatar,
-      address, city, addressesJson, savedAddressesJson, skillsJson, bankSheba, idDoc, createdAt, seq
+      address, city, addressesJson, savedAddressesJson, skillsJson, bankSheba, idDoc, workerIdentityDocumentsJson, createdAt, seq
     ) VALUES (
-      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
     )
   `);
   const updateUserStmt = database.prepare(`
     UPDATE users SET
       phone = ?, role = ?, status = ?, isProfileComplete = ?, name = ?, nationalId = ?,
       birthDate = ?, avatar = ?, address = ?, city = ?, addressesJson = ?, savedAddressesJson = ?,
-      skillsJson = ?, bankSheba = ?, idDoc = ?, createdAt = ?, gender = ?
+      skillsJson = ?, bankSheba = ?, idDoc = ?, workerIdentityDocumentsJson = ?, createdAt = ?, gender = ?
     WHERE id = ?
   `);
   // D-63: a residence edit must not rewrite verification, encrypted fields or documents.
@@ -629,6 +633,7 @@ function createDataStore(filename) {
       jsonArray(user.skills),
       fieldCrypto.encryptString(user.bankSheba || ''),
       user.idDoc || '',
+      JSON.stringify(normalizedDocuments(user.workerIdentityDocuments)),
       user.createdAt,
       seq,
     ];
@@ -711,6 +716,7 @@ function createDataStore(filename) {
       jsonArray(user.skills),
       fieldCrypto.encryptString(user.bankSheba || ''),
       user.idDoc || '',
+      JSON.stringify(normalizedDocuments(user.workerIdentityDocuments)),
       user.createdAt,
       user.gender || null,
       user.id

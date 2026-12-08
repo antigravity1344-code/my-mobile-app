@@ -28,13 +28,13 @@ function createWorkerDocumentStorage(directory) {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0 || !EXTENSIONS.includes(ext)) {
       throw new Error('INVALID_DOCUMENT');
     }
-    fs.mkdirSync(root, { recursive: true });
+    fs.mkdirSync(root, { recursive: true, mode: 0o700 });
     const documentId = 'wd_' + crypto.randomBytes(16).toString('hex');
     const filename = documentId + '.' + ext;
     const finalPath = path.join(root, filename);
     const tempPath = path.join(root, documentId + '.tmp');
     try {
-      fs.writeFileSync(tempPath, buffer, { flag: 'wx' });
+      fs.writeFileSync(tempPath, buffer, { flag: 'wx', mode: 0o600 });
       fs.renameSync(tempPath, finalPath);
     } catch (error) {
       try {
@@ -82,6 +82,7 @@ function createWorkerDocumentStorage(directory) {
   return {
     uploadWorkerDocument,
     getWorkerDocument,
+    hasWorkerDocument: documentId => !!locate(documentId),
     deleteWorkerDocument,
     discardLegacyPath,
   };

@@ -1,5 +1,6 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { fixtureDocuments, reviewAllWorkerDocuments, submitAndReviewWorkerDocuments } = require('./testWorkerIdentityFixtures');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -101,10 +102,11 @@ async function approvedWorker(server, phone, adminToken) {
       address: 'تهران',
       city: 'تهران',
       bankSheba: 'IR120000000000000000000000',
-      idDocFile: { mimeType: 'image/jpeg', data: jpeg.toString('base64') },
+      identityDocuments: fixtureDocuments({ mimeType: 'image/jpeg', data: jpeg.toString('base64') }),
     },
   });
   assert.equal(onboard.status, 200);
+  await reviewAllWorkerDocuments(request, server, worker.user.id, adminToken);
   const approved = await request(server, {
     method: 'PUT',
     pathname: '/api/admin/approve-worker/' + worker.user.id,
@@ -658,6 +660,7 @@ test('admin user-status message names the status in Persian, never the raw enum 
   });
   const adminToken = admin.json.token;
   const worker = await login(server, '09130000141', 'WORKER');
+  await submitAndReviewWorkerDocuments(request, server, worker, adminToken);
 
   const expected = {
     BLOCKED: 'مسدود شده',

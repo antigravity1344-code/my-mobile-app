@@ -1,6 +1,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createTestHarness } = require('./testAuthHarness');
+const { submitAndReviewWorkerDocuments } = require('./testWorkerIdentityFixtures');
 
 const harness = createTestHarness('paksho-start-isolated-');
 const { store, request } = harness;
@@ -34,6 +35,7 @@ async function actors(server) {
   const otherWorker = await harness.login(server, nextPhone(), 'WORKER');
   const adminToken = await harness.adminLogin(server);
   for (const actor of [worker, otherWorker]) {
+    await submitAndReviewWorkerDocuments(request, server, actor, adminToken);
     const approved = await request(server, {
       method: 'PUT', pathname: '/api/admin/users/' + actor.user.id + '/status',
       token: adminToken, body: { status: 'APPROVED' },

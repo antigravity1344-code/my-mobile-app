@@ -12,6 +12,7 @@ if (!isMainThread) {
 } else {
   const { test, after } = require('node:test');
   const assert = require('node:assert/strict');
+const { fixtureDocuments, reviewAllWorkerDocuments, submitAndReviewWorkerDocuments } = require('./testWorkerIdentityFixtures');
   const crypto = require('node:crypto');
   const fs = require('node:fs');
   const http = require('node:http');
@@ -593,10 +594,11 @@ function seedPair(db) {
         address: 'تهران',
         city: 'تهران',
         bankSheba: 'IR120000000000000000000000',
-        idDocFile: { mimeType: 'image/jpeg', data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64') },
+        identityDocuments: fixtureDocuments({ mimeType: 'image/jpeg', data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64') }),
       },
     });
     assert.equal(onboard.status, 200);
+    await reviewAllWorkerDocuments(request, server, worker.user.id, adminToken);
     const approved = await request(server, {
       method: 'PUT',
       pathname: '/api/admin/approve-worker/' + worker.user.id,
