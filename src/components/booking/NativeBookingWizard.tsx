@@ -30,7 +30,7 @@ import { CleaningService } from '../../types/service';
 import { normalizePersianDigits, getAddressValidationErrors } from '../../utils/bookingValidation';
 import { refreshServiceAvailability } from '../../config/serviceAvailabilityApi';
 import { BOOKING_START_SLOTS } from './bookingStartSlots';
-import { submittedTimeText } from '../../features/orders/services/orderPayload';
+import { formatSubmittedAddress, submittedTimeText } from '../../features/orders/services/orderPayload';
 import { getBookingTimingErrors, type BookingTimingErrors } from './bookingTimingValidation';
 import { useOrders, type OrderItem } from '../../features/orders';
 import { getDirectRequestDraft, setDirectRequestDraft } from '../../features/orders/services/directRequestDraft';
@@ -261,6 +261,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
       fullAddress: address.fullAddress,
       plaque: address.plaque,
       unit: address.unit || '',
+      floor: '',
       recipientName: address.recipientName,
       contactPhone: address.contactPhone,
       coordinates: { latitude: 0, longitude: 0 },
@@ -831,6 +832,10 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
             <View style={styles.addressNumberField}><Text style={[styles.inputLabel, styles.centeredText]}>پلاک</Text><TextInput textAlign="center" value={booking.addressDetails.plaque} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('plaque', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۱۲" placeholderTextColor="#94a3b8" keyboardType="number-pad" style={[styles.input, styles.addressNumberInput, getInputStyle('plaque'), shadowSm]} /><FieldFeedback message={addressErrors.plaque} /></View>
             <View style={styles.addressNumberField}><Text style={[styles.inputLabel, styles.centeredText]}>واحد (اختیاری)</Text><TextInput textAlign="center" value={booking.addressDetails.unit} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('unit', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۳" placeholderTextColor="#94a3b8" keyboardType="number-pad" style={[styles.input, styles.addressNumberInput, getInputStyle('unit'), shadowSm]} /></View>
           </View>
+          <View style={[styles.addressNumberField, { alignSelf: 'center' }]}>
+            <Text style={[styles.inputLabel, styles.centeredText]}>طبقه (اختیاری)</Text>
+            <TextInput accessibilityLabel="طبقه (اختیاری)" textAlign="center" value={booking.addressDetails.floor ?? ''} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('floor', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۲" placeholderTextColor="#94a3b8" style={[styles.input, styles.addressNumberInput, shadowSm]} />
+          </View>
           <Text style={[styles.label, styles.centeredText]}>نام مشتری</Text>
           <TextInput
             {...RTL_SINGLE_LINE_INPUT}
@@ -867,7 +872,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
             {tierLock && workerTier === 'gold' && <Text style={[styles.summaryLine, styles.centeredText]}>متخصص طلایی · تعرفهٔ طلایی</Text>}
             <Text style={styles.summaryLine}>روز رزرو: {booking.selectedDate?.dayOfWeek} {toPersianDigits(booking.selectedDate?.dayOfMonth ?? '')} {booking.selectedDate?.monthName}</Text>
             <Text style={styles.summaryLine}>زمان مراجعه: {submittedTimeText(booking.selectedTimeSlot)}</Text>
-            <Text style={styles.summaryLine}>آدرس: {booking.addressDetails.city ? `${booking.addressDetails.city}، ` : ''}{booking.addressDetails.district}، {booking.addressDetails.fullAddress}</Text>
+            <Text style={styles.summaryLine}>آدرس: {formatSubmittedAddress({ ...booking.addressDetails, plaque: normalizePersianDigits(booking.addressDetails.plaque), unit: normalizePersianDigits(booking.addressDetails.unit) })}</Text>
             {booking.notes.trim() ? <Text style={styles.summaryLine}>یادداشت سفارش: {booking.notes.trim()}</Text> : null}
             {review.kind === 'none' && (quoteView.status === 'loading' || quoteView.status === 'idle') ? <Text style={styles.summaryLine}>در حال دریافت قیمت از سرور...</Text> : null}
             {review.kind === 'recovery' ? (

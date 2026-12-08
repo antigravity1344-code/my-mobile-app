@@ -32,3 +32,13 @@ describe('written booking address across customer and assigned specialist', () =
     expect(wizard).toContain("booking.updateAddressField('fullAddress', suggested.street)");
   });
 });
+
+
+it('offers a per-order optional floor and uses the submitted address in customer review', () => {
+  const wizard = readFileSync(join(__dirname, '../../../components/booking/NativeBookingWizard.tsx'), 'utf8').replace(/\r\n/g, '\n');
+  expect(wizard).toContain("value={booking.addressDetails.floor ?? ''}");
+  expect(wizard).toContain("booking.updateAddressField('floor', value)");
+  expect(wizard).toContain("unit: address.unit || '',\n      floor: '',");
+  expect(wizard).toContain('آدرس: {formatSubmittedAddress({ ...booking.addressDetails, plaque: normalizePersianDigits(booking.addressDetails.plaque), unit: normalizePersianDigits(booking.addressDetails.unit) })}');
+  expect(formatSubmittedAddress({ district: 'محله آزمایشی', fullAddress: 'خیابان آزمایشی', plaque: '12', floor: '' })).toBe('محله آزمایشی، خیابان آزمایشی، پلاک 12');
+});
