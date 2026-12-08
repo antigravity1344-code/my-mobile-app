@@ -15,6 +15,7 @@ import { ShieldCheck, Clock, CheckCircle2, CreditCard, MapPin, AlertTriangle } f
 import { apiFetch } from '../../api/apiClient';
 import { loadServiceAreaCatalog } from '../../api/serviceAreas';
 import { RTL_SINGLE_LINE_INPUT } from './rtlInput';
+import { formatBirthDateInput } from '../../features/worker/formatBirthDateInput';
 import { colors, type } from '../../theme';
 import { loadWorkerCommissionPolicy, type WorkerCommissionPolicy } from '../../features/worker/services/workerFinance';
 import { UserData } from '../../types/user';
@@ -314,9 +315,9 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               {...RTL_SINGLE_LINE_INPUT}
               style={styles.input}
               value={birthDate}
-              onChangeText={setBirthDate}
+              onChangeText={(value) => setBirthDate(formatBirthDateInput(value))}
               onFocus={() => scrollFieldIntoView('birthDate')}
-              keyboardType="default"
+              keyboardType="number-pad"
               placeholder="۱۳۶۸/۰۵/۱۲"
               placeholderTextColor="#94a3b8"
               returnKeyType="next"
@@ -609,7 +610,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   submitDisabled: { opacity: 0.55 },
-  financeDisclosure: { borderWidth: 1, borderColor: '#B9DCD9', borderRadius: 12, backgroundColor: colors.tealSoft, padding: 12, gap: 6 },
+  financeDisclosure: { borderWidth: 1, borderColor: '#B9DCD9', borderRadius: 12, backgroundColor: colors.tealSoft, padding: 12, gap: 6, marginBottom: 16 },
   financeDisclosureTitle: { ...type.bold, textAlign: 'center', color: '#0c4a6e' },
   financeDisclosureText: { ...type.regular, textAlign: 'right', color: '#334155', lineHeight: 22 },
   financeDisclosureError: { ...type.regular, textAlign: 'right', color: '#b91c1c' },
