@@ -170,7 +170,11 @@ test('worker order views hide customer contact data until an active accept', asy
   const workerB = await approvedWorker(server, '09130000073', adminToken);
 
   // --- available list redaction ---
+  const catalog = store.serviceAreas.read();
+  assert.equal(store.serviceAreas.publish({ expectedVersion: catalog.version, defaultCityId: catalog.defaultCityId, cities: catalog.cities.map(city => city.id === 'tehran' ? { ...city, neighborhoods: ['سعادت‌آباد'] } : city) }).code, 'ok');
   const order = await createOrder(server, customer.token);
+  const cityFirst = await createOrder(server, customer.token, { address: 'تهران، ' + FULL_ADDRESS });
+  const unknownStreet = await createOrder(server, customer.token, { address: 'تهران، خیابان محرمانه، پلاک ۱۲' });
   const numbered = await createOrder(server, customer.token, { address: 'خیابان آزادی پلاک ۲۰' });
   const available = await request(server, { pathname: '/api/orders/available', token: workerA.token });
   assert.equal(available.status, 200);
@@ -196,6 +200,12 @@ test('worker order views hide customer contact data until an active accept', asy
   const numberedOpen = available.json.orders.find((item) => item.id === numbered.id);
   assert.equal(numberedOpen.area, '', 'an address segment with digits is never sent as area');
   assert.equal(numberedOpen.address, '');
+  const cityFirstOpen = available.json.orders.find(item => item.id === cityFirst.id);
+  assertNoPrivateCustomerData(cityFirstOpen, 'city-first available');
+  const unknownStreetOpen = available.json.orders.find(item => item.id === unknownStreet.id);
+  assert.equal(unknownStreetOpen.area, 'تهران');
+  assert.equal(unknownStreetOpen.address, 'تهران');
+  assert.equal(available.text.includes('خیابان محرمانه'), false);
 
   // --- accept returns the full order to the accepting worker only ---
   const accepted = await request(server, {

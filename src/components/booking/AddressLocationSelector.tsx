@@ -91,7 +91,7 @@ export const AddressLocationSelector: React.FC<AddressLocationSelectorProps> = (
               <div className="bg-white/95 backdrop-blur px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-2">
                 <Navigation className="w-3.5 h-3.5 text-sky-600 animate-pulse" />
                 <span className="text-[11px] font-bold text-slate-800">
-                  {addressDetails.district}، {addressDetails.city || 'شهر انتخاب‌نشده'}
+                  {addressDetails.city || 'شهر انتخاب‌نشده'}، {addressDetails.district}
                 </span>
               </div>
 

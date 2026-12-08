@@ -178,7 +178,7 @@ describe('worker location privacy and exact map input', () => {
 
 it('renders the complete written address only in the active assigned job', () => {
   const f = fixture();
-  const address = 'محله آزمایشی، تهران، خیابان آزمایشی، کوچه ۵، پلاک ۱۲، واحد ۴، طبقه ۲';
+  const address = 'تهران، محله آزمایشی، خیابان آزمایشی، کوچه ۵، پلاک ۱۲، واحد ۴، طبقه ۲';
   const historyAddress = 'نشانی خصوصی پایان‌یافته';
   f.props.orders.ordersState.available = [];
   f.props.orders.ordersState.mine = [

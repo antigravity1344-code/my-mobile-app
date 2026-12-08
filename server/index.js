@@ -1691,10 +1691,14 @@ function customerOrderView(order) {
 // تلفن و آدرس دقیق مشتری فقط بعد از پذیرش موفق و فقط برای کار فعالِ همان متخصص فرستاده می‌شود.
 const WORKER_ACTIVE_ORDER_STATUSES = ['ACCEPTED', 'IN_PROGRESS', 'CONFIRMED', 'ASSIGNED'];
 
-/** محدوده/محله: اولین بخش آدرس (قبل از «،»). بخشی که عدد دارد یا بلند است (احتمالاً نشانی دقیق) فرستاده نمی‌شود. */
+/** محدوده عمومی: قالب قدیمی با محله شروع می‌شود؛ در قالب شهر-اول فقط محله ثبت‌شده در فهرست شهر قابل نمایش است. */
 function orderAreaFromAddress(address) {
-  const first = String(address || '').split(/[،,]/)[0].trim();
+  const [first = '', second = ''] = String(address || '').split(/[،,]/).map(part => part.trim());
   if (!first || first.length > 40 || /[0-9۰-۹٠-٩]/.test(first)) return '';
+  // City-first addresses expose a second segment only when it is a known public neighborhood.
+  // Never expose an arbitrary street or other precise address segment before acceptance.
+  const city = store.serviceAreas.read().cities.find(item => item.name === first);
+  if (city && city.neighborhoods.includes(second) && second.length <= 40 && !/[0-9۰-۹٠-٩]/.test(second)) return second;
   return first;
 }
 

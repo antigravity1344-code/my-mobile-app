@@ -14,7 +14,7 @@ import type { ApiOrder } from '../../../api/types';
 describe('written booking address across customer and assigned specialist', () => {
   it('preserves the manually entered address, city, plaque, unit and floor before and after reload', () => {
     const draft = { district: 'محله آزمایشی', city: 'تهران', fullAddress: 'خیابان آزمایشی، کوچه ۵', plaque: '۱۲', unit: '۴', floor: '۲' };
-    const expected = 'محله آزمایشی، تهران، خیابان آزمایشی، کوچه ۵، پلاک ۱۲، واحد ۴، طبقه ۲';
+    const expected = 'تهران، محله آزمایشی، خیابان آزمایشی، کوچه ۵، پلاک ۱۲، واحد ۴، طبقه ۲';
     const submitted = formatSubmittedAddress(draft);
     expect(submitted).toBe(expected);
     const api = { id: 'QA-ADDRESS', status: 'ACCEPTED', address: submitted, area: draft.district } as ApiOrder;

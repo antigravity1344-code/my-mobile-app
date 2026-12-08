@@ -24,7 +24,7 @@ describe('company cities in customer addresses', () => {
   it('preserves the legacy address and fingerprint shape; explicit city changes distinguish booking attempts', () => {
     expect(addressCityFields({ district: 'ونک' })).toEqual({});
     expect(formatSubmittedAddress({ district: 'ونک', fullAddress: 'خیابان', plaque: '۱۲' })).toBe('ونک، خیابان، پلاک ۱۲');
-    expect(formatSubmittedAddress({ city: 'تهران', district: 'ونک', fullAddress: 'خیابان', plaque: '۱۲' })).toBe('ونک، تهران، خیابان، پلاک ۱۲');
+    expect(formatSubmittedAddress({ city: 'تهران', district: 'ونک', fullAddress: 'خیابان', plaque: '۱۲' })).toBe('تهران، ونک، خیابان، پلاک ۱۲');
     const selection = { serviceId: 'home', options: {}, durationHours: 3, date: 'date', time: 'time',
       address: { fullAddress: 'خیابان' }, genderPreference: 'NO_PREFERENCE', recurringFrequency: 'ONE_TIME', notes: '' };
     expect(bookingSelectionFingerprint({ ...selection, address: { ...selection.address, ...addressCityFields({}) } })).toBe(bookingSelectionFingerprint(selection));
