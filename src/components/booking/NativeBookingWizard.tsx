@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
   backDisabled: { opacity: 0.35 },
   successMessage: { color: '#166534', backgroundColor: '#dcfce7', padding: 12, borderRadius: 12, textAlign: 'right' },
   successCard: { backgroundColor: colors.tealSoft, borderWidth: 1, borderColor: '#86efac', borderRadius: 16, padding: 16, gap: 10 },
-  successTitle: { textAlign: 'right', color: '#166534', fontFamily: fontFamily.bold, fontSize: 18 },
+  successTitle: { textAlign: 'center', color: '#166534', fontFamily: fontFamily.bold, fontSize: 18 },
   successOrderId: { textAlign: 'right', color: '#15803d', fontFamily: fontFamily.bold, fontSize: 13 },
   successHint: { fontFamily: fontFamily.regular, textAlign: 'right', color: '#166534', fontSize: 12, lineHeight: 19 },
   successCta: { minHeight: TOUCH_MIN, marginTop: 4, backgroundColor: colors.teal, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },

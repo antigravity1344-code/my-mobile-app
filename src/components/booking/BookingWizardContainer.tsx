@@ -493,7 +493,7 @@ export const BookingWizardContainer: React.FC<BookingWizardContainerProps> = ({ 
                 }`}
               >
                 {submissionState === 'success' && (
-                  <div className="mb-2 flex items-center gap-2 font-bold">
+                  <div className="mb-2 flex items-center justify-center gap-2 font-bold text-center">
                     <CheckCircle className="h-5 w-5 text-emerald-600" />
                     <span>سفارش ثبت شد{createdOrderId ? ` · ${createdOrderId}` : ''}</span>
                   </div>

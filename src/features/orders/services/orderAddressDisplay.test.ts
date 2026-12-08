@@ -47,3 +47,9 @@ it('offers a per-order optional floor and uses the submitted address in customer
   expect(wizard).toContain('آدرس: {formatSubmittedAddress({ ...booking.addressDetails, plaque: normalizePersianDigits(booking.addressDetails.plaque), unit: normalizePersianDigits(booking.addressDetails.unit) })}');
   expect(formatSubmittedAddress({ district: 'محله آزمایشی', fullAddress: 'خیابان آزمایشی', plaque: '12', floor: '' })).toBe('محله آزمایشی، خیابان آزمایشی، پلاک 12');
 });
+
+it('centers the successful order submission heading', () => {
+  const wizard = readFileSync(join(__dirname, '../../../components/booking/NativeBookingWizard.tsx'), 'utf8');
+  expect(wizard).toContain('<Text style={styles.successTitle}>سفارش ثبت شد</Text>');
+  expect(wizard).toContain("successTitle: { textAlign: 'center',");
+});
