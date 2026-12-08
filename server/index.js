@@ -3974,6 +3974,72 @@ app.get('/admin', (req, res) => {
       }
     }
 
+    function workerDocumentControl(worker) {
+      const panel = adminElement('div', 'flex flex-col gap-2 min-w-0');
+      panel.setAttribute('data-worker-document', '');
+      const status = adminElement('p', 'text-xs text-slate-400', worker.hasIdDoc ? 'مدرک هویتی ثبت شده است.' : 'مدرک هویتی ثبت نشده است.');
+      status.setAttribute('role', 'status');
+      panel.append(status);
+      if (!worker.hasIdDoc) return panel;
+      const button = adminElement('button', 'bg-sky-700 text-white text-xs px-3 py-2 rounded-xl', 'مشاهده مدرک هویتی');
+      button.type = 'button';
+      const preview = adminElement('div', 'flex flex-col gap-2');
+      let open = false;
+      button.addEventListener('click', async () => {
+        if (open) {
+          open = false;
+          preview.replaceChildren();
+          button.textContent = 'مشاهده مدرک هویتی';
+          status.textContent = 'مدرک هویتی ثبت شده است.';
+          return;
+        }
+        button.disabled = true;
+        status.textContent = 'در حال دریافت مدرک…';
+        const tokenUsed = adminToken;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch('/api/admin/workers/' + encodeURIComponent(worker.id) + '/document', {
+            headers: adminHeaders(), cache: 'no-store', signal: controller.signal,
+          });
+          if (!response.ok) {
+            status.textContent = response.status === 401 ? 'نشست مدیر پایان یافته است؛ دوباره وارد شوید.' :
+              response.status === 404 ? 'فایل مدرک هویتی یافت نشد.' : 'دریافت مدرک انجام نشد.';
+            return;
+          }
+          const blob = await response.blob();
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) || !blob.size || blob.size > 400000) {
+            status.textContent = 'فرمت یا حجم فایل مدرک معتبر نیست.';
+            return;
+          }
+          if (!panel.isConnected || adminToken !== tokenUsed) return;
+          const image = adminElement('img', 'w-full max-w-sm object-contain rounded-lg bg-white');
+          image.alt = 'تصویر مدرک هویتی متخصص';
+          const url = URL.createObjectURL(blob);
+          image.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+          image.addEventListener('error', () => {
+            URL.revokeObjectURL(url);
+            preview.replaceChildren();
+            open = false;
+            button.textContent = 'مشاهده مدرک هویتی';
+            status.textContent = 'تصویر مدرک قابل نمایش نیست.';
+          }, { once: true });
+          image.src = url;
+          preview.replaceChildren(image);
+          open = true;
+          button.textContent = 'بستن تصویر مدرک';
+          status.textContent = 'مدرک هویتی';
+        } catch {
+          status.textContent = 'دریافت مدرک انجام نشد؛ دوباره تلاش کنید.';
+        } finally {
+          clearTimeout(timer);
+          button.disabled = false;
+        }
+      });
+      panel.append(button, preview);
+      return panel;
+    }
+
     let allAdminWorkers = [];
     let workerView = 'all';
 
@@ -4007,6 +4073,7 @@ app.get('/admin', (req, res) => {
           adminElement('p', 'text-xs text-slate-400 mt-1', 'تلفن: ' + w.phone + ' | کد ملی: ' + (w.nationalIdMasked || w.nationalId || 'ثبت نشده') + ' | شبا: ' + (w.bankShebaMasked || w.bankSheba || 'ثبت نشده')),
           adminElement('p', 'text-xs text-slate-400', 'آدرس: ' + (w.address || 'ثبت نشده'))
         );
+        details.append(workerDocumentControl(w));
         identity.append(avatar, details);
         const actions = adminElement('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2 w-full md:w-auto md:min-w-[15rem]');
         const approve = w.status !== 'APPROVED';

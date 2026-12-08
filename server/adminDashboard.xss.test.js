@@ -474,3 +474,32 @@ test('ordinary content, dashboard classes, empty states and existing button oper
     assert.equal(await page.locator('#ordersList').textContent(), 'هیچ سفارشی وجود ندارد.');
   });
 });
+
+test('administrator can open and close a stored worker document without exposing it in the list', async () => {
+  const { createWorkerDocumentStorage } = require('./workerDocumentStorage');
+  const storage = createWorkerDocumentStorage(process.env.PAKSHO_WORKER_DOC_DIR);
+  const stored = storage.uploadWorkerDocument({ buffer: Buffer.from(PNG, 'base64'), ext: 'png' });
+  const w = worker({ id: 'WORKER-DOC-PREVIEW', phone: '09120000987', idDoc: stored.documentId });
+  store.createUser(w);
+  await withPage(async page => {
+    await page.evaluate(row => renderWorkers([row]), { ...w, hasIdDoc: true, idDoc: undefined });
+    await page.locator('#tabWorkersBtn').click();
+    const panel = page.locator('[data-worker-document]');
+    assert.equal(await panel.locator('img').count(), 0);
+    await panel.getByRole('button', { name: 'مشاهده مدرک هویتی' }).click();
+    await page.waitForFunction(() => {
+      const img = document.querySelector('[data-worker-document] img');
+      return img && img.complete && img.naturalWidth > 0;
+    });
+    assert.equal(await panel.locator('img').getAttribute('alt'), 'تصویر مدرک هویتی متخصص');
+    await panel.getByRole('button', { name: 'بستن تصویر مدرک' }).click();
+    assert.equal(await panel.locator('img').count(), 0);
+    await page.route('**/api/admin/workers/WORKER-DOC-PREVIEW/document', route => route.fulfill({ status: 404 }));
+    await panel.getByRole('button', { name: 'مشاهده مدرک هویتی' }).click();
+    await page.waitForFunction(() => document.querySelector('[data-worker-document] [role=status]').textContent.includes('یافت نشد'));
+    assert.equal(await panel.locator('img').count(), 0);
+    await page.evaluate(row => renderWorkers([row]), { ...w, hasIdDoc: false, idDoc: undefined });
+    assert.equal(await page.locator('[data-worker-document] button').count(), 0);
+    assert.match(await page.locator('[data-worker-document]').textContent(), /ثبت نشده/);
+  });
+});
