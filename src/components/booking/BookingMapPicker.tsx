@@ -5,7 +5,7 @@ import { MapPin } from 'lucide-react-native';
 import { API_BASE_URL, apiFetch } from '../../api/apiClient';
 import type { AddressCoordinates } from '../../types/booking';
 import { canConfirmMapSelection, DEFAULT_MAP_CENTER, mapViewportTiles, MAX_MAP_ZOOM, MIN_MAP_ZOOM,
-  moveMapCenter, normalizeSelectedLocation, readBookingMapConfig, tileImageUrl, TILE_SIZE,
+  moveMapCenter, normalizeSelectedLocation, readBookingMapConfig, tileImageUrl, TILE_SIZE, MIN_CONFIRM_ZOOM,
   type BookingMapConfig } from '../../services/bookingMapModel';
 
 type Props = {
@@ -40,7 +40,6 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
   const tiles = useMemo(() => mapViewportTiles(center, zoom, size.width, size.height), [center, zoom, size.width, size.height]);
   const centerTile = tiles.find(tile => tile.center);
   const centerLoaded = Boolean(centerTile && loaded[revision + ':' + centerTile.id] === 'ready');
-  const centerFailed = Boolean(centerTile && loaded[revision + ':' + centerTile.id] === 'error');
   const hasTileError = tiles.some(tile => loaded[revision + ':' + tile.id] === 'error');
   const refreshTiles = () => {
     setLoaded({});
@@ -116,7 +115,7 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
                 })}
               </View>
               <View pointerEvents="none" style={styles.pin}><MapPin size={42} color="#b91c1c" fill="#ffffff" /></View>
-              {!centerLoaded && <View pointerEvents="none" style={styles.mapMessage}><Text style={styles.text}>{hasTileError ? 'بارگیری نقشه کامل نشد.' : 'در حال بارگیری نقشه…'}</Text></View>}
+              {(!centerLoaded || hasTileError) && <View pointerEvents="none" style={styles.mapMessage}><Text style={styles.text}>{hasTileError ? 'بارگیری نقشه کامل نشد.' : 'در حال بارگیری نقشه…'}</Text></View>}
             </View>
             <View style={styles.controls}>
               <Text style={styles.text} accessibilityLiveRegion="polite">{`بزرگ‌نمایی: ${zoom}`}</Text>
@@ -124,7 +123,7 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
               <Pressable accessibilityRole="button" accessibilityLabel="کوچک‌نمایی نقشه" disabled={zoom <= MIN_MAP_ZOOM} onPress={() => zoomBy(-1)} style={styles.secondary}><Text style={styles.zoom}>−</Text></Pressable>
               {hasTileError && <Pressable accessibilityRole="button" onPress={retry} style={styles.secondary}><Text style={styles.secondaryText}>بارگیری دوباره</Text></Pressable>}
             </View>
-            {centerFailed && zoom > 16 && <Pressable accessibilityRole="button" onPress={() => zoomBy(16 - zoom)} style={styles.secondary}>
+            {hasTileError && zoom > MIN_CONFIRM_ZOOM && <Pressable accessibilityRole="button" onPress={() => zoomBy((zoom > 16 ? 16 : MIN_CONFIRM_ZOOM) - zoom)} style={styles.secondary}>
               <Text style={styles.secondaryText}>نمایش نقشه با جزئیات کمتر</Text>
             </Pressable>}
             <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(config.attributionUrl).catch(() => {}); }}>

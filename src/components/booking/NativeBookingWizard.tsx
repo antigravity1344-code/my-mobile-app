@@ -806,12 +806,20 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                     (addressSuggestion.suggestion.nearbyArea ? '، نزدیک ' + addressSuggestion.suggestion.nearbyArea : '')
                   : 'نشانی خودکار موجود نیست؛ نشانی را دستی وارد کنید.'}
               </Text>
-              {addressSuggestion.suggestion && !booking.addressDetails.fullAddress.trim() && <Pressable accessibilityRole="button" style={styles.gpsButton} onPress={() => {
+              {addressSuggestion.suggestion && addressSuggestion.suggestion.street.trim() !== booking.addressDetails.fullAddress.trim() && <Pressable accessibilityRole="button" style={styles.gpsButton} onPress={() => {
                 const suggested = addressSuggestion.suggestion;
                 if (!suggested) return;
-                setSelectedSavedAddressId(null);
-                booking.updateAddressField('fullAddress', suggested.street);
-              }}><Text style={styles.gpsText}>استفاده از نام خیابان پیشنهادی</Text></Pressable>}
+                const applySuggestion = () => {
+                  setSelectedSavedAddressId(null);
+                  booking.updateAddressField('fullAddress', suggested.street);
+                };
+                if (booking.addressDetails.fullAddress.trim()) {
+                  Alert.alert('جایگزینی نشانی؟', 'نشانی متنی قبلی با خیابان پیشنهادی جایگزین می‌شود. پلاک، واحد و طبقه بدون تغییر می‌مانند.', [
+                    { text: 'انصراف', style: 'cancel' },
+                    { text: 'جایگزینی', onPress: applySuggestion },
+                  ]);
+                } else applySuggestion();
+              }}><Text style={styles.gpsText}>{booking.addressDetails.fullAddress.trim() ? 'جایگزینی با خیابان پیشنهادی' : 'استفاده از نام خیابان پیشنهادی'}</Text></Pressable>}
             </View>
           )}
           {mapOpen && <BookingMapPicker initial={booking.addressDetails.coordinates} onClose={() => setMapOpen(false)} onConfirm={point => {

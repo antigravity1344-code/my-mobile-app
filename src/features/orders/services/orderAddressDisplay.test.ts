@@ -26,9 +26,11 @@ describe('written booking address across customer and assigned specialist', () =
     expect(detail).toContain('const addressLine = formatSubmittedAddress(order.address)');
     expect(detail).toContain('{addressLine}</Text>');
   });
-  it('only offers suggested street insertion when the written address is empty', () => {
+  it('offers explicit replacement of an existing written address without silently changing it', () => {
     const wizard = readFileSync(join(__dirname, '../../../components/booking/NativeBookingWizard.tsx'), 'utf8');
-    expect(wizard).toContain('addressSuggestion.suggestion && !booking.addressDetails.fullAddress.trim()');
+    expect(wizard).toContain('addressSuggestion.suggestion && addressSuggestion.suggestion.street.trim() !== booking.addressDetails.fullAddress.trim()');
+    expect(wizard).toContain('if (booking.addressDetails.fullAddress.trim()) {');
+    expect(wizard).toContain("{ text: 'جایگزینی', onPress: applySuggestion }");
     expect(wizard).toContain("booking.updateAddressField('fullAddress', suggested.street)");
   });
 });

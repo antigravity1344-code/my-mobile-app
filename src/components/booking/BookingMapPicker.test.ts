@@ -177,6 +177,32 @@ describe('persistent manual location picker', () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
+  it('offers lower detail after a partial tile failure at zoom 16 without changing the point', async () => {
+    harness.api.mockResolvedValue(config);
+    const point = { latitude:35.725, longitude:51.385 };
+    const props = { initial:point, onClose:vi.fn(), onConfirm:vi.fn() };
+    const render = () => harness.render(() => BookingMapPicker(props));
+    render(); await flush();
+    let tree = render();
+    (viewport(tree).onLayout as (event:unknown)=>void)({nativeEvent:{layout:{width:360,height:480}}});
+    tree = render();
+    const images = nodes(tree).filter(n=>n.type==='Image');
+    expect(images.length).toBeGreaterThan(1);
+    images.forEach(n=>(n.props.onLoad as ()=>void)());
+    (images[0].props.onError as ()=>void)();
+    tree = render();
+    expect(nodes(tree).some(n=>n.type==='Text' && n.props.children==='بارگیری نقشه کامل نشد.')).toBe(true);
+    (button(tree,'نمایش نقشه با جزئیات کمتر').onPress as ()=>void)();
+    tree = render();
+    expect(nodes(tree).filter(n=>n.type==='Image').every(n=>(n.props.source as {uri:string}).uri.includes('/15/'))).toBe(true);
+    loadTiles(tree);
+    tree = render();
+    expect(button(tree,'تأیید موقعیت').disabled).toBe(false);
+    (button(tree,'تأیید موقعیت').onPress as ()=>void)();
+    expect(props.onConfirm).toHaveBeenCalledExactlyOnceWith(point);
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
   it('keeps an unavailable map open with a clear fallback until the user cancels', async () => {
     harness.api.mockResolvedValue({success:true,map:{available:false}});
     const props = { initial:{latitude:0,longitude:0}, onClose:vi.fn(), onConfirm:vi.fn() };
