@@ -656,6 +656,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     minHeight: 56,
     marginTop: 4,
+    marginBottom: 20,
   },
   statusContainer: {
     padding: 16,
