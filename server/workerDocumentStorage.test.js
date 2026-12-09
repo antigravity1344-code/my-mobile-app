@@ -24,6 +24,7 @@ const { app, store } = require('./index.js');
 require('node:test').after(() => smsCapture.restore());
 
 const PHONE = '09120000099';
+const CUSTOMER_PHONE = '09120000098';
 const NATIONAL_ID = '0012345678';
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
@@ -51,7 +52,7 @@ function request(server, { method = 'GET', pathname, token, body }) {
           const type = String(res.headers['content-type'] || '');
           let json = null;
           if (type.includes('application/json')) json = JSON.parse(buf.toString('utf8'));
-          resolve({ status: res.statusCode, json, buf, type });
+          resolve({ status: res.statusCode, json, buf, type, headers: res.headers });
         });
       }
     );
@@ -79,6 +80,7 @@ function onboardingBody(data, mimeType) {
 
 let server;
 let workerToken;
+let customerToken;
 let adminToken;
 let workerId;
 
@@ -94,6 +96,14 @@ before(async () => {
   });
   workerToken = verified.json.token;
   workerId = verified.json.user.id;
+  await request(server, { method: 'POST', pathname: '/api/auth/send-otp', body: { phone: CUSTOMER_PHONE } });
+  const customerCode = smsCapture.codeFor(CUSTOMER_PHONE);
+  const customerVerified = await request(server, {
+    method: 'POST',
+    pathname: '/api/auth/verify-otp',
+    body: { phone: CUSTOMER_PHONE, code: customerCode, role: 'CUSTOMER' },
+  });
+  customerToken = customerVerified.json.token;
   const admin = await request(server, {
     method: 'POST',
     pathname: '/api/admin/login',
@@ -311,8 +321,20 @@ test('worker identity documents stay private', async (t) => {
     assert.deepEqual(workerRecord().workerIdentityDocuments, {});
     assert.equal(fs.readdirSync(process.env.PAKSHO_WORKER_DOC_DIR).length, 0);
 
-    const sent = await submit(body);
+    const legacyFilename = 'DOC-legacy-worker.jpg';
+    const legacyPath = path.join(process.env.PAKSHO_WORKER_DOC_DIR, legacyFilename);
+    fs.writeFileSync(legacyPath, jpeg);
+    const legacyGetUser = store.getUser;
+    store.getUser = id => {
+      const user = legacyGetUser.call(store, id);
+      return user && user.id === workerId ? { ...user, idDocPath: 'uploads/worker-docs/' + legacyFilename } : user;
+    };
+    let sent;
+    try { sent = await submit(body); }
+    finally { store.getUser = legacyGetUser; }
     assert.equal(sent.status, 200);
+    assert.equal(fs.existsSync(legacyPath), false);
+    assert.equal(Object.hasOwn(workerRecord(), 'idDocPath'), false);
     assert.equal(sent.json.user.status, 'PENDING_VERIFICATION');
     assert.equal(Object.hasOwn(sent.json.user, 'workerIdentityDocuments'), false);
     assert.equal(Object.hasOwn(sent.json.user, 'identityDocuments'), false);
@@ -320,6 +342,16 @@ test('worker identity documents stay private', async (t) => {
     assert.equal(new Set(kinds.map(kind => first[kind].documentId)).size, 3);
     assert.equal(workerRecord().idDoc, first.nationalId.documentId);
     const firstAdmin = await adminRecord();
+    const ownerSummary = await request(server, { pathname: '/api/workers/me/identity-documents', token: workerToken });
+    assert.equal(ownerSummary.status, 200);
+    assert.equal(ownerSummary.headers['cache-control'], 'private, no-store');
+    for (const kind of kinds) {
+      assert.deepEqual(ownerSummary.json.identityDocuments[kind], { present: true, review: 'PENDING' });
+    }
+    assert.equal(JSON.stringify(ownerSummary.json).includes(first.nationalId.documentId), false);
+    assert.equal(JSON.stringify(ownerSummary.json).includes('revision'), false);
+    assert.equal((await request(server, { pathname: '/api/workers/me/identity-documents' })).status, 401);
+    assert.equal((await request(server, { pathname: '/api/workers/me/identity-documents', token: customerToken })).status, 403);
     for (const kind of kinds) {
       assert.equal(firstAdmin.identityDocuments[kind].review, 'PENDING');
       assert.equal(firstAdmin.identityDocuments[kind].present, true);
@@ -354,6 +386,31 @@ test('worker identity documents stay private', async (t) => {
     for (const kind of kinds) assert.notEqual(first[kind].documentId, second[kind].documentId);
     assert.equal((await review('birthCertificate', 'APPROVED', firstAdmin.identityDocuments.birthCertificate.revision)).status, 409);
 
+    const secondAdmin = await adminRecord();
+    assert.equal((await review('nationalId', 'APPROVED', secondAdmin.identityDocuments.nationalId.revision)).status, 200);
+    const approvedNationalId = (await adminRecord()).identityDocuments.nationalId;
+    const oldBirthPath = path.join(process.env.PAKSHO_WORKER_DOC_DIR, second.birthCertificate.documentId + '.png');
+    const partialReplacement = await submit({ ...body, identityDocuments: { birthCertificate: images.birthCertificate } });
+    assert.equal(partialReplacement.status, 200);
+    const afterPartial = workerRecord().workerIdentityDocuments;
+    assert.equal(afterPartial.nationalId.documentId, second.nationalId.documentId);
+    assert.equal(afterPartial.nationalId.review, 'APPROVED');
+    assert.equal(afterPartial.criminalRecord.documentId, second.criminalRecord.documentId);
+    assert.equal(afterPartial.criminalRecord.review, second.criminalRecord.review);
+    assert.notEqual(afterPartial.birthCertificate.documentId, second.birthCertificate.documentId);
+    assert.equal(afterPartial.birthCertificate.review, 'PENDING');
+    assert.equal(workerRecord().idDoc, second.nationalId.documentId);
+    assert.equal(fs.existsSync(oldBirthPath), false);
+    assert.equal(fs.existsSync(path.join(process.env.PAKSHO_WORKER_DOC_DIR, afterPartial.birthCertificate.documentId + '.png')), true);
+    assert.equal(fs.readdirSync(process.env.PAKSHO_WORKER_DOC_DIR).length, 3);
+    const afterPartialAdmin = await adminRecord();
+    assert.equal(afterPartialAdmin.identityDocuments.nationalId.review, 'APPROVED');
+    assert.equal(afterPartialAdmin.identityDocuments.nationalId.revision, approvedNationalId.revision);
+    assert.equal(afterPartialAdmin.identityDocuments.birthCertificate.review, 'PENDING');
+    const ownerSummaryAfterPartial = await request(server, { pathname: '/api/workers/me/identity-documents', token: workerToken });
+    assert.equal(ownerSummaryAfterPartial.json.identityDocuments.nationalId.review, 'APPROVED');
+    assert.equal(ownerSummaryAfterPartial.json.identityDocuments.birthCertificate.review, 'PENDING');
+
     const { DatabaseSync } = require('node:sqlite');
     const side = new DatabaseSync(process.env.PAKSHO_SQLITE_PATH);
     side.exec("CREATE TRIGGER fail_identity_set BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT, 'forced'); END");
@@ -363,18 +420,18 @@ test('worker identity documents stay private', async (t) => {
       side.exec('DROP TRIGGER fail_identity_set');
       side.close();
     }
-    assert.deepEqual(workerRecord().workerIdentityDocuments, second);
+    assert.deepEqual(workerRecord().workerIdentityDocuments, afterPartial);
     assert.equal(fs.readdirSync(process.env.PAKSHO_WORKER_DOC_DIR).length, 3);
 
     const currentAdmin = await adminRecord();
-    for (const kind of kinds.slice(0, 2)) {
+    for (const kind of ['birthCertificate']) {
       assert.equal((await review(kind, 'APPROVED', currentAdmin.identityDocuments[kind].revision)).status, 200);
     }
     assert.equal((await approve()).status, 409);
     assert.equal((await activate()).status, 409);
     assert.equal((await review('criminalRecord', 'APPROVED', currentAdmin.identityDocuments.criminalRecord.revision)).status, 200);
     // All reviews alone are insufficient when a referenced file has been lost.
-    const missingPath = path.join(process.env.PAKSHO_WORKER_DOC_DIR, second.criminalRecord.documentId + '.jpg');
+    const missingPath = path.join(process.env.PAKSHO_WORKER_DOC_DIR, afterPartial.criminalRecord.documentId + '.jpg');
     fs.renameSync(missingPath, missingPath + '.test-held');
     try { assert.equal((await approve()).status, 409); }
     finally { fs.renameSync(missingPath + '.test-held', missingPath); }
@@ -400,7 +457,7 @@ test('worker identity documents stay private', async (t) => {
       },
     };
     const file = { buffer: jpeg, ext: 'jpg' };
-    assert.throws(() => uploadDocuments(wrapped, { nationalId: file, birthCertificate: file, criminalRecord: file }), /forced storage failure/);
+    assert.throws(() => uploadDocuments(wrapped, { birthCertificate: file, criminalRecord: file }, { allowPartial: true }), /forced storage failure/);
     assert.deepEqual(fs.readdirSync(path.join(tmp, 'partial-rollback')), [existing.documentId + '.jpg']);
   });
 
