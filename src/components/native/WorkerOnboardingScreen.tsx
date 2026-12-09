@@ -656,7 +656,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     minHeight: 56,
     marginTop: 4,
-    marginBottom: 20,
+    marginBottom: 40,
   },
   statusContainer: {
     padding: 16,
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
     padding: 16,
     borderRadius: 16,
-    marginBottom: 20,
+    marginBottom: 40,
 
   },
   timelineItem: {
