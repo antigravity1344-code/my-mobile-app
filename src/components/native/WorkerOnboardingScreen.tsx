@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
     padding: 16,
     borderRadius: 16,
-    marginBottom: 40,
+    marginBottom: 20,
 
   },
   timelineItem: {
