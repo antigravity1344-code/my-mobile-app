@@ -99,7 +99,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           <View style={styles.statusIconWrapper}>
             <Clock size={40} color="#eab308" />
           </View>
-          <Text style={styles.statusTitle}>مدارک شما در انتظار بررسی قرار دارد</Text>
+          <Text style={styles.statusTitle}>مدارک شما در حال بررسی است</Text>
           <Text style={styles.statusDesc}>
             اطلاعات هویتی و مدارک شما توسط مدیریت در حال بررسی است. پس از تأیید نهایی، پنل دریافت سفارش‌ها برای شما فعال خواهد شد.
           </Text>

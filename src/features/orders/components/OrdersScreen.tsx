@@ -197,7 +197,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
               {...RTL_SINGLE_LINE_INPUT}
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="جستجوی خدمت، محله یا متخصص..."
+              placeholder="جستجوی خدمت، محله یا..."
               placeholderTextColor="#94a3b8"
               style={styles.searchInput}
             />
@@ -448,6 +448,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#0f172a',
     textAlign: 'right',
+    textAlignVertical: 'center',
+    height: 42,
     paddingVertical: 0,
   },
   clearSearchBtn: {
