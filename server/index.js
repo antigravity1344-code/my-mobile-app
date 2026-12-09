@@ -90,6 +90,7 @@ const OTP_MAX_ATTEMPTS = 5;
 const CLIENT_REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 const ADMIN_ORDER_STATUSES = ['PENDING', 'ACCEPTED', 'CONFIRMED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
 const ADMIN_USER_STATUSES = ['REGISTERED', 'PENDING_VERIFICATION', 'APPROVED', 'ACTIVE', 'REJECTED', 'BLOCKED'];
+const ENFORCE_WORKER_COMPLIANCE = process.env.NODE_ENV !== 'test' || process.env.PAKSHO_TEST_WORKER_COMPLIANCE === '1';
 // برچسب فارسی وضعیت کاربر برای پیام‌ها؛ وضعیت خام انگلیسی به کاربر نشان داده نمی‌شود (D-06).
 const USER_STATUS_LABELS = {
   REGISTERED: 'ثبت‌نام اولیه',
@@ -108,6 +109,11 @@ const workerDocuments = createWorkerDocumentStorage(
   process.env.PAKSHO_WORKER_DOC_DIR
     ? path.resolve(process.env.PAKSHO_WORKER_DOC_DIR)
     : path.join(__dirname, 'uploads', 'worker-docs')
+);
+const workerGuaranteeDocuments = createWorkerDocumentStorage(
+  process.env.PAKSHO_WORKER_GUARANTEE_DOC_DIR
+    ? path.resolve(process.env.PAKSHO_WORKER_GUARANTEE_DOC_DIR)
+    : path.join(__dirname, 'uploads', 'worker-guarantees')
 );
 
 const { corsOptionsFromEnv } = require('./corsConfig');
@@ -282,7 +288,16 @@ function adminUserView(user) {
     hasNationalId: !!user.nationalId,
     hasBankSheba: !!user.bankSheba,
     hasIdDoc: !!user.idDoc,
-    ...(user.role === 'WORKER' ? { identityDocuments: workerIdentity.summarizeDocuments(user.workerIdentityDocuments) } : {}),
+    ...(user.role === 'WORKER' ? {
+      identityDocuments: workerIdentity.summarizeDocuments(user.workerIdentityDocuments),
+      workerCompliance: (() => { const state = store.workerCompliance.workerView(user.id); return {
+        agreementAvailable: state.agreementAvailable, agreementAccepted: state.agreementAccepted,
+        agreementVersion: state.agreement?.version || null, agreementAcceptedAt: state.agreement?.acceptedAt || null,
+        guaranteeStatus: state.guarantee?.status || null, guaranteeApproved: state.guaranteeApproved,
+        guaranteeMethod: state.guarantee?.method || null, guaranteeReceiptNumber: state.guarantee?.receiptNumber || null,
+        eligible: state.eligible,
+      }; })(),
+    } : {}),
   };
 }
 
@@ -846,9 +861,10 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   const user = authUser;
   const nextName = typeof name === 'string' ? name.trim().slice(0, 80) : '';
   const nextNationalId = typeof nationalId === 'string' ? nationalId.trim() : '';
-  const nextBankSheba = typeof bankSheba === 'string' ? bankSheba.trim().toUpperCase() : '';
+  const bankShebaProvided = typeof bankSheba === 'string';
+  const nextBankSheba = bankShebaProvided ? bankSheba.trim().toUpperCase() : (user.bankSheba || '');
   // D-64: registration must not bypass the independent PIN-protected edit path.
-  if ((user.bankSheba || store.workerBank.read(user.id).bankDetails?.hasPin) && nextBankSheba !== user.bankSheba) {
+  if ((user.bankSheba || store.workerBank.read(user.id).bankDetails?.hasPin) && bankShebaProvided && nextBankSheba !== user.bankSheba) {
     return res.status(409).json({ success: false, code: 'BANK_EDIT_REQUIRES_PIN', message: 'برای تغییر شبا از بخش مستقل حساب متخصص و رمز شبا استفاده کنید.' });
   }
   const nextAvatar = typeof avatar === 'string' ? avatar.trim() : '';
@@ -872,7 +888,7 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   if (!/^\d{10}$/.test(nextNationalId)) {
     return res.status(400).json({ success: false, message: 'کد ملی باید ۱۰ رقم باشد.' });
   }
-  if (!/^IR\d{24}$/.test(nextBankSheba)) {
+  if (bankShebaProvided && nextBankSheba && !/^IR\d{24}$/.test(nextBankSheba)) {
     return res.status(400).json({ success: false, message: 'شماره شبا باید با IR و ۲۴ رقم باشد.' });
   }
   if (nextAvatar && nextAvatar.length > MAX_DOC_CHARS) {
@@ -946,6 +962,85 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   });
 });
 
+function sendWorkerComplianceResult(res, result, successPayload = {}) {
+  if (result && ['ok', 'duplicate'].includes(result.code)) return res.json({ success: true, ...successPayload, ...(result.code === 'duplicate' ? { idempotent: true } : {}) });
+  const map = {
+    invalid: [400, 'اطلاعات ارسالی معتبر نیست.'],
+    stale: [409, 'اطلاعات تغییر کرده است؛ صفحه را تازه‌سازی کنید.'],
+    'agreement-unavailable': [409, 'قرارداد منتشرشده یا مبلغ ضمانت با تنظیمات جاری مطابقت ندارد.'],
+    'agreement-required': [409, 'ابتدا باید قرارداد جاری را مطالعه و بپذیرید.'],
+    'already-pending': [409, 'درخواست ضمانت قبلی هنوز در حال بررسی است.'],
+    'not-allowed': [409, 'در این وضعیت امکان ثبت کد رهگیری وجود ندارد.'],
+    missing: [404, 'درخواست ضمانت پیدا نشد.'],
+    'official-verification-required': [409, 'تأیید سفته الکترونیکی فقط پس از بررسی در مرجع رسمی و ثبت شناسه بررسی ممکن است.'],
+    'invalid-transition': [409, 'این تغییر وضعیت در مرحله فعلی مجاز نیست.'],
+  };
+  const [status, message] = map[result?.code] || [409, 'عملیات قابل انجام نیست.'];
+  return res.status(status).json({ success: false, code: result?.code || 'COMPLIANCE_ERROR', message });
+}
+
+app.get('/api/workers/me/compliance', (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.role !== 'WORKER') return res.status(403).json({ success: false, message: 'این بخش مخصوص متخصص است.' });
+  return res.json({ success: true, compliance: store.workerCompliance.workerView(user.id) });
+});
+
+app.post('/api/workers/me/agreement-acceptance', (req, res) => {
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.role !== 'WORKER') return res.status(403).json({ success: false, message: 'این بخش مخصوص متخصص است.' });
+  if (!['APPROVED', 'ACTIVE'].includes(user.status)) return res.status(403).json({ success: false, code: 'IDENTITY_NOT_APPROVED', message: 'ابتدا باید مدارک هویتی شما تأیید شود.' });
+  const result = store.workerCompliance.acceptAgreement(user.id, req.body || {});
+  return sendWorkerComplianceResult(res, result, { acceptedAt: result.acceptedAt, version: result.version, compliance: store.workerCompliance.workerView(user.id) });
+});
+
+app.post('/api/workers/me/guarantees/paper', (req, res) => {
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.role !== 'WORKER') return res.status(403).json({ success: false, message: 'این بخش مخصوص متخصص است.' });
+  if (!['APPROVED', 'ACTIVE'].includes(user.status)) return res.status(403).json({ success: false, code: 'IDENTITY_NOT_APPROVED', message: 'ابتدا باید مدارک هویتی شما تأیید شود.' });
+  const parsed = parseIdDocFile((req.body || {}).document);
+  if (parsed.error) return res.status(400).json({ success: false, message: parsed.error });
+  let stored;
+  try { stored = workerGuaranteeDocuments.uploadWorkerDocument({ buffer: parsed.buffer, ext: parsed.ext }); }
+  catch { return res.status(500).json({ success: false, message: 'ذخیره امن تصویر سفته ممکن نشد.' }); }
+  let result;
+  try {
+    result = store.workerCompliance.createPaperGuarantee(user.id, {
+      documentId: stored.documentId, deliveryMethod: req.body.deliveryMethod, trackingCode: req.body.trackingCode,
+    });
+  } catch (error) {
+    try { workerGuaranteeDocuments.deleteWorkerDocument(stored.documentId); } catch { /* private orphan cleanup is best-effort */ }
+    throw error;
+  }
+  if (result.code !== 'ok') {
+    try { workerGuaranteeDocuments.deleteWorkerDocument(stored.documentId); } catch { /* orphaned file remains private */ }
+    return sendWorkerComplianceResult(res, result);
+  }
+  return res.status(201).json({ success: true, guarantee: result.guarantee, compliance: store.workerCompliance.workerView(user.id) });
+});
+
+app.post('/api/workers/me/guarantees/electronic', (req, res) => {
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.role !== 'WORKER') return res.status(403).json({ success: false, message: 'این بخش مخصوص متخصص است.' });
+  if (!['APPROVED', 'ACTIVE'].includes(user.status)) return res.status(403).json({ success: false, code: 'IDENTITY_NOT_APPROVED', message: 'ابتدا باید مدارک هویتی شما تأیید شود.' });
+  const result = store.workerCompliance.createElectronicGuarantee(user.id, req.body || {});
+  if (result.code !== 'ok') return sendWorkerComplianceResult(res, result);
+  return res.status(201).json({ success: true, guarantee: result.guarantee, compliance: store.workerCompliance.workerView(user.id) });
+});
+
+app.put('/api/workers/me/guarantees/tracking', (req, res) => {
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.role !== 'WORKER') return res.status(403).json({ success: false, message: 'این بخش مخصوص متخصص است.' });
+  const result = store.workerCompliance.updateTracking(user.id, req.body || {});
+  if (result.code !== 'ok') return sendWorkerComplianceResult(res, result);
+  return res.json({ success: true, guarantee: result.guarantee, compliance: store.workerCompliance.workerView(user.id) });
+});
+
 // ------------------- پیشنهاد کاری متخصص -------------------
 // متخصص بازهٔ آزاد و درصدی از تعرفه را ثبت می‌کند؛ مشتری می‌بیند و با مسیر عادی سفارش (نقل‌قول امضاشده) رزرو می‌کند.
 // درصد هرگز از مشتری گرفته نمی‌شود و فقط از رکورد پیشنهاد در سرور خوانده می‌شود.
@@ -956,7 +1051,8 @@ function workerQualifiedFor(serviceId, worker) {
   return !feature || Boolean(worker && store.featureSwitches.isWorkerEnabled(feature, worker.id));
 }
 function hasQualifiedWorker(serviceId) {
-  return store.listUsers('WORKER').some((user) => (user.status === 'APPROVED' || user.status === 'ACTIVE') && workerQualifiedFor(serviceId, user));
+  return store.listUsers('WORKER').some((user) => (user.status === 'APPROVED' || user.status === 'ACTIVE')
+    && (!ENFORCE_WORKER_COMPLIANCE || store.workerCompliance.isEligible(user.id)) && workerQualifiedFor(serviceId, user));
 }
 /** خدمت برای سفارش تازه باز است: خاموش نشده و (اگر صلاحیتی است) حداقل یک متخصص تأییدشده دارد. */
 function isServiceOrderable(serviceId) {
@@ -983,7 +1079,9 @@ setOfferResolver(({ offerId, serviceId, now }) => {
     throw new QuoteError('OFFER_UNAVAILABLE', 'این پیشنهاد دیگر در دسترس نیست.');
   }
   const worker = store.getUser(offer.workerId);
-  if (!worker || (worker.status !== 'APPROVED' && worker.status !== 'ACTIVE') || !store.featureSwitches.isWorkerEnabled('offers', worker.id) || !workerQualifiedFor(offer.serviceId, worker)) {
+  if (!worker || (worker.status !== 'APPROVED' && worker.status !== 'ACTIVE')
+    || (ENFORCE_WORKER_COMPLIANCE && !store.workerCompliance.isEligible(worker.id))
+    || !store.featureSwitches.isWorkerEnabled('offers', worker.id) || !workerQualifiedFor(offer.serviceId, worker)) {
     throw new QuoteError('OFFER_UNAVAILABLE', 'این پیشنهاد دیگر در دسترس نیست.');
   }
   return { basisPoints: offer.adjustmentBasisPoints };
@@ -1002,7 +1100,8 @@ setPromoResolver((code) => {
 
 setDirectRequestResolver((workerId) => {
   const worker = store.getUser(workerId);
-  if (!worker || worker.role !== 'WORKER' || (worker.status !== 'APPROVED' && worker.status !== 'ACTIVE')) {
+  if (!worker || worker.role !== 'WORKER' || (worker.status !== 'APPROVED' && worker.status !== 'ACTIVE')
+    || (ENFORCE_WORKER_COMPLIANCE && !store.workerCompliance.isEligible(worker.id))) {
     throw new QuoteError('INPUT_INVALID', 'متخصص انتخاب‌شده برای درخواست طلایی در دسترس نیست.');
   }
   return store.tierPricingPolicy.goldenRequest();
@@ -1049,8 +1148,28 @@ function requireApprovedWorker(req, res) {
   return authUser;
 }
 
-app.get('/api/workers/me/offers', (req, res) => {
+function workerComplianceFailure(worker) {
+  if (!ENFORCE_WORKER_COMPLIANCE) return null;
+  const state = store.workerCompliance.workerView(worker.id);
+  if (!state.agreementAvailable || !state.agreementMatchesSettings || !state.agreementAccepted) {
+    return { code: 'WORKER_AGREEMENT_REQUIRED', message: 'برای دریافت سفارش، مطالعه و پذیرش نسخه جاری قرارداد همکاری الزامی است.' };
+  }
+  if (!state.guaranteeApproved) {
+    return { code: 'WORKER_GUARANTEE_REQUIRED', message: 'برای دریافت سفارش، تأیید نهایی سفته یا ضمانت متخصص الزامی است.' };
+  }
+  return null;
+}
+
+function requireOrderEligibleWorker(req, res) {
   const worker = requireApprovedWorker(req, res);
+  if (!worker) return null;
+  const failure = workerComplianceFailure(worker);
+  if (failure) { res.status(403).json({ success: false, ...failure }); return null; }
+  return worker;
+}
+
+app.get('/api/workers/me/offers', (req, res) => {
+  const worker = requireOrderEligibleWorker(req, res);
   if (!worker) return;
   res.set('Cache-Control', 'no-store');
   const tierKey = workerTierKey(worker.id);
@@ -1068,7 +1187,7 @@ app.get('/api/workers/me/offers', (req, res) => {
 });
 
 app.post('/api/workers/me/offers', (req, res) => {
-  const worker = requireApprovedWorker(req, res);
+  const worker = requireOrderEligibleWorker(req, res);
   if (!worker) return;
   if (resolvePricingMode() !== 'server') {
     return res.status(409).json({ success: false, code: 'PRICING_UNAVAILABLE', message: 'ثبت پیشنهاد قیمتی در این حالت فعال نیست.' });
@@ -1136,7 +1255,7 @@ app.post('/api/customer/requests', (req, res) => {
 
 // درخواست‌های باز برای متخصص آماده: فقط خدمت‌های دارای صلاحیت او و جنسیت مطابق ترجیح مشتری. آدرس قبل از پذیرش نمایش داده نمی‌شود.
 app.get('/api/workers/me/customer-requests', (req, res) => {
-  const worker = requireApprovedWorker(req, res);
+  const worker = requireOrderEligibleWorker(req, res);
   if (!worker) return;
   res.set('Cache-Control', 'no-store');
   const rows = store.customerRequests.listOpenForWorker(new Date(), worker, (serviceId, w) => workerQualifiedFor(serviceId, w) && isServiceOrderable(serviceId));
@@ -1156,7 +1275,7 @@ function tehranJalaliDateText(ms) {
 }
 class RequestBookingFailed extends Error {}
 app.post('/api/workers/me/customer-requests/:requestId/accept', (req, res) => {
-  const worker = requireApprovedWorker(req, res);
+  const worker = requireOrderEligibleWorker(req, res);
   if (!worker) return;
   const now = new Date();
   const request = store.customerRequests.get(req.params.requestId);
@@ -1831,6 +1950,7 @@ function orderStatusLabel(status) {
 function adminWorkerProblem(worker) {
   if (!worker || worker.role !== 'WORKER') return 'bad-cleaner';
   if (worker.status !== 'APPROVED' && worker.status !== 'ACTIVE') return 'unapproved';
+  if (ENFORCE_WORKER_COMPLIANCE && !store.workerCompliance.isEligible(worker.id)) return 'compliance-required';
   return null;
 }
 
@@ -1901,6 +2021,8 @@ app.get('/api/orders/available', (req, res) => {
   if (authUser.status !== 'APPROVED' && authUser.status !== 'ACTIVE') {
     return res.status(403).json({ success: false, message: 'حساب متخصص شما هنوز تایید نشده است.', orders: [] });
   }
+  const complianceFailure = workerComplianceFailure(authUser);
+  if (complianceFailure) return res.status(403).json({ success: false, ...complianceFailure, orders: [] });
   store.finalizeDueCancelRequests();
   store.expireDueDirectRequests();
   const availableOrders = store.getOrders({ status: 'PENDING' }).filter((order) => (
@@ -1930,6 +2052,8 @@ app.put('/api/orders/:orderId/accept', (req, res) => {
   if (!cleaner || (cleaner.status !== 'APPROVED' && cleaner.status !== 'ACTIVE')) {
     return res.status(403).json({ success: false, message: 'حساب متخصص شما هنوز تایید نشده است.' });
   }
+  const complianceFailure = workerComplianceFailure(cleaner);
+  if (complianceFailure) return res.status(403).json({ success: false, ...complianceFailure });
 
   store.expireDueDirectRequests();
   const target = store.getOrder(orderId);
@@ -2502,6 +2626,86 @@ registerWorkerBankRoutes(app, { store, requireUser, requireAdmin });
 
 app.use('/api/admin', requireAdmin);
 
+app.get('/api/admin/worker-compliance/settings', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.json({ success: true, data: store.workerCompliance.readAgreementAdmin() });
+});
+
+app.put('/api/admin/worker-compliance/settings', (req, res) => {
+  const result = store.workerCompliance.saveSettings(req.body || {}, res.locals.adminAuditActor);
+  if (result.code === 'stale') return res.status(409).json({ success: false, code: result.code, settings: result.settings });
+  if (result.code === 'invalid') return res.status(400).json({ success: false, code: result.code, message: '\u0645\u0628\u0644\u063a\u060c \u0648\u0627\u062d\u062f \u067e\u0648\u0644 \u0648 \u062a\u0623\u06cc\u06cc\u062f \u0645\u0627\u0644\u06a9 \u0628\u0627 \u06cc\u0627\u062f\u062f\u0627\u0634\u062a \u0645\u0639\u062a\u0628\u0631 \u0627\u0644\u0632\u0627\u0645\u06cc \u0627\u0633\u062a.' });
+  if (result.code === 'approval-required') return res.status(409).json({ success: false, code: result.code, message: '\u062a\u0623\u06cc\u06cc\u062f \u0628\u0631\u0631\u0633\u06cc \u062d\u0642\u0648\u0642\u06cc، \u062a\u0623\u06cc\u06cc\u062f \u0645\u0627\u0644\u06a9 \u0648 \u06cc\u0627\u062f\u062f\u0627\u0634\u062a \u0645\u0633\u062a\u0646\u062f \u0628\u0631\u0627\u06cc \u0627\u0646\u062a\u0634\u0627\u0631 \u0644\u0627\u0632\u0645 \u0627\u0633\u062a.' });
+  if (result.code !== 'ok') return res.status(400).json({ success: false, code: result.code, message: 'مبلغ ضمانت و واحد پول معتبر وارد کنید.' });
+  return res.json({ success: true, settings: result.settings });
+});
+
+app.get('/api/admin/worker-compliance/agreements', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.json({ success: true, data: store.workerCompliance.readAgreementAdmin() });
+});
+
+app.get('/api/admin/worker-compliance/agreements/:version', (req, res) => {
+  const version = Number(req.params.version);
+  const agreement = store.workerCompliance.getAgreementVersion(version);
+  if (!agreement) return res.status(404).json({ success: false, message: 'نسخه قرارداد پیدا نشد.' });
+  res.set('Cache-Control', 'private, no-store');
+  return res.json({ success: true, agreement });
+});
+
+app.put('/api/admin/worker-compliance/agreements/draft', (req, res) => {
+  const result = store.workerCompliance.saveDraft(req.body || {}, res.locals.adminAuditActor);
+  if (result.code === 'stale') return res.status(409).json({ success: false, code: result.code, draft: result.draft || null });
+  if (result.code !== 'ok') return res.status(400).json({ success: false, code: result.code, message: 'متن قرارداد باید بین ۵۰۰ تا ۵۰٬۰۰۰ نویسه باشد.' });
+  return res.json({ success: true, draft: result.draft });
+});
+
+app.post('/api/admin/worker-compliance/agreements/draft/publish', (req, res) => {
+  const result = store.workerCompliance.publishDraft(req.body || {}, res.locals.adminAuditActor);
+  if (result.code === 'guarantee-amount-required') return res.status(409).json({ success: false, code: result.code, message: 'ابتدا مبلغ ضمانت را در تنظیمات ثبت کنید.' });
+  if (result.code === 'stale') return res.status(409).json({ success: false, code: result.code, message: 'پیش‌نویس تغییر کرده است؛ دوباره بارگذاری کنید.' });
+  if (result.code !== 'ok') return res.status(400).json({ success: false, code: result.code, message: 'متن قرارداد یا جای‌نگهدارهای آن معتبر نیست.' });
+  return res.json({ success: true, current: result.current });
+});
+
+app.get('/api/admin/worker-compliance', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const items = store.workerCompliance.listGuarantees().map(item => {
+    const user = store.getUser(item.workerId);
+    const compliance = store.workerCompliance.workerView(item.workerId);
+    return { ...item, workerName: user?.name || 'متخصص بدون نام', workerPhone: user?.phone || '', workerStatus: user?.status || 'UNKNOWN',
+      agreementAccepted: compliance.agreementAccepted, agreementVersion: compliance.agreement?.version || null,
+      agreementAcceptedAt: compliance.agreement?.acceptedAt || null, eligible: compliance.eligible };
+  });
+  return res.json({ success: true, items });
+});
+
+app.get('/api/admin/workers/:userId/guarantees/:guaranteeId/document', (req, res) => {
+  const user = store.getUser(req.params.userId);
+  if (!user || user.role !== 'WORKER') return res.status(404).json({ success: false, message: 'متخصص یافت نشد.' });
+  const documentId = store.workerCompliance.getGuaranteeDocumentId(user.id, req.params.guaranteeId);
+  const document = documentId && workerGuaranteeDocuments.getWorkerDocument(documentId);
+  if (!document) return res.status(404).json({ success: false, message: 'تصویر سفته یافت نشد.' });
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.type(document.mimeType).send(document.data);
+});
+
+app.put('/api/admin/workers/:userId/guarantees/:guaranteeId/decision', (req, res) => {
+  const user = store.getUser(req.params.userId);
+  if (!user || user.role !== 'WORKER') return res.status(404).json({ success: false, message: 'متخصص یافت نشد.' });
+  const result = store.workerCompliance.decideGuarantee(user.id, req.params.guaranteeId, req.body || {}, res.locals.adminAuditActor);
+  if (result.code === 'missing') return res.status(404).json({ success: false, code: result.code, message: 'درخواست ضمانت پیدا نشد.' });
+  if (result.code !== 'ok') {
+    const status = result.code === 'invalid' ? 400 : 409;
+    return res.status(status).json({ success: false, code: result.code,
+      message: result.code === 'official-verification-required'
+        ? 'برای تأیید سفته الکترونیکی، بررسی در مرجع رسمی، شناسه بررسی و توضیح مدیر لازم است.'
+        : 'این تصمیم با وضعیت فعلی ضمانت سازگار نیست یا اطلاعات تکمیلی لازم است.' });
+  }
+  return res.json({ success: true, guarantee: result.guarantee, compliance: store.workerCompliance.workerView(user.id) });
+});
+
 app.get('/api/admin/otp-review', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, items: listReviewCodes() });
@@ -2693,6 +2897,9 @@ app.put('/api/admin/users/:userId/status', (req, res) => {
   }
   existing.status = status;
   const user = store.updateUser(existing);
+  if (user.role === 'WORKER' && ['APPROVED', 'ACTIVE'].includes(user.status)) {
+    store.workerCompliance.enrollWorker(user.id, res.locals.adminAuditActor);
+  }
 
   res.json({ success: true, user: adminUserView(user), message: `وضعیت کاربر به «${USER_STATUS_LABELS[status] || 'جدید'}» تغییر یافت.` });
 });
@@ -2861,8 +3068,9 @@ app.put('/api/admin/approve-worker/:userId', (req, res) => {
   }
   existing.status = 'APPROVED';
   const user = store.updateUser(existing);
+  store.workerCompliance.enrollWorker(user.id, res.locals.adminAuditActor);
 
-  res.json({ success: true, user: adminUserView(user), message: 'متخصص با موفقیت تایید شد.' });
+  res.json({ success: true, user: adminUserView(user), message: 'مدارک هویتی متخصص تأیید شد؛ تکمیل قرارداد و ضمانت برای دریافت سفارش لازم است.' });
 });
 
 app.get('/api/admin/orders', (req, res) => {
@@ -3165,6 +3373,9 @@ app.get('/admin/service-areas.js', (req, res) => {
 app.get('/admin/worker-bank.js', (req, res) => {
   res.type('application/javascript').sendFile(path.join(__dirname, 'adminWorkerBank.js'));
 });
+app.get('/admin/worker-compliance.js', (req, res) => {
+  res.type('application/javascript').sendFile(path.join(__dirname, 'adminWorkerCompliance.js'));
+});
 
 app.get('/admin/points.js', (req, res) => {
   res.type('application/javascript').sendFile(path.join(__dirname, 'adminPoints.js'));
@@ -3410,6 +3621,7 @@ app.get('/admin', (req, res) => {
     <div class="admin-tabs mt-6 flex border-b border-slate-700 gap-4 text-sm font-bold overflow-x-auto">
       <button id="tabWorkersBtn" onclick="showWorkerManagement()" class="pb-3 border-b-2 border-sky-400 text-sky-400 text-xs whitespace-nowrap">مدیریت متخصصین</button>
       <button id="tabWorkerVerificationBtn" onclick="showWorkerVerification()" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-white text-xs whitespace-nowrap">تأیید مدارک</button>
+      <button id="tabWorkerComplianceBtn" onclick="switchTab('workerCompliance'); loadAdminWorkerCompliance()" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-white text-xs whitespace-nowrap">قرارداد و سفته</button>
       <button id="tabOrdersBtn" onclick="switchTab('orders')" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-white">
         📦 مدیریت سفارش‌ها
       </button>
@@ -3684,6 +3896,44 @@ app.get('/admin', (req, res) => {
           </div>
         </section>
 
+    <section id="tabWorkerCompliance" class="admin-panel space-y-4 hidden" hidden>
+      <h3 class="text-lg font-bold">قرارداد همکاری و ضمانت متخصص</h3>
+      <p class="text-sm text-slate-300">ابتدا مبلغ ضمانت را تعیین کنید، متن پیش‌فرض قرارداد را بازبینی و در صورت آمادگی منتشر کنید. تا انتشار قرارداد، پذیرش متخصص و تأیید ضمانت، دریافت سفارش جدید برای او فعال نمی‌شود. بررسی سفته الکترونیکی در این نسخه دستی است و اتصال خودکار به بانک/سامانه صادرکننده ادعا نمی‌شود.</p>
+      <div class="admin-settings-group space-y-3">
+        <h4 class="font-bold">تنظیم مبلغ ضمانت</h4>
+        <div class="admin-field-grid">
+          <label class="admin-field">مبلغ سفته <input id="workerGuaranteeAmount" type="number" min="1" step="1" dir="ltr" /></label>
+          <label class="admin-field">واحد پول <select id="workerGuaranteeCurrency"><option value="تومان">تومان</option><option value="ریال">ریال</option></select></label>
+        </div>
+        <label class="admin-field"><span>تأیید مالک مبلغ ضمانت</span><input id="workerGuaranteeOwnerApproved" type="checkbox" /> پس از بررسی مبلغ و شرایط ضمانت، تأیید مالک را ثبت می‌کنم.</label>
+        <label class="admin-field">یادداشت تأیید مالک <textarea id="workerGuaranteeOwnerApprovalNote" rows="2" maxlength="500" dir="rtl"></textarea></label>
+        <p id="workerGuaranteeSettingsMessage" role="status" aria-live="polite"></p>
+        <div class="admin-actions"><button type="button" onclick="loadAdminWorkerCompliance()" class="bg-sky-700">بازخوانی</button><button type="button" onclick="saveAdminWorkerGuaranteeSettings()" class="bg-emerald-700">ذخیره مبلغ ضمانت</button></div>
+      </div>
+      <div class="admin-settings-group space-y-3">
+        <h4 class="font-bold">متن قرارداد همکاری</h4>
+        <p id="workerAgreementVersion" class="text-sm text-slate-300"></p>
+        <h5 class="font-bold">تاریخچه نسخه‌های قرارداد</h5>
+        <ul id="workerAgreementVersions" class="space-y-2"></ul>
+        <div id="workerAgreementHistory" class="hidden space-y-2"><p id="workerAgreementHistoryTitle" class="text-sm text-slate-300"></p><textarea id="workerAgreementHistoryContent" rows="12" readonly dir="rtl"></textarea></div>
+        <label class="admin-field">متن پیش‌نویس قابل ویرایش <textarea id="workerAgreementEditor" rows="24" maxlength="50000" dir="rtl"></textarea></label>
+        <p class="text-xs text-amber-300">متن پیش‌فرض یک پیش‌نویس اولیه است. پیش از انتشار، مشخصات طرفین و شروط حقوقی سفته را تکمیل و بازبینی کنید. انتشار نسخه جدید، پذیرش مجدد همه متخصصان را لازم می‌کند.</p>
+        <div class="admin-settings-group space-y-2">
+          <label class="admin-field"><input id="workerAgreementLegalReviewed" type="checkbox" /> متن کامل قرارداد را بررسی حقوقی کرده‌ام.</label>
+          <label class="admin-field"><input id="workerAgreementOwnerApproved" type="checkbox" /> به‌عنوان مالک، انتشار همین نسخه را تأیید می‌کنم.</label>
+          <label class="admin-field">یادداشت بررسی و تأیید (حداقل ۵ نویسه) <textarea id="workerAgreementApprovalNote" rows="2" maxlength="500" dir="rtl"></textarea></label>
+        </div>
+        <p id="workerAgreementMessage" role="status" aria-live="polite"></p>
+        <div class="admin-actions"><button type="button" onclick="saveAdminWorkerAgreementDraft()" class="bg-sky-700">ذخیره پیش‌نویس</button><button type="button" onclick="publishAdminWorkerAgreement()" class="bg-emerald-700">انتشار نسخه قرارداد</button></div>
+      </div>
+      <div class="admin-settings-group space-y-3">
+        <h4 class="font-bold">درخواست‌های ضمانت متخصصان</h4>
+        <p class="text-xs text-slate-300">تأیید اولیه تصویر سفته کاغذی، دریافت اصل سفته و بررسی دستی سفته الکترونیکی سه اقدام جدا هستند. فقط دریافت اصل سفته یا تأیید مستند سفته الکترونیکی، دریافت سفارش را آزاد می‌کند.</p>
+        <p id="workerGuaranteesMessage" role="status" aria-live="polite"></p>
+        <ul id="workerGuaranteesList" class="space-y-3"></ul>
+      </div>
+    </section>
+
     <section id="tabPoints" class="admin-panel space-y-4 hidden" hidden>
       <h3 class="text-lg font-bold">قانون امتیاز</h3>
       <p class="text-sm text-slate-300">تا وقتی نسخهٔ فعالی ثبت نشده، پیش‌فرض سامانه به کار می‌رود: هر سفارش موفق ۵ امتیاز برای مشتری و ۵ امتیاز برای متخصص، و ۲ امتیاز اضافه برای متخصص وقتی مشتری ۵ ستاره بدهد. هر تغییر نسخهٔ جدید می‌سازد و امتیازهای قبلی عوض نمی‌شوند.</p>
@@ -3714,6 +3964,7 @@ app.get('/admin', (req, res) => {
   <script src="/admin/payment.js"></script>
   <script src="/admin/service-areas.js"></script>
   <script src="/admin/worker-bank.js"></script>
+  <script src="/admin/worker-compliance.js"></script>
   <script src="/admin/completion.js"></script>
   <script>
     const sourceIdentity = ${identityJson};
@@ -4222,7 +4473,8 @@ app.get('/admin', (req, res) => {
         details.append(
           heading,
           adminElement('p', 'text-xs text-slate-400 mt-1', 'تلفن: ' + w.phone + ' | کد ملی: ' + (w.nationalIdMasked || w.nationalId || 'ثبت نشده') + ' | شبا: ' + (w.bankShebaMasked || w.bankSheba || 'ثبت نشده')),
-          adminElement('p', 'text-xs text-slate-400', 'آدرس: ' + (w.address || 'ثبت نشده'))
+          adminElement('p', 'text-xs text-slate-400', 'آدرس: ' + (w.address || 'ثبت نشده')),
+          w.workerCompliance ? adminElement('p', 'text-xs text-amber-200', 'قرارداد: ' + (w.workerCompliance.agreementAccepted ? ('نسخه ' + w.workerCompliance.agreementVersion + ' پذیرفته‌شده در ' + w.workerCompliance.agreementAcceptedAt) : 'تکمیل نشده') + ' | ضمانت: ' + (w.workerCompliance.guaranteeStatus || 'ثبت نشده') + ' | دریافت سفارش: ' + (w.workerCompliance.eligible ? 'مجاز' : 'غیرفعال')) : adminElement('p', 'text-xs text-amber-200', 'وضعیت قرارداد و ضمانت دریافت نشد.')
         );
         if (w.identityDocuments) {
           const documentLabels = { nationalId: 'تصویر کارت ملی', birthCertificate: 'کپی شناسنامه', criminalRecord: 'گواهی عدم سوءپیشینه' };
@@ -4237,16 +4489,22 @@ app.get('/admin', (req, res) => {
         }
         identity.append(avatar, details);
         const actions = adminElement('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2 w-full md:w-auto md:min-w-[15rem]');
-        const approve = w.status !== 'APPROVED';
+        const approve = !['APPROVED', 'ACTIVE'].includes(w.status);
         const button = adminElement('button',
-          (approve ? 'bg-amber-700 hover:bg-amber-600' : 'bg-emerald-700 hover:bg-emerald-600') +
+          (approve ? 'bg-amber-700 hover:bg-amber-600' : 'bg-rose-700 hover:bg-rose-600') +
           ' text-white text-xs font-bold px-3 py-2 rounded-xl transition',
-          approve ? '✅ تایید مدارک و فعال‌سازی' : '⛔ غیرفعال‌سازی');
+          approve ? 'تأیید مدارک هویتی' : 'مسدودسازی حساب');
         button.addEventListener('click', () => updateWorkerStatus(w.id, approve ? 'APPROVED' : 'BLOCKED'));
         button.setAttribute('data-action', 'worker-status');
         button.dataset.adminAction = 'worker:' + w.id;
         button.disabled = adminActions.has(button.dataset.adminAction);
         actions.append(button);
+        if (w.status === 'APPROVED' || w.status === 'ACTIVE') {
+          const complianceButton = adminElement('button', 'bg-sky-800 text-white text-xs px-3 py-2 rounded-xl', 'مشاهده قرارداد و ضمانت');
+          complianceButton.type = 'button';
+          complianceButton.addEventListener('click', () => { switchTab('workerCompliance'); void loadAdminWorkerCompliance(); });
+          actions.append(complianceButton);
+        }
         const bankReset = adminElement('button', 'bg-sky-700 text-white text-xs px-3 py-2 rounded-xl', 'بازنشانی رمز شبا');
         bankReset.type = 'button';
         bankReset.addEventListener('click', () => openWorkerBankReset(w, card));
@@ -4362,7 +4620,7 @@ app.get('/admin', (req, res) => {
     }
 
     function getStatusTitle(status) {
-      if (status === 'APPROVED' || status === 'ACTIVE') return 'تایید شده و فعال';
+      if (status === 'APPROVED' || status === 'ACTIVE') return 'هویت تأیید شده';
       if (status === 'PENDING_VERIFICATION') return 'در انتظار بررسی مدارک';
       if (status === 'BLOCKED') return 'مسدود شده';
       if (status === 'REJECTED') return 'رد شده';
@@ -4409,7 +4667,7 @@ app.get('/admin', (req, res) => {
     function showWorkerVerification() { setWorkerView('verification'); }
 
     function switchTab(tab) {
-      for (const name of ['workers', 'orders', 'tariffs', 'tiers', 'points', 'commission', 'offerPolicy', 'tierLock', 'services', 'completion', 'payment', 'areas', 'siteFeatures', 'discountCodes']) {
+      for (const name of ['workers', 'workerCompliance', 'orders', 'tariffs', 'tiers', 'points', 'commission', 'offerPolicy', 'tierLock', 'services', 'completion', 'payment', 'areas', 'siteFeatures', 'discountCodes']) {
         const suffix = name[0].toUpperCase() + name.slice(1);
         const panel = document.getElementById('tab' + suffix);
         panel.hidden = name !== tab;

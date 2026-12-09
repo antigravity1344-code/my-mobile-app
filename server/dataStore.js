@@ -24,6 +24,7 @@ const { createPaymentCharges } = require('./paymentCharges');
 const { createServiceAreas } = require('./serviceAreas');
 const { createWorkerServiceArea } = require('./workerServiceArea');
 const { createWorkerBank } = require('./workerBank');
+const { createWorkerCompliance } = require('./workerCompliance');
 const { readDocuments, normalizedDocuments } = require('./workerIdentityDocuments');
 const { IMPLEMENTED_PAYMENT_PROVIDERS } = require('./paymentProviders');
 
@@ -1763,6 +1764,7 @@ function createDataStore(filename) {
   const serviceAreas = createServiceAreas({ database, transaction });
   const workerServiceArea = createWorkerServiceArea({ database, transaction, areas: serviceAreas, getUser });
   const workerBank = createWorkerBank({ database, transaction, getUser, addNotification });
+  const workerCompliance = createWorkerCompliance({ database, transaction });
   const staircaseTariffs = require('./staircaseStore').createStaircaseStore(database);
   const completionPolicy = createCompletionPolicy({ database, transaction });
   const commissionPolicy = createCommissionPolicy({ database, transaction });
@@ -1817,6 +1819,7 @@ function createDataStore(filename) {
     serviceAreas,
     workerServiceArea,
     workerBank,
+    workerCompliance,
     transaction,
     getUser,
     getUserByPhone,

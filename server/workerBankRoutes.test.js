@@ -105,4 +105,12 @@ test('onboarding cannot change an existing bank account; first registration and 
   assert.equal(first.status, 200, first.text); assert.equal(store.getUser('fresh-bank').bankSheba, OTHER);
   const same = await put('/api/users/worker-onboarding', existing, { ...body, bankSheba: SHEBA });
   assert.equal(same.status, 200, same.text); assert.equal(store.getUser('existing-bank').bankSheba, SHEBA);
+  const optional = account('optional-bank', 'WORKER', { bankSheba: '', status: 'REGISTERED', isProfileComplete: false });
+  const withoutSheba = await put('/api/users/worker-onboarding', optional, { ...body, bankSheba: undefined });
+  assert.equal(withoutSheba.status, 200, withoutSheba.text);
+  assert.equal(store.getUser('optional-bank').bankSheba, '');
+  const invalidSheba = account('invalid-optional-bank', 'WORKER', { bankSheba: '', status: 'REGISTERED', isProfileComplete: false });
+  const invalid = await put('/api/users/worker-onboarding', invalidSheba, { ...body, bankSheba: 'not-an-iban' });
+  assert.equal(invalid.status, 400);
+  assert.equal(store.getUser('invalid-optional-bank').bankSheba, '');
 });

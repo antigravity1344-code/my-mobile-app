@@ -214,13 +214,13 @@ test('worker status labels distinguish blocked, rejected, registered and unknown
   await page.evaluate(() => loadAllData());
   for (const [status, label] of Object.entries({
     BLOCKED: 'مسدود شده', REJECTED: 'رد شده', REGISTERED: 'ثبت‌نام اولیه',
-    PENDING_VERIFICATION: 'در انتظار بررسی مدارک', APPROVED: 'تایید شده و فعال', ACTIVE: 'تایید شده و فعال',
+    PENDING_VERIFICATION: 'در انتظار بررسی مدارک', APPROVED: '\u0647\u0648\u06cc\u062a \u062a\u0623\u06cc\u06cc\u062f \u0634\u062f\u0647', ACTIVE: '\u0647\u0648\u06cc\u062a \u062a\u0623\u06cc\u06cc\u062f \u0634\u062f\u0647',
     UNRECOGNIZED: 'وضعیت نامشخص',
   })) {
     await page.evaluate(row => renderWorkers([row]), worker({ status }));
-    assert.ok((await page.locator('#workersList').textContent()).includes(label));
+    assert.ok((await page.locator('#workersList').textContent()).includes(label), `status ${status} missing label ${label}`);
     assert.equal(await page.locator('#workersList [data-action=worker-status]').textContent(),
-      status === 'APPROVED' ? '⛔ غیرفعال‌سازی' : '✅ تایید مدارک و فعال‌سازی');
+      status === 'APPROVED' || status === 'ACTIVE' ? '\u0645\u0633\u062f\u0648\u062f\u0633\u0627\u0632\u06cc \u062d\u0633\u0627\u0628' : '\u062a\u0623\u06cc\u06cc\u062f \u0645\u062f\u0627\u0631\u06a9 \u0647\u0648\u06cc\u062a\u06cc');
   }
 }));
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { previewActive } from './previewRuntime';
 import {
   View,
@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { WorkerAuthScreen } from './WorkerAuthScreen';
 import { WorkerOnboardingScreen } from './WorkerOnboardingScreen';
+import { WorkerComplianceScreen } from './WorkerComplianceScreen';
 import { WorkerMainShell, type WorkerMainView } from './WorkerMainShell';
 import { appStorage } from '../../utils/storage';
 import { apiFetch } from '../../api/apiClient';
@@ -30,6 +31,7 @@ export const NativeWorkerApp: React.FC<{ onPreviewExit?: () => void }> = ({ onPr
   const [userData, setUserData] = useState<UserData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [mainView, setMainView] = useState<WorkerMainView>('home');
+  const [complianceEligible, setComplianceEligible] = useState<boolean | null>(null);
 
   const refreshWorkerFromServer = async (current: UserData) => {
     await attachStoredAuthToken(appStorage, WORKER_TOKEN_KEY);
@@ -63,6 +65,7 @@ export const NativeWorkerApp: React.FC<{ onPreviewExit?: () => void }> = ({ onPr
       if (previewActive()) {
         const demo: UserData = { id: 'PREVIEW-WORKER', name: 'علی رضایی', phone: '09000000000', avatar: '', role: 'WORKER', status: 'ACTIVE' };
         setUserData(demo);
+        setComplianceEligible(true);
         setIsLoggedIn(true);
         setIsLoading(false);
         return;
@@ -95,7 +98,32 @@ export const NativeWorkerApp: React.FC<{ onPreviewExit?: () => void }> = ({ onPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoggedIn, userData?.id, userData?.status]);
 
+  const refreshCompliance = useCallback(async () => {
+    try {
+      await attachStoredAuthToken(appStorage, WORKER_TOKEN_KEY);
+      const result = await apiFetch('/workers/me/compliance');
+      if (result.success && result.compliance) setComplianceEligible(result.compliance.eligible === true);
+      else setComplianceEligible(false);
+    } catch {
+      setComplianceEligible(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (previewActive()) { setComplianceEligible(true); return; }
+    if (!isLoggedIn || !userData?.id || !['APPROVED', 'ACTIVE'].includes(userData.status)) {
+      setComplianceEligible(null);
+      return;
+    }
+    void refreshCompliance();
+    const timer = setInterval(() => { void refreshCompliance(); }, 30000);
+    return () => clearInterval(timer);
+  }, [isLoggedIn, userData?.id, userData?.status, refreshCompliance]);
+
+  const handleComplianceReady = useCallback(() => setComplianceEligible(true), []);
+
   const handleLogin = async (user: UserData, token: string) => {
+    setComplianceEligible(null);
     await saveWorkerSession(appStorage, user, token);
     setUserData(user);
     setIsLoggedIn(true);
@@ -113,6 +141,7 @@ export const NativeWorkerApp: React.FC<{ onPreviewExit?: () => void }> = ({ onPr
     await apiFetch('/auth/logout', { method: 'POST' });
     setIsLoggedIn(false);
     setUserData(null);
+    setComplianceEligible(null);
     setMainView('home');
     await clearWorkerSession(appStorage);
   };
@@ -145,6 +174,10 @@ export const NativeWorkerApp: React.FC<{ onPreviewExit?: () => void }> = ({ onPr
         <WorkerOnboardingScreen user={userData} onUpdateUser={handleUpdateUser} onLogout={() => { void handleLogout(); }} />
       </RNSafeAreaView>
     );
+  }
+
+  if (complianceEligible !== true) {
+    return <WorkerComplianceScreen onReady={handleComplianceReady} onLogout={() => { void handleLogout(); }} />;
   }
 
   return <WorkerMainShell user={userData} mainView={mainView} onChangeView={setMainView} onLogout={handleLogout} onUpdateUser={(u) => void handleUpdateUser(u)} />;

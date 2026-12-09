@@ -71,7 +71,7 @@ function request(server, { method = 'GET', pathname, token, body, loseResponse =
   });
 }
 
-function createTestHarness(prefix) {
+function createTestHarness(prefix, { enforceWorkerCompliance = false } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const adminPassword = 'isolated-test-admin';
   const env = {
@@ -79,6 +79,8 @@ function createTestHarness(prefix) {
     PAKSHO_DATA_ENCRYPTION_KEY: crypto.randomBytes(32).toString('base64'),
     PAKSHO_SQLITE_PATH: path.join(tmp, 'paksho.sqlite'),
     PAKSHO_WORKER_DOC_DIR: path.join(tmp, 'docs'),
+    PAKSHO_WORKER_GUARANTEE_DOC_DIR: path.join(tmp, 'guarantees'),
+    PAKSHO_TEST_WORKER_COMPLIANCE: enforceWorkerCompliance ? '1' : '0',
     PAKSHO_ADMIN_PASSWORD: adminPassword,
     KAVENEGAR_API_KEY: '', KAVENEGAR_OTP_TEMPLATE: '',
   };

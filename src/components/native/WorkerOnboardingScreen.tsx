@@ -156,7 +156,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
       .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
       .replace(/\s+/g, '')
       .toUpperCase();
-    if (!/^IR\d{24}$/.test(shebaNormalized)) {
+    if (shebaNormalized && !/^IR\d{24}$/.test(shebaNormalized)) {
       setErrorMsg('شماره شبا باید با IR و ۲۴ رقم باشد (مثال: IR062960000000100324200001).');
       return;
     }
@@ -178,7 +178,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
         birthDate,
         address,
         city,
-        bankSheba: shebaNormalized,
+        ...(shebaNormalized ? { bankSheba: shebaNormalized } : {}),
         identityDocuments: Object.fromEntries(DOCUMENTS.map(({ kind }) => {
           const doc = documents[kind]!;
           return [kind, { mimeType: doc.mimeType, data: doc.data }];
@@ -402,7 +402,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           </View>
 
           {/* اطلاعات بانکی / شبا */}
-          <Text style={styles.label}>شماره شبا (برای استفاده احتمالی آینده):</Text>
+          <Text style={styles.label}>شماره شبا (اختیاری):</Text>
           <View
             style={styles.inputWrapper}
             onLayout={(e) => {
@@ -421,6 +421,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               returnKeyType="done"
             />
           </View>
+          <Text style={styles.docHint}>ثبت شبا برای احراز هویت لازم نیست؛ هنگام تسویه‌حساب باید شماره شبای معتبر و متعلق به خودتان ثبت و تأیید شود.</Text>
 
           <Pressable onPress={handleSubmitDocs} disabled={loading || picking !== null || commissionPolicyLoading || !commissionPolicy} style={[styles.submitBtn, (commissionPolicyLoading || !commissionPolicy) && styles.submitDisabled]}>
             {loading ? (
