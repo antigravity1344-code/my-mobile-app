@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
 export const roles = ['customer', 'worker'];
-export function validateTarget({role, channel, api, diagnostic=false}) {
+export function validateTarget({role, flavor, channel, api, diagnostic=false}) {
   if (!roles.includes(role)) throw new Error('Invalid app role');
+  if (flavor !== role) throw new Error('App flavor must match app role');
   if (!['staging','production'].includes(channel)) throw new Error('Invalid update channel');
   if (typeof api !== 'string' || !api || api !== api.trim()) throw new Error('Explicit API URL required');
   let u;
@@ -13,6 +14,7 @@ export function validateTarget({role, channel, api, diagnostic=false}) {
   if (u.username || u.password || u.search || u.hash) throw new Error('Unsafe API URL');
   const expected = diagnostic ? 'https://paksho-ci.invalid/api' : 'https://pakshu.ir/api';
   if (diagnostic && channel !== 'staging') throw new Error('Diagnostic channel must be staging');
+  if (!diagnostic && channel !== 'production') throw new Error('Production check requires production channel');
   if (u.href.replace(/\/$/,'') !== expected) throw new Error('API target not approved for this check');
   return expected;
 }
@@ -21,8 +23,32 @@ export function checkConfig(root) {
   const gradle = read('android/app/build.gradle');
   const manifest = read('android/app/src/main/AndroidManifest.xml');
   const props = read('android/gradle.properties');
+  // Static checks only: Gradle properties passed at build time can override defaults.
+  if (!gradle.includes('bundleCommand = "export:embed"') ||
+      !gradle.includes('task.entryFile.set(entry)') ||
+      !gradle.includes('task.name.toLowerCase().contains("worker") ? "index.worker.ts" : "index.customer.ts"')) {
+    throw new Error('Gradle role-to-bundle routing mismatch');
+  }
+  if (!gradle.includes('signingConfig signingConfigs.release')) throw new Error('Release signing selection changed');
+  const versionCode = gradle.match(/^\s*versionCode\s+(\d+)\s*$/m)?.[1];
+  if (!versionCode) throw new Error('Missing static versionCode');
+  const readBooleanProperty = (name, fallback) => {
+    const values = props.split(/\r?\n/).filter(line => line.trim().startsWith(name + '='));
+    if (values.length > 1) throw new Error('Duplicate Gradle property ' + name);
+    if (!values.length) return fallback;
+    const value = values[0].trim().slice(name.length + 1);
+    if (!['true','false'].includes(value)) throw new Error('Invalid Gradle boolean property ' + name);
+    return value === 'true';
+  };
+  if (!gradle.includes("findProperty('android.enableMinifyInReleaseBuilds') ?: false") ||
+      !gradle.includes("findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'") ||
+      !gradle.includes('minifyEnabled enableMinifyInReleaseBuilds') ||
+      !gradle.includes('shrinkResources enableShrinkResources.toBoolean()')) throw new Error('Release optimization wiring changed; review required');
+  const minify = readBooleanProperty('android.enableMinifyInReleaseBuilds', false);
+  const shrink = readBooleanProperty('android.enableShrinkResourcesInReleaseBuilds', false);
+  if (shrink && !minify) throw new Error('Resource shrinking requires R8 minify');
   const ids = new Set();
-  const result = {};
+  const result = {nativeDefaults:{versionCode:Number(versionCode),hermes:true,r8Minify:minify,shrinkResources:shrink}};
   for (const role of roles) {
     const cfg = JSON.parse(read('app.'+role+'.json')).expo;
     const id = cfg.extra?.eas?.projectId;
@@ -44,6 +70,14 @@ export function checkConfig(root) {
   }
   if (!/expo\.modules\.updates\.ENABLED"\s+android:value="true"/.test(manifest)) throw new Error('OTA disabled in manifest');
   if (!/^hermesEnabled=true\s*$/m.test(props)) throw new Error('Hermes configuration changed; review required');
+  // The actual manifest is merged by Gradle; these are only its source placeholders.
+  for (const [name, value] of Object.entries({
+    EXPO_UPDATE_URL: '${expoUpdateUrl}',
+    EXPO_RUNTIME_VERSION: '${expoRuntimeVersion}',
+    UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY: '${expoUpdateRequestHeaders}'
+  })) {
+    if (!manifest.includes('expo.modules.updates.' + name + '" android:value="' + value + '"')) throw new Error('Manifest OTA placeholder mismatch: ' + name);
+  }
   for(const file of ['package-lock.json','server/package-lock.json']) result[file]=createHash('sha256').update(read(file)).digest('hex');
   return result;
 }
@@ -51,7 +85,7 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
   try {
     const role=process.env.PAKSHO_APP_VARIANT;
     const channel=process.env.PAKSHO_UPDATE_CHANNEL;
-    validateTarget({role,channel,api:process.env.EXPO_PUBLIC_API_URL,diagnostic:process.argv.includes('--diagnostic')});
+    validateTarget({role,flavor:process.env.EXPO_PUBLIC_APP_FLAVOR,channel,api:process.env.EXPO_PUBLIC_API_URL,diagnostic:process.argv.includes('--diagnostic')});
     console.log(JSON.stringify(checkConfig(process.cwd()),null,2));
   } catch(e) { console.error('Release preflight:', e.message); process.exitCode=1; }
 }
