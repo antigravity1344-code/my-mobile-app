@@ -1,0 +1,44 @@
+name: Release preflight
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  release-preflight:
+    name: Release preflight (no APK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [customer, worker]
+    env:
+      PAKSHO_APP_VARIANT: ${{ matrix.role }}
+      EXPO_PUBLIC_APP_FLAVOR: ${{ matrix.role }}
+      PAKSHO_UPDATE_CHANNEL: staging
+      EXPO_PUBLIC_API_URL: https://paksho-ci.invalid/api
+      EXPO_NO_DOTENV: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_PAKSHO_UI_PREVIEW: '0'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: node --test scripts/release-preflight.test.mjs
+      - run: node scripts/release-preflight.mjs --diagnostic
+      - run: npm ci --include=dev
+      - name: Export production JavaScript bundle without APK
+        shell: bash
+        run: |
+          out="$(mktemp -d)"
+          trap 'rm -rf "$out"' EXIT
+          node node_modules/expo/bin/cli export:embed --platform android --entry-file "index.${PAKSHO_APP_VARIANT}.ts" --dev false --minify true --max-workers 2 --bundle-output "$out/index.android.bundle" --assets-dest "$out/assets"
+          test -s "$out/index.android.bundle"
+          sha256sum "$out/index.android.bundle"
