@@ -122,7 +122,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               <Text style={styles.timelineTextNext}>تأیید نهایی و شروع کار در اپ</Text>
             </View>
           </View>
-          <Pressable onPress={() => setEditingDocuments(true)} style={styles.submitBtn}>
+          <Pressable onPress={() => setEditingDocuments(true)} style={styles.editDocumentsButton}>
             <Text style={styles.submitBtnText}>اصلاح یا تکمیل مدارک</Text>
           </Pressable>
           <Pressable onPress={onLogout} style={styles.logoutButton}>
@@ -645,6 +645,17 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 14,
 
+  },
+  editDocumentsButton: {
+    backgroundColor: colors.teal,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+    minHeight: 56,
+    marginTop: 4,
   },
   statusContainer: {
     padding: 16,
