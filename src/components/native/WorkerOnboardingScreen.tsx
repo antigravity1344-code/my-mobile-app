@@ -322,7 +322,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           </View>
 
           {user.status === 'REJECTED' && (
-            <Text style={styles.errorText}>مدارک تأیید نشده‌اند. لطفاً هر سه مدرک خوانا و معتبر را دوباره ارسال کنید.</Text>
+            <Text style={styles.errorText}>مدارک دارای وضعیت «نیازمند اصلاح» را جایگزین کنید. اگر مدرکی ثبت نشده، آن را اضافه کنید. نیازی به ارسال دوبارهٔ مدارک تأییدشده نیست.</Text>
           )}
           {errorMsg && (
             <View style={styles.errorBox}>
