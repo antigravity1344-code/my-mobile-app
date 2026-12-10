@@ -21,7 +21,7 @@ seedCommittedPolicy(process.env, {
     hourly_labor: { model: 'hourly', rate: 1000 } } }],
 });
 
-const inHours = (h) => new Date(Date.now() + h * 3600000).toISOString();
+const HOUR_MS = 3600000;
 
 test('customer request acceptance: one specialist, stored price, gender rule, no public quote with the request id', async (t) => {
   const harness = createTestHarness('paksho-customer-request-accept-');
@@ -33,8 +33,12 @@ test('customer request acceptance: one specialist, stored price, gender rule, no
   const approve = (w, gender) => { const u = harness.store.getUser(w.user.id); u.status = 'APPROVED'; u.gender = gender; harness.store.updateUser(u); };
   approve(female, 'FEMALE'); approve(male, 'MALE');
 
+  // Use one clock reading: independently sampled milliseconds can round four hours up to five.
+  const startAt = new Date(Date.now() + 48 * HOUR_MS).toISOString();
+  const endAt = new Date(Date.parse(startAt) + 4 * HOUR_MS).toISOString();
+  assert.equal(Date.parse(endAt) - Date.parse(startAt), 4 * HOUR_MS);
   const created = await request(server, { method: 'POST', pathname: '/api/customer/requests', token: customer.token, body: {
-    serviceId: 'hourly_labor', startAt: inHours(48), endAt: inHours(52), adjustmentBasisPoints: 9000,
+    serviceId: 'hourly_labor', startAt, endAt, adjustmentBasisPoints: 9000,
     address: 'آدرس آزمایشی ۹', genderPreference: 'FEMALE' } });
   assert.equal(created.status, 201, JSON.stringify(created.json));
   const id = created.json.request.id;
@@ -51,6 +55,7 @@ test('customer request acceptance: one specialist, stored price, gender rule, no
   // متخصص مطابق: سفارش با قیمت ذخیره‌شدهٔ درخواست و آدرس درخواست ساخته می‌شود
   const accepted = await request(server, { method: 'POST', pathname: `/api/workers/me/customer-requests/${id}/accept`, token: female.token, body: {} });
   assert.equal(accepted.status, 201, JSON.stringify(accepted.json));
+  assert.equal(harness.store.getOrder(accepted.json.order.id).durationHours, 4);
   assert.equal(accepted.json.order.price, 3600);
   assert.equal(accepted.json.order.address, 'آدرس آزمایشی ۹');
 

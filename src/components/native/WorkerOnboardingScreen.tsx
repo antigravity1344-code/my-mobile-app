@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -38,6 +38,15 @@ const DOCUMENTS = [
   { kind: 'criminalRecord', label: 'گواهی عدم سوءپیشینه' },
 ] as const;
 type DocumentKind = typeof DOCUMENTS[number]['kind'];
+type IdentityDocumentSummary = { present: boolean; review: 'PENDING' | 'APPROVED' | 'REJECTED' | 'MISSING' };
+type IdentityDocumentSummaryMap = Partial<Record<DocumentKind, IdentityDocumentSummary>>;
+
+function identityDocumentStatusLabel(summary?: IdentityDocumentSummary): string {
+  if (!summary?.present) return 'ثبت نشده';
+  if (summary.review === 'APPROVED') return 'تأیید شده';
+  if (summary.review === 'REJECTED') return 'نیازمند اصلاح';
+  return 'در انتظار بررسی';
+}
 
 export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
   user,
@@ -51,6 +60,9 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
   const [city, setCity] = useState(user.city || '');
   const [bankSheba, setBankSheba] = useState('');
   const [documents, setDocuments] = useState<Partial<Record<DocumentKind, SelectedIdDoc>>>({});
+  const [existingDocumentStatus, setExistingDocumentStatus] = useState<IdentityDocumentSummaryMap>({});
+  const [identityDocumentsLoading, setIdentityDocumentsLoading] = useState(true);
+  const [identityDocumentsError, setIdentityDocumentsError] = useState<string | null>(null);
   const [editingDocuments, setEditingDocuments] = useState(false);
   const [loading, setLoading] = useState(false);
   const [picking, setPicking] = useState<DocumentKind | null>(null);
@@ -61,6 +73,23 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
   const scrollRef = useRef<ScrollView>(null);
   const fieldY = useRef<Record<string, number>>({});
 
+  const refreshIdentityDocuments = useCallback(async () => {
+    setIdentityDocumentsLoading(true);
+    setIdentityDocumentsError(null);
+    try {
+      const result = await apiFetch('/workers/me/identity-documents');
+      if (result.success && result.identityDocuments) {
+        setExistingDocumentStatus(result.identityDocuments as IdentityDocumentSummaryMap);
+      } else {
+        setIdentityDocumentsError(result.message || 'دریافت وضعیت مدارک با خطا مواجه شد.');
+      }
+    } catch {
+      setIdentityDocumentsError('دریافت وضعیت مدارک با خطا مواجه شد.');
+    } finally {
+      setIdentityDocumentsLoading(false);
+    }
+  }, []);
+
   const refreshCommissionPolicy = async () => {
     setCommissionPolicyLoading(true);
     setCommissionPolicyError(null);
@@ -70,6 +99,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
     setCommissionPolicyLoading(false);
   };
 
+  useEffect(() => { void refreshIdentityDocuments(); }, [refreshIdentityDocuments, user.id]);
   useEffect(() => { void refreshCommissionPolicy(); }, []);
   useEffect(() => {
     if (user.city) return;
@@ -122,6 +152,24 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               <Text style={styles.timelineTextNext}>تأیید نهایی و شروع کار در اپ</Text>
             </View>
           </View>
+          <View style={styles.identityDocumentStatusCard}>
+            <Text style={styles.identityDocumentStatusTitle}>وضعیت مدارک هویتی</Text>
+            {identityDocumentsLoading ? (
+              <ActivityIndicator size="small" color="#0f766e" />
+            ) : identityDocumentsError ? (
+              <View>
+                <Text style={styles.docHint}>{identityDocumentsError}</Text>
+                <Pressable onPress={refreshIdentityDocuments}>
+                  <Text style={styles.identityDocumentRetry}>تلاش مجدد برای دریافت وضعیت</Text>
+                </Pressable>
+              </View>
+            ) : DOCUMENTS.map(({ kind, label }) => (
+              <View key={kind} style={styles.identityDocumentStatusRow}>
+                <Text style={styles.identityDocumentStatusLabel}>{label}</Text>
+                <Text style={styles.identityDocumentStatusValue}>{identityDocumentStatusLabel(existingDocumentStatus[kind])}</Text>
+              </View>
+            ))}
+          </View>
           <Pressable onPress={() => setEditingDocuments(true)} style={styles.editDocumentsButton}>
             <Text style={styles.submitBtnText}>اصلاح یا تکمیل مدارک</Text>
           </Pressable>
@@ -160,7 +208,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
       setErrorMsg('شماره شبا باید با IR و ۲۴ رقم باشد (مثال: IR062960000000100324200001).');
       return;
     }
-    const missing = DOCUMENTS.find(({ kind }) => !documents[kind]);
+    const missing = DOCUMENTS.find(({ kind }) => !documents[kind] && !existingDocumentStatus[kind]?.present);
     if (missing) {
       setErrorMsg(missing.label + ' الزامی است.');
       return;
@@ -179,22 +227,22 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
         address,
         city,
         ...(shebaNormalized ? { bankSheba: shebaNormalized } : {}),
-        identityDocuments: Object.fromEntries(DOCUMENTS.map(({ kind }) => {
-          const doc = documents[kind]!;
-          return [kind, { mimeType: doc.mimeType, data: doc.data }];
+        identityDocuments: Object.fromEntries(DOCUMENTS.flatMap(({ kind }) => {
+          const doc = documents[kind];
+          return doc ? [[kind, { mimeType: doc.mimeType, data: doc.data }]] : [];
         })),
       })
     });
 
-    setLoading(false);
-
     if (res.success && res.user) {
+      await refreshIdentityDocuments();
       setDocuments({});
       setEditingDocuments(false);
       onUpdateUser(res.user);
     } else {
       setErrorMsg(res.message || 'خطا در ثبت مدارک.');
     }
+    setLoading(false);
   };
 
   const handlePickIdDoc = async (kind: DocumentKind) => {
@@ -257,7 +305,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
         </Pressable>
         <View style={styles.formCard}>
           <View style={styles.header}>
-            <ShieldCheck size={26} color={colors.teal} />
+            <ShieldCheck size={26} color={colors.teal} style={styles.headerIcon} />
             <Text style={styles.title}>ثبت‌نام و احراز هویت متخصصین</Text>
           </View>
           <Text style={styles.subtitle}>
@@ -266,14 +314,15 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
 
           <View style={styles.financeDisclosure}>
             <Text style={styles.financeDisclosureTitle}>شرایط پرداخت و کمیسیون</Text>
-            {commissionPolicyLoading ? <Text style={styles.financeDisclosureText}>در حال دریافت درصد جاری از سرور…</Text> : null}
-            {commissionPolicy ? <Text style={styles.financeDisclosureText}>درصد جاری کمیسیون: {commissionPolicy.ratePercent}٪</Text> : null}
-            <Text style={styles.financeDisclosureText}>مشتری هزینه کار را مستقیم به شما می‌پردازد. کمیسیون شرکت از اعتبار کیف پول شما کسر می‌شود. اگر مانده کیف پول منفی باشد، امکان پذیرش سفارش جدید ندارید.</Text>
+            {commissionPolicyLoading ? <Text style={styles.financeDisclosureRateText}>در حال دریافت درصد جاری از سرور…</Text> : null}
+            {commissionPolicy ? <Text style={styles.financeDisclosureRateText}>درصد جاری کمیسیون: {commissionPolicy.ratePercent}٪</Text> : null}
+            <Text style={styles.financeDisclosureText}>مشتری هزینه کار را مستقیم به شما می‌پردازد. کمیسیون شرکت از اعتبار کیف پول شما کسر می‌شود. اگر مانده کیف پول منفی باشد، امکان پذیرش سفارش جدید</Text>
+            <Text style={styles.financeDisclosureFinalLine}>ندارید.</Text>
             {commissionPolicyError ? <View><Text accessibilityRole="alert" style={styles.financeDisclosureError}>{commissionPolicyError}</Text><Pressable onPress={() => void refreshCommissionPolicy()} disabled={commissionPolicyLoading}><Text style={styles.financeRetry}>دریافت دوباره</Text></Pressable></View> : null}
           </View>
 
           {user.status === 'REJECTED' && (
-            <Text style={styles.errorText}>مدارک تأیید نشده‌اند. لطفاً هر سه مدرک خوانا و معتبر را دوباره ارسال کنید.</Text>
+            <Text style={styles.errorText}>مدارک دارای وضعیت «نیازمند اصلاح» را جایگزین کنید. اگر مدرکی ثبت نشده، آن را اضافه کنید. نیازی به ارسال دوبارهٔ مدارک تأییدشده نیست.</Text>
           )}
           {errorMsg && (
             <View style={styles.errorBox}>
@@ -344,7 +393,23 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
 
           {DOCUMENTS.map(({ kind, label }) => (
             <View key={kind}>
-              <Text style={styles.label}>{label} (الزامی):</Text>
+              <Text style={styles.label}>{label}:</Text>
+              <Text style={styles.docHint}>
+                {documents[kind]
+                  ? 'تصویر جدید انتخاب شده و پس از ارسال جایگزین می‌شود.'
+                  : identityDocumentsLoading
+                    ? 'در حال دریافت وضعیت مدرک قبلی...'
+                    : identityDocumentsError
+                      ? 'وضعیت مدرک قبلی دریافت نشد؛ برای اطمینان دوباره تلاش کنید.'
+                      : existingDocumentStatus[kind]?.present
+                        ? 'مدرک قبلی ثبت شده است: ' + identityDocumentStatusLabel(existingDocumentStatus[kind]) + '. برای تعویض، تصویر جدید انتخاب کنید.'
+                        : 'این مدرک هنوز ثبت نشده است.'}
+              </Text>
+              {identityDocumentsError ? (
+                <Pressable onPress={refreshIdentityDocuments}>
+                  <Text style={styles.identityDocumentRetry}>تلاش مجدد برای دریافت وضعیت</Text>
+                </Pressable>
+              ) : null}
               <Pressable onPress={() => void handlePickIdDoc(kind)} style={[styles.input, styles.docInput]} disabled={picking !== null || loading}>
                 {picking === kind ? (
                   <View style={styles.docRow}>
@@ -353,7 +418,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
                   </View>
                 ) : (
                   <Text style={documents[kind] ? styles.docPickedText : styles.docPlaceholder}>
-                    {documents[kind] ? 'انتخاب شد: ' + documents[kind]!.label : 'انتخاب تصویر از گالری'}
+                    {documents[kind] ? 'انتخاب شد: ' + documents[kind]!.label : existingDocumentStatus[kind]?.present ? 'جایگزینی تصویر از گالری' : 'انتخاب تصویر از گالری'}
                   </Text>
                 )}
               </Pressable>
@@ -480,18 +545,28 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   header: {
+    position: 'relative',
     justifyContent: 'center',
-    flexDirection: 'row-reverse',
     alignItems: 'center',
-    gap: 8,
+    marginHorizontal: 6,
     marginBottom: 4,
 
+  },
+  headerIcon: {
+    position: 'absolute',
+    right: 0,
+    top: 8,
   },
   title: {
     ...type.bold,
     ...fa,
     fontWeight: '400',
-    fontSize: 17,
+    flex: 1,
+    flexShrink: 1,
+    width: '100%',
+    paddingHorizontal: 34,
+    fontSize: 16,
+    lineHeight: 23,
     color: '#0f172a',
     textAlign: 'center',
 
@@ -551,7 +626,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingVertical: 12,
     color: '#0f172a',
-    textAlign: 'right',
+    textAlign: 'center',
     fontSize: 13,
     marginBottom: 14,
     justifyContent: 'center',
@@ -616,7 +691,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     color: '#0f172a',
-    textAlign: 'right',
+    textAlign: 'center',
     fontSize: 13,
 
   },
@@ -635,7 +710,9 @@ const styles = StyleSheet.create({
   submitDisabled: { opacity: 0.55 },
   financeDisclosure: { borderWidth: 1, borderColor: '#B9DCD9', borderRadius: 12, backgroundColor: colors.tealSoft, padding: 12, gap: 6, marginBottom: 16 },
   financeDisclosureTitle: { ...type.bold, textAlign: 'center', color: '#0c4a6e' },
-  financeDisclosureText: { ...type.regular, textAlign: 'right', color: '#334155', lineHeight: 22 },
+  financeDisclosureRateText: { ...type.regular, writingDirection: 'rtl', textAlign: 'center', color: '#334155', lineHeight: 22 },
+  financeDisclosureText: { ...type.regular, writingDirection: 'rtl', textAlign: 'justify', color: '#334155', lineHeight: 22 },
+  financeDisclosureFinalLine: { ...type.regular, writingDirection: 'rtl', textAlign: 'right', color: '#334155', lineHeight: 22, marginTop: -6 },
   financeDisclosureError: { ...type.regular, textAlign: 'right', color: '#b91c1c' },
   financeRetry: { ...type.bold, textAlign: 'right', color: colors.tealDark, paddingVertical: 6 },
   submitBtnText: {
@@ -745,4 +822,44 @@ const styles = StyleSheet.create({
     color: '#94a3b8',
     fontSize: 12,
 
-  }});
+  },
+  identityDocumentStatusCard: {
+    width: '100%',
+    marginTop: 14,
+    marginBottom: 14,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#D9E2EC',
+    gap: 8,
+  },
+  identityDocumentStatusTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  identityDocumentStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 5,
+  },
+  identityDocumentStatusLabel: {
+    flex: 1,
+    fontSize: 13,
+    color: '#334155',
+  },
+  identityDocumentStatusValue: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0F766E',
+  },
+  identityDocumentRetry: {
+    marginTop: 8,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0F766E',
+  },});

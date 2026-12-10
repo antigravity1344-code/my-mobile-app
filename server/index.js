@@ -861,6 +861,9 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   const user = authUser;
   const nextName = typeof name === 'string' ? name.trim().slice(0, 80) : '';
   const nextNationalId = typeof nationalId === 'string' ? nationalId.trim() : '';
+  const nextBirthDate = typeof birthDate === 'string'
+    ? birthDate.trim().slice(0, 20)
+    : (typeof user.birthDate === 'string' ? user.birthDate : '');
   const bankShebaProvided = typeof bankSheba === 'string';
   const nextBankSheba = bankShebaProvided ? bankSheba.trim().toUpperCase() : (user.bankSheba || '');
   // D-64: registration must not bypass the independent PIN-protected edit path.
@@ -879,7 +882,7 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   if (!typedSubmission && Object.keys(user.workerIdentityDocuments || {}).length) {
     return res.status(400).json({ success: false, message: 'برای تکمیل مدارک از نسخه جدید اپ متخصص استفاده کنید.' });
   }
-  const parsedDocuments = typedSubmission ? workerIdentity.parseDocuments(identityDocuments, parseIdDocFile) : null;
+  const parsedDocuments = typedSubmission ? workerIdentity.parseDocumentUpdates(identityDocuments, parseIdDocFile) : null;
   const uploadedIdDoc = typedSubmission ? null : parseIdDocFile(idDocFile);
 
   if (!nextName) {
@@ -898,18 +901,49 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   if (documentError) {
     return res.status(400).json({ success: false, message: documentError });
   }
+
+  const replacementKinds = workerIdentity.requiredReplacementKinds(user, {
+    name: nextName,
+    nationalId: nextNationalId,
+    birthDate: nextBirthDate,
+  });
+  const missingReplacementKinds = replacementKinds.filter(kind =>
+    !typedSubmission || !parsedDocuments.files[kind]
+  );
+  if (missingReplacementKinds.length) {
+    const labels = missingReplacementKinds.map(kind => workerIdentity.LABELS[kind]).join('، ');
+    return res.status(400).json({
+      success: false,
+      code: 'IDENTITY_DOCUMENT_REPLACEMENT_REQUIRED',
+      message: 'برای تغییر اطلاعات هویتی، بارگذاری مدرک جدید الزامی است: ' + labels + '.',
+    });
+  }
   if (nextAvatar && nextAvatar.startsWith('data:') && !/^data:image\/(png|jpeg|jpg|webp);/i.test(nextAvatar)) {
     return res.status(400).json({ success: false, message: 'فرمت تصویر پروفایل مجاز نیست.' });
   }
 
   const previousDocument = rememberDocument(user);
   const previousIdentityDocuments = workerIdentity.normalizedDocuments(user.workerIdentityDocuments);
-  let storedDocument;
+  if (typedSubmission) {
+    const missingKinds = workerIdentity.KINDS.filter(kind => !previousIdentityDocuments[kind] && !parsedDocuments.files[kind]);
+    if (missingKinds.length) {
+      const missingLabels = missingKinds.map(kind => workerIdentity.LABELS[kind]).join('، ');
+      return res.status(400).json({
+        success: false,
+        message: 'مدارک زیر برای تکمیل احراز هویت لازم است: ' + missingLabels + '.',
+      });
+    }
+  }
+
+
+  let storedDocument = null;
   let storedIdentityDocuments = {};
+  let nextIdentityDocuments = typedSubmission ? previousIdentityDocuments : {};
   try {
     if (typedSubmission) {
-      storedIdentityDocuments = workerIdentity.uploadDocuments(workerDocuments, parsedDocuments.files);
-      storedDocument = storedIdentityDocuments.nationalId;
+      storedIdentityDocuments = workerIdentity.uploadDocuments(workerDocuments, parsedDocuments.files, { allowPartial: true });
+      nextIdentityDocuments = workerIdentity.mergeDocuments(previousIdentityDocuments, storedIdentityDocuments);
+      storedDocument = storedIdentityDocuments.nationalId || null;
     } else {
       storedDocument = workerDocuments.uploadWorkerDocument({
         buffer: uploadedIdDoc.buffer,
@@ -919,46 +953,50 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   } catch (error) {
     return res.status(500).json({ success: false, message: 'ذخیره مدارک هویتی ممکن نشد.' });
   }
-
   let savedUser;
   try {
     savedUser = store.transaction(() => {
       const current = store.getUser(user.id);
       current.name = nextName;
       current.nationalId = nextNationalId;
-      current.birthDate = typeof birthDate === 'string' ? birthDate.trim().slice(0, 20) : current.birthDate;
+      if (typeof birthDate === 'string') current.birthDate = nextBirthDate;
       if (nextAvatar) current.avatar = nextAvatar;
-      assignDocument(current, storedDocument.documentId);
-      current.workerIdentityDocuments = storedIdentityDocuments;
+      if (storedDocument) assignDocument(current, storedDocument.documentId);
+      current.workerIdentityDocuments = typedSubmission ? nextIdentityDocuments : {};
       current.address = typeof address === 'string' ? address.trim().slice(0, 300) : current.address;
       current.city = typeof city === 'string' ? city.trim().slice(0, 80) : current.city;
       current.skills = Array.isArray(skills) ? skills.slice(0, 20).map(s => String(s).slice(0, 40)) : current.skills;
       current.bankSheba = nextBankSheba;
       if (nextGender) current.gender = nextGender;
-      current.status = 'PENDING_VERIFICATION';
+      current.status = workerIdentity.submissionStatus(current.status, nextIdentityDocuments, Object.keys(storedIdentityDocuments), previousIdentityDocuments);
       current.isProfileComplete = true;
       return store.updateUser(current);
     });
   } catch (error) {
-    workerIdentity.deleteDocuments(workerDocuments, [storedDocument.documentId, ...Object.values(storedIdentityDocuments).map(doc => doc.documentId)]);
+    workerIdentity.deleteDocuments(workerDocuments, [
+      ...(storedDocument ? [storedDocument.documentId] : []),
+      ...Object.values(storedIdentityDocuments).map(doc => doc.documentId),
+    ]);
     return res.status(500).json({ success: false, message: 'ذخیره مدارک هویتی ممکن نشد.' });
   }
+  const retainedDocumentIds = new Set(Object.values(nextIdentityDocuments).map(doc => doc.documentId));
   workerIdentity.deleteDocuments(workerDocuments, [
     previousDocument.idDoc,
     ...Object.values(previousIdentityDocuments).map(doc => doc.documentId),
-  ].filter(id => id !== storedDocument.documentId));
-  if (previousDocument.hadPath) {
+  ].filter(id => id && !retainedDocumentIds.has(id)));
+  if (previousDocument.hadPath && (!typedSubmission || storedDocument)) {
     try {
       workerDocuments.discardLegacyPath(previousDocument.idDocPath);
     } catch (error) {
-      // مسیر قدیمی دیگر در رکورد کارگر نیست.
+      // The old path is no longer referenced by the worker record.
     }
   }
-
   res.json({
     success: true,
     user: publicUser(savedUser),
-    message: typedSubmission ? 'هر سه مدرک ثبت شد و در انتظار بررسی مدیریت قرار گرفت.' : 'مدرک قبلی ثبت شد؛ برای تکمیل احراز هویت هر سه مدرک را در نسخه جدید اپ ارسال کنید.'
+    message: typedSubmission
+      ? (Object.keys(storedIdentityDocuments).length ? 'مدارک انتخاب‌شده جایگزین شد و برای بررسی ارسال شد.' : 'اطلاعات متخصص ذخیره شد و وضعیت مدارک قبلی حفظ شد.')
+      : 'مدرک قبلی ثبت شد؛ برای تکمیل احراز هویت هر سه مدرک را در نسخه جدید اپ ارسال کنید.'
   });
 });
 
@@ -978,6 +1016,19 @@ function sendWorkerComplianceResult(res, result, successPayload = {}) {
   const [status, message] = map[result?.code] || [409, 'عملیات قابل انجام نیست.'];
   return res.status(status).json({ success: false, code: result?.code || 'COMPLIANCE_ERROR', message });
 }
+
+app.get('/api/workers/me/identity-documents', (req, res) => {
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.role !== 'WORKER') return res.status(403).json({ success: false, message: 'این بخش مخصوص متخصص است.' });
+  const summary = workerIdentity.summarizeDocuments(user.workerIdentityDocuments);
+  const identityDocuments = Object.fromEntries(workerIdentity.KINDS.map(kind => [
+    kind,
+    { present: summary[kind].present, review: summary[kind].review },
+  ]));
+  res.set('Cache-Control', 'private, no-store');
+  return res.json({ success: true, identityDocuments });
+});
 
 app.get('/api/workers/me/compliance', (req, res) => {
   res.set('Cache-Control', 'private, no-store');
@@ -2991,6 +3042,7 @@ app.put('/api/admin/workers/:userId/documents/:kind/review', (req, res) => {
     return res.status(409).json({ success: false, message: 'این متخصص در مرحله بررسی مدارک نیست.' });
   }
   const docs = workerIdentity.normalizedDocuments(user.workerIdentityDocuments);
+  const previousDocs = { ...docs };
   const entry = docs[kind];
   if (!entry || !workerDocuments.hasWorkerDocument(entry.documentId)) {
     return res.status(404).json({ success: false, message: 'فایل مدرک یافت نشد.' });
@@ -3000,8 +3052,8 @@ app.put('/api/admin/workers/:userId/documents/:kind/review', (req, res) => {
   }
   docs[kind] = { ...entry, review };
   user.workerIdentityDocuments = docs;
-  if (review === 'REJECTED') user.status = 'REJECTED';
-  else if (user.status === 'REJECTED' && !Object.values(docs).some(doc => doc.review === 'REJECTED')) user.status = 'PENDING_VERIFICATION';
+  user.status = workerIdentity.submissionStatus(user.status, docs, [kind], previousDocs);
+
   const saved = store.updateUser(user);
   res.set('Cache-Control', 'private, no-store');
   res.json({ success: true, user: adminUserView(saved) });
