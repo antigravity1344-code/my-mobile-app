@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingVertical: 12,
     color: '#0f172a',
-    textAlign: 'center',
+    textAlign: 'right',
     fontSize: 13,
     marginBottom: 14,
     justifyContent: 'center',
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     color: '#0f172a',
-    textAlign: 'center',
+    textAlign: 'right',
     fontSize: 13,
 
   },

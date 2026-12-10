@@ -9,6 +9,14 @@ const LABELS = Object.freeze({
 const REVIEWS = new Set(['PENDING', 'APPROVED', 'REJECTED']);
 const DOCUMENT_ID = /^wd_[0-9a-f]{32}$/;
 
+// A changed legal name or national ID must be re-verified against the national ID;
+// a changed birth date must be re-verified against the birth certificate.
+const FIELD_DOCUMENT_REQUIREMENTS = Object.freeze({
+  name: Object.freeze(['nationalId']),
+  nationalId: Object.freeze(['nationalId']),
+  birthDate: Object.freeze(['birthCertificate']),
+});
+
 function normalizedDocuments(value) {
   const result = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return result;
@@ -22,6 +30,33 @@ function normalizedDocuments(value) {
     }
   }
   return result;
+}
+
+function requiredReplacementKinds(previous, next) {
+  const required = new Set();
+  for (const [field, kinds] of Object.entries(FIELD_DOCUMENT_REQUIREMENTS)) {
+    const before = typeof previous?.[field] === 'string' ? previous[field].trim() : '';
+    const after = typeof next?.[field] === 'string' ? next[field].trim() : '';
+    // Initial registration is not a replacement: require a new document only
+    // when an already-recorded identity value is changed or cleared.
+    if (before && before !== after) for (const kind of kinds) required.add(kind);
+  }
+  return KINDS.filter(kind => required.has(kind));
+}
+
+function submissionStatus(currentStatus, value, updatedKinds = [], previousValue = value) {
+  if (currentStatus === 'BLOCKED') return 'BLOCKED';
+  const docs = normalizedDocuments(value);
+  if (KINDS.some(kind => docs[kind]?.review === 'REJECTED')) return 'REJECTED';
+  if (currentStatus === 'REJECTED') {
+    const previous = normalizedDocuments(previousValue);
+    const unresolvedKinds = KINDS.filter(kind => !previous[kind] || previous[kind].review === 'REJECTED');
+    if (!unresolvedKinds.length || !unresolvedKinds.every(kind => updatedKinds.includes(kind))) {
+      return 'REJECTED';
+    }
+  }
+  if (KINDS.some(kind => !docs[kind] || docs[kind].review !== 'APPROVED')) return 'PENDING_VERIFICATION';
+  return currentStatus;
 }
 
 function readDocuments(raw) {
@@ -113,5 +148,5 @@ function uploadDocuments(storage, files, options = {}) {
 }
 module.exports = {
   KINDS, LABELS, normalizedDocuments, readDocuments, summarizeDocuments,
-  revision, approvedDocuments, parseDocumentUpdates, parseDocuments, mergeDocuments, uploadDocuments, deleteDocuments,
+  revision, approvedDocuments, requiredReplacementKinds, submissionStatus, parseDocumentUpdates, parseDocuments, mergeDocuments, uploadDocuments, deleteDocuments,
 };

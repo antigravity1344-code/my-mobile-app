@@ -10,6 +10,7 @@ const {
   restoreDocument,
   rememberDocument,
 } = require('./workerDocumentStorage');
+const { requiredReplacementKinds, submissionStatus } = require('./workerIdentityDocuments');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'paksho-worker-docs-'));
 process.env.PAKSHO_DATA_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
@@ -96,6 +97,12 @@ before(async () => {
   });
   workerToken = verified.json.token;
   workerId = verified.json.user.id;
+  const legacyBaseline = onboardingBody(jpeg.toString('base64'), 'image/jpeg');
+  const legacyWorker = store.getUser(workerId);
+  legacyWorker.name = legacyBaseline.name;
+  legacyWorker.nationalId = legacyBaseline.nationalId;
+  legacyWorker.birthDate = legacyBaseline.birthDate;
+  store.updateUser(legacyWorker);
   await request(server, { method: 'POST', pathname: '/api/auth/send-otp', body: { phone: CUSTOMER_PHONE } });
   const customerCode = smsCapture.codeFor(CUSTOMER_PHONE);
   const customerVerified = await request(server, {
@@ -118,6 +125,100 @@ after(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+
+test('identity field changes require their matching replacement document', () => {
+  const previous = { name: 'Worker One', nationalId: '0012345678', birthDate: '1370/01/01' };
+  assert.deepEqual(requiredReplacementKinds({}, previous), []);
+  assert.deepEqual(requiredReplacementKinds(previous, { ...previous, name: 'Worker Two' }), ['nationalId']);
+  assert.deepEqual(requiredReplacementKinds(previous, { ...previous, nationalId: '0098765432' }), ['nationalId']);
+  assert.deepEqual(requiredReplacementKinds(previous, { ...previous, birthDate: '1371/02/03' }), ['birthCertificate']);
+  assert.deepEqual(requiredReplacementKinds(previous, {
+    ...previous, name: 'Worker Two', nationalId: '0098765432', birthDate: '1371/02/03',
+  }), ['nationalId', 'birthCertificate']);
+  assert.deepEqual(requiredReplacementKinds({}, {
+    name: 'First Registration', nationalId: '0012345678', birthDate: '1370/01/01',
+  }), []);
+  assert.deepEqual(requiredReplacementKinds(
+    { name: 'Worker One', nationalId: '0012345678', birthDate: '1370/01/01' },
+    { name: 'Worker One', nationalId: '0012345678', birthDate: '' },
+  ), ['birthCertificate']);
+});
+
+test('overall identity status never hides a rejected document', () => {
+  const approved = {
+    nationalId: { documentId: 'wd_' + '1'.repeat(32), review: 'APPROVED' },
+    birthCertificate: { documentId: 'wd_' + '2'.repeat(32), review: 'APPROVED' },
+    criminalRecord: { documentId: 'wd_' + '3'.repeat(32), review: 'APPROVED' },
+  };
+  assert.equal(submissionStatus('APPROVED', approved), 'APPROVED');
+  assert.equal(submissionStatus('PENDING_VERIFICATION', {
+    ...approved,
+    birthCertificate: { ...approved.birthCertificate, review: 'REJECTED' },
+    criminalRecord: { ...approved.criminalRecord, review: 'PENDING' },
+  }), 'REJECTED');
+  const previouslyRejected = {
+    ...approved,
+    nationalId: { ...approved.nationalId, review: 'REJECTED' },
+  };
+  const partiallyCorrected = {
+    ...previouslyRejected,
+    nationalId: { ...previouslyRejected.nationalId, review: 'PENDING' },
+  };
+  assert.equal(submissionStatus('REJECTED', partiallyCorrected, [], previouslyRejected), 'REJECTED');
+  assert.equal(submissionStatus('REJECTED', partiallyCorrected, ['nationalId'], previouslyRejected), 'PENDING_VERIFICATION');
+
+  const twoRejected = {
+    ...approved,
+    nationalId: { ...approved.nationalId, review: 'REJECTED' },
+    birthCertificate: { ...approved.birthCertificate, review: 'REJECTED' },
+  };
+  const oneRejected = {
+    ...twoRejected,
+    nationalId: { ...twoRejected.nationalId, review: 'PENDING' },
+  };
+  assert.equal(submissionStatus('REJECTED', oneRejected, ['nationalId'], twoRejected), 'REJECTED');
+  const bothPending = {
+    ...oneRejected,
+    birthCertificate: { ...oneRejected.birthCertificate, review: 'PENDING' },
+  };
+  assert.equal(submissionStatus('REJECTED', bothPending, ['birthCertificate'], oneRejected), 'PENDING_VERIFICATION');
+  const rejectedWithMissingDocument = {
+    nationalId: { ...approved.nationalId, review: 'REJECTED' },
+    criminalRecord: approved.criminalRecord,
+  };
+  const reviewedButStillMissing = {
+    nationalId: approved.nationalId,
+    criminalRecord: approved.criminalRecord,
+  };
+  assert.equal(submissionStatus('REJECTED', reviewedButStillMissing, ['nationalId'], rejectedWithMissingDocument), 'REJECTED');
+
+  assert.equal(submissionStatus('APPROVED', {
+    ...approved,
+    criminalRecord: { ...approved.criminalRecord, review: 'PENDING' },
+  }), 'PENDING_VERIFICATION');
+  assert.equal(submissionStatus('BLOCKED', {
+    ...approved,
+    birthCertificate: { ...approved.birthCertificate, review: 'REJECTED' },
+  }), 'BLOCKED');
+});
+test('legacy document cleanup is scoped to the worker-documents relative path', () => {
+  const root = path.join(tmp, 'legacy-path-scope');
+  fs.mkdirSync(root, { recursive: true });
+  const storage = createWorkerDocumentStorage(root);
+  const legacyName = 'DOC-legacy-worker.jpg';
+  const legacyPath = path.join(root, legacyName);
+  const outsidePath = path.join(tmp, 'outside-legacy.jpg');
+  fs.writeFileSync(legacyPath, jpeg);
+  fs.writeFileSync(outsidePath, jpeg);
+
+  assert.equal(typeof storage.discardLegacyPath, 'function');
+  assert.equal(storage.discardLegacyPath('uploads/worker-docs/' + legacyName), true);
+  assert.equal(fs.existsSync(legacyPath), false);
+  assert.equal(storage.discardLegacyPath('uploads/worker-docs/../outside-legacy.jpg'), false);
+  assert.equal(storage.discardLegacyPath('uploads/worker-guarantees/' + legacyName), false);
+  assert.equal(storage.discardLegacyPath(outsidePath), false);
+  assert.equal(fs.existsSync(outsidePath), true);
+});
 test('worker identity documents stay private', async (t) => {
   await t.test('missing document returns a controlled response', async () => {
     const missing = await request(server, {
@@ -476,4 +577,148 @@ test('worker identity documents stay private', async (t) => {
     assert.equal(storage.getWorkerDocument(second.documentId), null);
     assert.deepEqual(storage.getWorkerDocument(first.documentId).data, jpeg);
   });
+});
+test('worker identity edits require fresh matching documents and preserve unaffected reviews', async () => {
+  const phone = '09120000097';
+  await request(server, { method: 'POST', pathname: '/api/auth/send-otp', body: { phone } });
+  const code = smsCapture.codeFor(phone);
+  const verified = await request(server, {
+    method: 'POST',
+    pathname: '/api/auth/verify-otp',
+    body: { phone, code, role: 'WORKER' },
+  });
+  assert.equal(verified.status, 200);
+  const token = verified.json.token;
+  const id = verified.json.user.id;
+  const record = () => store.getUser(id);
+  const adminRecord = async () => {
+    const listed = await request(server, { pathname: '/api/admin/users?role=WORKER', token: adminToken });
+    return listed.json.users.find(user => user.id === id);
+  };
+  const docUrl = kind => '/api/admin/workers/' + id + '/documents/' + kind;
+  const review = async (kind, decision) => {
+    const admin = await adminRecord();
+    return request(server, {
+      method: 'PUT',
+      pathname: docUrl(kind) + '/review',
+      token: adminToken,
+      body: { review: decision, expectedRevision: admin.identityDocuments[kind].revision },
+    });
+  };
+  const images = {
+    nationalId: { mimeType: 'image/jpeg', data: jpeg.toString('base64') },
+    birthCertificate: { mimeType: 'image/png', data: png.toString('base64') },
+    criminalRecord: { mimeType: 'image/jpeg', data: Buffer.from([255, 216, 255, 1, 2, 255, 217]).toString('base64') },
+  };
+  const initial = {
+    ...onboardingBody(jpeg.toString('base64'), 'image/jpeg'),
+    name: 'کارگر آزمایشی',
+    nationalId: NATIONAL_ID,
+    birthDate: '1370/01/01',
+    identityDocuments: images,
+  };
+  const submit = changes => {
+    const current = record();
+    return request(server, {
+      method: 'PUT',
+      pathname: '/api/users/worker-onboarding',
+      token,
+      body: {
+        ...initial,
+        name: current.name || initial.name,
+        nationalId: current.nationalId || initial.nationalId,
+        birthDate: current.birthDate || initial.birthDate,
+        ...changes,
+      },
+    });
+  };
+
+  const first = await request(server, {
+    method: 'PUT',
+    pathname: '/api/users/worker-onboarding',
+    token,
+    body: initial,
+  });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  for (const kind of ['nationalId', 'birthCertificate', 'criminalRecord']) {
+    assert.equal((await review(kind, 'APPROVED')).status, 200);
+  }
+  assert.equal(record().status, 'PENDING_VERIFICATION');
+
+  const noNameDocument = await submit({ name: 'نام جدید', identityDocuments: {} });
+  assert.equal(noNameDocument.status, 400);
+  assert.equal(noNameDocument.json.code, 'IDENTITY_DOCUMENT_REPLACEMENT_REQUIRED');
+  assert.equal(record().name, initial.name);
+
+  const noNationalIdDocument = await submit({ nationalId: '0098765432', identityDocuments: {} });
+  assert.equal(noNationalIdDocument.status, 400);
+  assert.equal(record().nationalId, NATIONAL_ID);
+
+  const noBirthDateDocument = await submit({ birthDate: '1371/02/03', identityDocuments: {} });
+  assert.equal(noBirthDateDocument.status, 400);
+  assert.equal(record().birthDate, '1370/01/01');
+
+  const nameChanged = await submit({ name: 'نام جدید', identityDocuments: { nationalId: images.nationalId } });
+  assert.equal(nameChanged.status, 200);
+  let docs = record().workerIdentityDocuments;
+  assert.equal(docs.nationalId.review, 'PENDING');
+  assert.equal(docs.birthCertificate.review, 'APPROVED');
+  assert.equal(docs.criminalRecord.review, 'APPROVED');
+  assert.equal(record().status, 'PENDING_VERIFICATION');
+  assert.equal((await review('nationalId', 'APPROVED')).status, 200);
+
+  const nationalIdChanged = await submit({
+    nationalId: '0098765432',
+    identityDocuments: { nationalId: images.nationalId },
+  });
+  assert.equal(nationalIdChanged.status, 200);
+  docs = record().workerIdentityDocuments;
+  assert.equal(docs.nationalId.review, 'PENDING');
+  assert.equal(docs.birthCertificate.review, 'APPROVED');
+  assert.equal(docs.criminalRecord.review, 'APPROVED');
+  assert.equal(record().status, 'PENDING_VERIFICATION');
+  assert.equal((await review('nationalId', 'APPROVED')).status, 200);
+
+  const birthDateChanged = await submit({
+    birthDate: '1371/02/03',
+    identityDocuments: { birthCertificate: images.birthCertificate },
+  });
+  assert.equal(birthDateChanged.status, 200);
+  docs = record().workerIdentityDocuments;
+  assert.equal(docs.birthCertificate.review, 'PENDING');
+  assert.equal(docs.nationalId.review, 'APPROVED');
+  assert.equal(docs.criminalRecord.review, 'APPROVED');
+  assert.equal(record().status, 'PENDING_VERIFICATION');
+
+  assert.equal((await review('birthCertificate', 'REJECTED')).status, 200);
+  assert.equal(record().status, 'REJECTED');
+  assert.equal((await review('nationalId', 'REJECTED')).status, 200);
+  assert.equal(record().status, 'REJECTED');
+
+  const fixedNationalId = await submit({ identityDocuments: { nationalId: images.nationalId } });
+  assert.equal(fixedNationalId.status, 200);
+  docs = record().workerIdentityDocuments;
+  assert.equal(docs.nationalId.review, 'PENDING');
+  assert.equal(docs.birthCertificate.review, 'REJECTED');
+  assert.equal(docs.criminalRecord.review, 'APPROVED');
+  assert.equal(record().status, 'REJECTED');
+
+  const fixedBirthCertificate = await submit({ identityDocuments: { birthCertificate: images.birthCertificate } });
+  assert.equal(fixedBirthCertificate.status, 200);
+  docs = record().workerIdentityDocuments;
+  assert.equal(docs.nationalId.review, 'PENDING');
+  assert.equal(docs.birthCertificate.review, 'PENDING');
+  assert.equal(docs.criminalRecord.review, 'APPROVED');
+  assert.equal(record().status, 'PENDING_VERIFICATION');
+
+  const ownerSummary = await request(server, { pathname: '/api/workers/me/identity-documents', token });
+  assert.equal(ownerSummary.status, 200);
+  assert.equal(ownerSummary.headers['cache-control'], 'private, no-store');
+  assert.deepEqual(ownerSummary.json.identityDocuments, {
+    nationalId: { present: true, review: 'PENDING' },
+    birthCertificate: { present: true, review: 'PENDING' },
+    criminalRecord: { present: true, review: 'APPROVED' },
+  });
+  assert.equal((await request(server, { pathname: '/api/workers/me/identity-documents' })).status, 401);
+  assert.equal((await request(server, { pathname: '/api/workers/me/identity-documents', token: customerToken })).status, 403);
 });

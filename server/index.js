@@ -861,6 +861,9 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   const user = authUser;
   const nextName = typeof name === 'string' ? name.trim().slice(0, 80) : '';
   const nextNationalId = typeof nationalId === 'string' ? nationalId.trim() : '';
+  const nextBirthDate = typeof birthDate === 'string'
+    ? birthDate.trim().slice(0, 20)
+    : (typeof user.birthDate === 'string' ? user.birthDate : '');
   const bankShebaProvided = typeof bankSheba === 'string';
   const nextBankSheba = bankShebaProvided ? bankSheba.trim().toUpperCase() : (user.bankSheba || '');
   // D-64: registration must not bypass the independent PIN-protected edit path.
@@ -897,6 +900,23 @@ app.put('/api/users/worker-onboarding', (req, res) => {
   const documentError = typedSubmission ? parsedDocuments.error : uploadedIdDoc.error;
   if (documentError) {
     return res.status(400).json({ success: false, message: documentError });
+  }
+
+  const replacementKinds = workerIdentity.requiredReplacementKinds(user, {
+    name: nextName,
+    nationalId: nextNationalId,
+    birthDate: nextBirthDate,
+  });
+  const missingReplacementKinds = replacementKinds.filter(kind =>
+    !typedSubmission || !parsedDocuments.files[kind]
+  );
+  if (missingReplacementKinds.length) {
+    const labels = missingReplacementKinds.map(kind => workerIdentity.LABELS[kind]).join('، ');
+    return res.status(400).json({
+      success: false,
+      code: 'IDENTITY_DOCUMENT_REPLACEMENT_REQUIRED',
+      message: 'برای تغییر اطلاعات هویتی، بارگذاری مدرک جدید الزامی است: ' + labels + '.',
+    });
   }
   if (nextAvatar && nextAvatar.startsWith('data:') && !/^data:image\/(png|jpeg|jpg|webp);/i.test(nextAvatar)) {
     return res.status(400).json({ success: false, message: 'فرمت تصویر پروفایل مجاز نیست.' });
@@ -939,7 +959,7 @@ app.put('/api/users/worker-onboarding', (req, res) => {
       const current = store.getUser(user.id);
       current.name = nextName;
       current.nationalId = nextNationalId;
-      current.birthDate = typeof birthDate === 'string' ? birthDate.trim().slice(0, 20) : current.birthDate;
+      if (typeof birthDate === 'string') current.birthDate = nextBirthDate;
       if (nextAvatar) current.avatar = nextAvatar;
       if (storedDocument) assignDocument(current, storedDocument.documentId);
       current.workerIdentityDocuments = typedSubmission ? nextIdentityDocuments : {};
@@ -948,7 +968,7 @@ app.put('/api/users/worker-onboarding', (req, res) => {
       current.skills = Array.isArray(skills) ? skills.slice(0, 20).map(s => String(s).slice(0, 40)) : current.skills;
       current.bankSheba = nextBankSheba;
       if (nextGender) current.gender = nextGender;
-      current.status = 'PENDING_VERIFICATION';
+      current.status = workerIdentity.submissionStatus(current.status, nextIdentityDocuments, Object.keys(storedIdentityDocuments), previousIdentityDocuments);
       current.isProfileComplete = true;
       return store.updateUser(current);
     });
@@ -3022,6 +3042,7 @@ app.put('/api/admin/workers/:userId/documents/:kind/review', (req, res) => {
     return res.status(409).json({ success: false, message: 'این متخصص در مرحله بررسی مدارک نیست.' });
   }
   const docs = workerIdentity.normalizedDocuments(user.workerIdentityDocuments);
+  const previousDocs = { ...docs };
   const entry = docs[kind];
   if (!entry || !workerDocuments.hasWorkerDocument(entry.documentId)) {
     return res.status(404).json({ success: false, message: 'فایل مدرک یافت نشد.' });
@@ -3031,8 +3052,8 @@ app.put('/api/admin/workers/:userId/documents/:kind/review', (req, res) => {
   }
   docs[kind] = { ...entry, review };
   user.workerIdentityDocuments = docs;
-  if (review === 'REJECTED') user.status = 'REJECTED';
-  else if (user.status === 'REJECTED' && !Object.values(docs).some(doc => doc.review === 'REJECTED')) user.status = 'PENDING_VERIFICATION';
+  user.status = workerIdentity.submissionStatus(user.status, docs, [kind], previousDocs);
+
   const saved = store.updateUser(user);
   res.set('Cache-Control', 'private, no-store');
   res.json({ success: true, user: adminUserView(saved) });
