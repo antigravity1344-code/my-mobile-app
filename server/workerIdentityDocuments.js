@@ -34,12 +34,15 @@ function normalizedDocuments(value) {
 
 function requiredReplacementKinds(previous, next) {
   const required = new Set();
+  const existingDocs = normalizedDocuments(previous?.workerIdentityDocuments);
   for (const [field, kinds] of Object.entries(FIELD_DOCUMENT_REQUIREMENTS)) {
     const before = typeof previous?.[field] === 'string' ? previous[field].trim() : '';
     const after = typeof next?.[field] === 'string' ? next[field].trim() : '';
-    // Initial registration is not a replacement: require a new document only
-    // when an already-recorded identity value is changed or cleared.
-    if (before && before !== after) for (const kind of kinds) required.add(kind);
+    // An empty initial value is not a replacement unless a matching document
+    // is already on record. Filling a legacy blank must not retain an old approval.
+    if (before !== after) {
+      for (const kind of kinds) if (before || existingDocs[kind]) required.add(kind);
+    }
   }
   return KINDS.filter(kind => required.has(kind));
 }
@@ -55,7 +58,7 @@ function submissionStatus(currentStatus, value, updatedKinds = [], previousValue
       return 'REJECTED';
     }
   }
-  if (KINDS.some(kind => !docs[kind] || docs[kind].review !== 'APPROVED')) return 'PENDING_VERIFICATION';
+  if (currentStatus === 'REJECTED' || KINDS.some(kind => !docs[kind] || docs[kind].review !== 'APPROVED')) return 'PENDING_VERIFICATION';
   return currentStatus;
 }
 

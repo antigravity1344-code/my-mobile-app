@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-it('preserves the approved worker onboarding layout without unapproved input centering', () => {
+it('preserves the approved worker onboarding layout with owner-approved centered field values', () => {
   const screen = readFileSync(join(__dirname, 'WorkerOnboardingScreen.tsx'), 'utf8');
   expect(screen).toContain('<View style={styles.financeDisclosure}>');
   expect(screen.match(/financeDisclosure: \{([^}]*)\}/)?.[1]).toContain('marginBottom: 16');
@@ -17,9 +17,9 @@ it('preserves the approved worker onboarding layout without unapproved input cen
   expect(title).toContain('fontSize: 16');
 
   const input = screen.match(/input: \{([^}]*)\}/)?.[1] ?? '';
-  expect(input).toContain("textAlign: 'right'");
+  expect(input).toContain("textAlign: 'center'");
   const inputInner = screen.match(/inputInner: \{([^}]*)\}/)?.[1] ?? '';
-  expect(inputInner).toContain("textAlign: 'right'");
+  expect(inputInner).toContain("textAlign: 'center'");
   const sheba = screen.match(/shebaInput: \{([^}]*)\}/)?.[1] ?? '';
   expect(sheba).toContain("writingDirection: 'ltr'");
   expect(sheba).toContain("textAlign: 'left'");

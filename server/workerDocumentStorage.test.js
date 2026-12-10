@@ -144,6 +144,12 @@ test('identity field changes require their matching replacement document', () =>
   ), ['birthCertificate']);
 });
 
+test('filling a legacy blank with a matching stored document requires re-verification', () => {
+  const docs = { birthCertificate: { documentId: 'wd_' + '2'.repeat(32), review: 'APPROVED' } };
+  assert.deepEqual(requiredReplacementKinds({ birthDate: '', workerIdentityDocuments: docs }, { birthDate: '1370/01/01' }), ['birthCertificate']);
+  assert.deepEqual(requiredReplacementKinds({ birthDate: '', workerIdentityDocuments: {} }, { birthDate: '1370/01/01' }), []);
+});
+
 test('overall identity status never hides a rejected document', () => {
   const approved = {
     nationalId: { documentId: 'wd_' + '1'.repeat(32), review: 'APPROVED' },
@@ -166,6 +172,9 @@ test('overall identity status never hides a rejected document', () => {
   };
   assert.equal(submissionStatus('REJECTED', partiallyCorrected, [], previouslyRejected), 'REJECTED');
   assert.equal(submissionStatus('REJECTED', partiallyCorrected, ['nationalId'], previouslyRejected), 'PENDING_VERIFICATION');
+  // A final explicit admin correction does not leave the account rejected or activate it.
+  assert.equal(submissionStatus('REJECTED', approved, ['nationalId'], previouslyRejected), 'PENDING_VERIFICATION');
+  assert.equal(submissionStatus('REJECTED', approved, [], previouslyRejected), 'REJECTED');
 
   const twoRejected = {
     ...approved,
@@ -643,6 +652,12 @@ test('worker identity edits require fresh matching documents and preserve unaffe
   for (const kind of ['nationalId', 'birthCertificate', 'criminalRecord']) {
     assert.equal((await review(kind, 'APPROVED')).status, 200);
   }
+  assert.equal(record().status, 'PENDING_VERIFICATION');
+
+  // Exercise the actual admin route: explicit correction returns to pending verification.
+  assert.equal((await review('nationalId', 'REJECTED')).status, 200);
+  assert.equal(record().status, 'REJECTED');
+  assert.equal((await review('nationalId', 'APPROVED')).status, 200);
   assert.equal(record().status, 'PENDING_VERIFICATION');
 
   const noNameDocument = await submit({ name: 'نام جدید', identityDocuments: {} });
