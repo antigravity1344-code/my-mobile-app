@@ -124,7 +124,9 @@ node scripts/device-version.cjs record development worker worker-dev.apk unknown
 - خروجی را به فایل JSON کنار همان APK ذخیره کنید. برای production، Commit کامل ساخت و مقصد https://pakshu.ir/api لازم است. پیش از هر آزمون خودکار، کنترل زیر را اجرا کنید و مرحلهٔ بعد را فقط با کد خروج صفر آغاز کنید. این کنترل فقط‌خواندنی است و برنامه‌ای نصب، اجرا یا حذف نمی‌کند.
 
 ```text
-node scripts/device-version.cjs verify release-production worker SERIAL path/to/worker-release.json
+node scripts/device-version.cjs verify release-production worker SERIAL path/to/worker-release.json path/to/approved-worker.json TRUSTED_REFERENCE_SHA256
 ```
 
 - پس از موفقیت کنترل، SHA باندل داخل اپ، OTA فعال و API همان نشست را نیز مستقل بررسی کنید. برابر بودن APK نصب‌شده با آرشیو به‌تنهایی وضعیت باندل Metro یا OTA را ثابت نمی‌کند.
+
+برای production، ناظر پس از بررسی مستقل شواهد ساخت و مالک پس از تأیید نامزد، مرجعی جدا از شناسنامهٔ آرشیو ثبت می‌کنند. JSON این مرجع باید فیلدهای `kind: paksho-approved-production-v1`، `role`، `packageId`، `commit`، `apkSha256` و `signerSha256` را داشته باشد. SHA-256 خود فایل مرجع را از ثبت تأیید ناظر و مالک بگیرید و همان مقدار را به ابزار بدهید. هشِ محاسبه‌شده از فایلی که همراه APK دریافت کرده‌اید به‌تنهایی مرجع تأیید نیست. ابزار تطابق Commit شناسنامه را با مرجع تأییدشده بررسی می‌کند. انتساب باینری به Commit به شواهد ساخت وابسته است.

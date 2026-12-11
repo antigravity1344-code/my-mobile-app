@@ -88,16 +88,39 @@ function makeRecord(stage, role, apk, commit, serverEnvironment, provenance, too
   return record;
 }
 
-function verify(stage, role, serial, recordPath, tools) {
+function readApprovedReference(bytes, trustedDigest) {
+  requireMatch(/^[a-f0-9]{64}$/.test(trustedDigest || ''), 'The independently supplied approval SHA-256 is required.');
+  const actual = crypto.createHash('sha256').update(bytes).digest('hex');
+  requireMatch(actual === trustedDigest, 'Approved production reference SHA-256 mismatch.');
+  return JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
+}
+
+function verifyApprovedProduction(role, record, artifact, approval) {
+  requireMatch(approval?.kind === 'paksho-approved-production-v1' && approval.role === role,
+    'An independent production approval for this role is required.');
+  requireMatch(approval.commit === record.commit, 'Approved production commit mismatch.');
+  for (const key of ['packageId', 'apkSha256', 'signerSha256']) {
+    requireMatch(approval[key] === artifact[key], 'Approved production mismatch: ' + key);
+  }
+}
+
+function verify(stage, role, serial, recordPath, tools, approvalPath, approvalDigest) {
   requireMatch(/^[A-Za-z0-9._:-]+$/.test(serial), 'An explicit ADB device serial is required.');
   const record = JSON.parse(fs.readFileSync(recordPath, 'utf8').replace(/^\uFEFF/, ''));
   requireMatch(typeof record.filename === 'string' && /^[A-Za-z0-9._-]+\.apk$/.test(record.filename), 'Invalid archive APK filename.');
   const artifact = apkInfo(path.join(path.dirname(recordPath), record.filename), tools);
-  return verifyDevice(stage, role, serial, record, artifact, args => run(tools.adb, args));
+  let approval;
+  if (stage === 'release-production') {
+    requireMatch(fs.realpathSync(recordPath) !== fs.realpathSync(approvalPath),
+      'The production approval must be separate from the archive record.');
+    approval = readApprovedReference(fs.readFileSync(approvalPath), approvalDigest);
+  }
+  return verifyDevice(stage, role, serial, record, artifact, args => run(tools.adb, args), approval);
 }
 
-function verifyDevice(stage, role, serial, record, artifact, execute) {
+function verifyDevice(stage, role, serial, record, artifact, execute, approval) {
   expectedRecord(stage, role, record, artifact);
+  if (stage === 'release-production') verifyApprovedProduction(role, record, artifact, approval);
   const devices = execute(['devices']).split(/\r?\n/);
   requireMatch(devices.some(line => line.trim() === serial + '\tdevice'), 'Requested device is absent or unauthorized.');
   const adb = args => execute(['-s', serial, ...args]);
@@ -115,13 +138,17 @@ function main([mode, stage, role, ...args]) {
   if (mode === 'record' && args.length === 4) {
     return makeRecord(stage, role, ...args, findTools());
   }
-  if (mode === 'verify' && args.length === 2) {
+  if (mode === 'verify' && stage === 'release-production' && args.length === 4) {
+    const [serial, recordPath, approvalPath, approvalDigest] = args;
+    return verify(stage, role, serial, recordPath, findTools(), approvalPath, approvalDigest);
+  }
+  if (mode === 'verify' && stage !== 'release-production' && args.length === 2) {
     return verify(stage, role, ...args, findTools());
   }
-  throw new Error('Use record <stage> <role> <apk> <commit|unknown> <server-environment> <provenance> or verify <stage> <role> <serial> <manifest.json>.');
+  throw new Error('Use record <stage> <role> <apk> <commit|unknown> <server-environment> <provenance> or verify <stage> <role> <serial> <manifest.json> (production also requires <approved-reference.json> <trusted-reference-sha256>).');
 }
 
-module.exports = { verifyDevice };
+module.exports = { verifyDevice, readApprovedReference };
 if (require.main === module) {
   try { console.log(JSON.stringify(main(process.argv.slice(2)), null, 2)); }
   catch (error) {
