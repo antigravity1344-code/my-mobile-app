@@ -646,7 +646,7 @@ const styles = StyleSheet.create({
   extensionAction: { flex: 1 },
   extensionDecline: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.teal },
   extensionDeclineText: { color: colors.teal },
-  completionLabel: { textAlign: 'center' },
+  completionLabel: { textAlign: 'center', marginTop: 12, marginBottom: 4 },
   hoursInput: { width: 116, maxWidth: '100%', alignSelf: 'center', minHeight: 44, textAlign: 'center' },
   completionInput: { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 8, padding: 10, marginVertical: 6, textAlign: 'right', color: '#0f172a' },
   container: { flex: 1, backgroundColor: colors.bg
