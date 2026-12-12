@@ -13,10 +13,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "paksho-worker",
-    "splash": {
-      "resizeMode": "contain",
-      "backgroundColor": "#0f172a"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.paksho.worker"
