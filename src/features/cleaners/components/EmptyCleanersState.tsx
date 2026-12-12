@@ -13,16 +13,16 @@ export const EmptyCleanersState: React.FC<EmptyCleanersStateProps> = ({
   onResetFilters,
 }) => (
   <View style={styles.container}>
-    <Text style={[styles.title, { alignSelf: 'stretch' }]}>
+    <Text style={[styles.title, { alignSelf: 'stretch' }]} typographyRole="heading">
       {isSearching ? 'نظافتچی‌ای با این جستجو پیدا نشد' : 'بازارگاه متخصصین به سرور وصل نیست'}
     </Text>
-    <Text style={[styles.subtitle, { alignSelf: 'stretch' }]}>
+    <Text style={[styles.subtitle, { alignSelf: 'stretch' }]} typographyRole="paragraph">
       {isSearching
         ? 'فیلتر یا عبارت جستجو را تغییر دهید و دوباره تلاش کنید.'
         : 'فهرست نمایشی حذف شده است. سفارش‌ها از مسیر پذیرش متخصص واقعی انجام می‌شود.'}
     </Text>
     <Pressable onPress={onResetFilters} style={styles.button}>
-      <Text style={styles.buttonText}>بازنشانی فیلترها</Text>
+      <Text style={styles.buttonText} typographyRole="preserve">بازنشانی فیلترها</Text>
     </Pressable>
   </View>
 );

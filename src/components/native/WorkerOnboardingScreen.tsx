@@ -129,52 +129,52 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           <View style={styles.statusIconWrapper}>
             <Clock size={40} color="#eab308" />
           </View>
-          <Text style={styles.statusTitle}>مدارک شما در حال بررسی است</Text>
-          <Text style={styles.statusDesc}>
+          <Text style={[styles.statusTitle, { textAlign: 'center' }]} typographyRole="iconHeading">مدارک شما در حال بررسی است</Text>
+          <Text style={styles.statusDesc} typographyRole="paragraph">
             اطلاعات هویتی و مدارک شما توسط مدیریت در حال بررسی است. پس از تأیید نهایی، پنل دریافت سفارش‌ها برای شما فعال خواهد شد.
           </Text>
 
           <View style={styles.timeline}>
             <View style={styles.timelineItem}>
               <CheckCircle2 size={18} color="#16a34a" />
-              <Text style={styles.timelineTextDone}>ثبت‌نام اولیه و ثبت شماره همراه</Text>
+              <Text style={styles.timelineTextDone} typographyRole="preserve">ثبت‌نام اولیه و ثبت شماره همراه</Text>
             </View>
             <View style={styles.timelineItem}>
               <CheckCircle2 size={18} color="#16a34a" />
-              <Text style={styles.timelineTextDone}>تکمیل اطلاعات هویتی و مدارک</Text>
+              <Text style={styles.timelineTextDone} typographyRole="preserve">تکمیل اطلاعات هویتی و مدارک</Text>
             </View>
             <View style={styles.timelineItem}>
               <Clock size={18} color="#eab308" />
-              <Text style={styles.timelineTextActive}>بررسی مدارک (در حال انجام)</Text>
+              <Text style={styles.timelineTextActive} typographyRole="preserve">بررسی مدارک (در حال انجام)</Text>
             </View>
             <View style={styles.timelineItem}>
               <ShieldCheck size={18} color="#94a3b8" />
-              <Text style={styles.timelineTextNext}>تأیید نهایی و شروع کار در اپ</Text>
+              <Text style={styles.timelineTextNext} typographyRole="preserve">تأیید نهایی و شروع کار در اپ</Text>
             </View>
           </View>
           <View style={styles.identityDocumentStatusCard}>
-            <Text style={styles.identityDocumentStatusTitle}>وضعیت مدارک هویتی</Text>
+            <Text style={styles.identityDocumentStatusTitle} typographyRole="heading">وضعیت مدارک هویتی</Text>
             {identityDocumentsLoading ? (
               <ActivityIndicator size="small" color="#0f766e" />
             ) : identityDocumentsError ? (
               <View>
-                <Text style={styles.docHint}>{identityDocumentsError}</Text>
+                <Text style={styles.docHint} typographyRole="paragraph">{identityDocumentsError}</Text>
                 <Pressable onPress={refreshIdentityDocuments}>
-                  <Text style={styles.identityDocumentRetry}>تلاش مجدد برای دریافت وضعیت</Text>
+                  <Text style={styles.identityDocumentRetry} typographyRole="preserve">تلاش مجدد برای دریافت وضعیت</Text>
                 </Pressable>
               </View>
             ) : DOCUMENTS.map(({ kind, label }) => (
               <View key={kind} style={styles.identityDocumentStatusRow}>
-                <Text style={styles.identityDocumentStatusLabel}>{label}</Text>
-                <Text style={styles.identityDocumentStatusValue}>{identityDocumentStatusLabel(existingDocumentStatus[kind])}</Text>
+                <Text style={styles.identityDocumentStatusLabel} typographyRole="heading">{label}</Text>
+                <Text style={styles.identityDocumentStatusValue} typographyRole="preserve">{identityDocumentStatusLabel(existingDocumentStatus[kind])}</Text>
               </View>
             ))}
           </View>
           <Pressable onPress={() => setEditingDocuments(true)} style={styles.editDocumentsButton}>
-            <Text style={styles.submitBtnText}>اصلاح یا تکمیل مدارک</Text>
+            <Text style={styles.submitBtnText} typographyRole="preserve">اصلاح یا تکمیل مدارک</Text>
           </Pressable>
           <Pressable onPress={onLogout} style={styles.logoutButton}>
-            <Text style={styles.logoutText}>خروج از حساب</Text>
+            <Text style={styles.logoutText} typographyRole="preserve">خروج از حساب</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -301,38 +301,38 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
       >
         <Pressable accessibilityRole="button" onPress={onLogout} style={styles.logoutButton}>
-          <Text style={styles.logoutText}>خروج از حساب</Text>
+          <Text style={styles.logoutText} typographyRole="preserve">خروج از حساب</Text>
         </Pressable>
         <View style={styles.formCard}>
           <View style={styles.header}>
             <ShieldCheck size={26} color={colors.teal} style={styles.headerIcon} />
-            <Text style={[styles.title, { alignSelf: 'stretch' }]}>ثبت‌نام و احراز هویت متخصصین</Text>
+            <Text style={[[styles.title, { alignSelf: 'stretch' }], { textAlign: 'center' }]} typographyRole="iconHeading">ثبت‌نام و احراز هویت متخصصین</Text>
           </View>
-          <Text style={styles.subtitle}>
+          <Text style={styles.subtitle} typographyRole="paragraph">
             برای تأیید هویت و فعال شدن حساب، لطفاً اطلاعات زیر را کامل کنید.
           </Text>
 
           <View style={styles.financeDisclosure}>
-            <Text style={styles.financeDisclosureTitle}>شرایط پرداخت و کمیسیون</Text>
-            {commissionPolicyLoading ? <Text style={styles.financeDisclosureRateText}>در حال دریافت درصد جاری از سرور…</Text> : null}
-            {commissionPolicy ? <Text style={styles.financeDisclosureRateText}>درصد جاری کمیسیون: {commissionPolicy.ratePercent}٪</Text> : null}
-            <Text style={styles.financeDisclosureText}>مشتری هزینه کار را مستقیم به شما می‌پردازد. کمیسیون شرکت از اعتبار کیف پول شما کسر می‌شود. اگر مانده کیف پول منفی باشد، امکان پذیرش سفارش جدید</Text>
-            <Text style={styles.financeDisclosureFinalLine}>ندارید.</Text>
-            {commissionPolicyError ? <View><Text accessibilityRole="alert" style={styles.financeDisclosureError}>{commissionPolicyError}</Text><Pressable onPress={() => void refreshCommissionPolicy()} disabled={commissionPolicyLoading}><Text style={styles.financeRetry}>دریافت دوباره</Text></Pressable></View> : null}
+            <Text style={styles.financeDisclosureTitle} typographyRole="heading">شرایط پرداخت و کمیسیون</Text>
+            {commissionPolicyLoading ? <Text style={styles.financeDisclosureRateText} typographyRole="preserve">در حال دریافت درصد جاری از سرور…</Text> : null}
+            {commissionPolicy ? <Text style={styles.financeDisclosureRateText} typographyRole="preserve">درصد جاری کمیسیون: {commissionPolicy.ratePercent}٪</Text> : null}
+            <Text style={styles.financeDisclosureText} typographyRole="paragraph">مشتری هزینه کار را مستقیم به شما می‌پردازد. کمیسیون شرکت از اعتبار کیف پول شما کسر می‌شود. اگر مانده کیف پول منفی باشد، امکان پذیرش سفارش جدید</Text>
+            <Text style={styles.financeDisclosureFinalLine} typographyRole="paragraph">ندارید.</Text>
+            {commissionPolicyError ? <View><Text accessibilityRole="alert" style={styles.financeDisclosureError} typographyRole="paragraph">{commissionPolicyError}</Text><Pressable onPress={() => void refreshCommissionPolicy()} disabled={commissionPolicyLoading}><Text style={styles.financeRetry} typographyRole="preserve">دریافت دوباره</Text></Pressable></View> : null}
           </View>
 
           {user.status === 'REJECTED' && (
-            <Text style={styles.errorText}>مدارک دارای وضعیت «نیازمند اصلاح» را جایگزین کنید. اگر مدرکی ثبت نشده، آن را اضافه کنید. نیازی به ارسال دوبارهٔ مدارک تأییدشده نیست.</Text>
+            <Text style={styles.errorText} typographyRole="paragraph">مدارک دارای وضعیت «نیازمند اصلاح» را جایگزین کنید. اگر مدرکی ثبت نشده، آن را اضافه کنید. نیازی به ارسال دوبارهٔ مدارک تأییدشده نیست.</Text>
           )}
           {errorMsg && (
             <View style={styles.errorBox}>
               <AlertTriangle size={16} color="#b91c1c" />
-              <Text style={styles.errorText}>{errorMsg}</Text>
+              <Text style={styles.errorText} typographyRole="paragraph">{errorMsg}</Text>
             </View>
           )}
 
           {/* نام و نام خانوادگی */}
-          <Text style={styles.label}>نام و نام خانوادگی کامل:</Text>
+          <Text style={styles.label} typographyRole="heading">نام و نام خانوادگی کامل:</Text>
           <View
             onLayout={(e) => {
               fieldY.current.name = e.nativeEvent.layout.y;
@@ -351,7 +351,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           </View>
 
           {/* کد ملی */}
-          <Text style={styles.label}>کد ملی ۱۰ رقمی:</Text>
+          <Text style={styles.label} typographyRole="heading">کد ملی ۱۰ رقمی:</Text>
           <View
             onLayout={(e) => {
               fieldY.current.nationalId = e.nativeEvent.layout.y;
@@ -372,7 +372,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           </View>
 
           {/* تاریخ تولد */}
-          <Text style={styles.label}>تاریخ تولد:</Text>
+          <Text style={styles.label} typographyRole="heading">تاریخ تولد:</Text>
           <View
             onLayout={(e) => {
               fieldY.current.birthDate = e.nativeEvent.layout.y;
@@ -393,8 +393,8 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
 
           {DOCUMENTS.map(({ kind, label }) => (
             <View key={kind}>
-              <Text style={styles.label}>{label}:</Text>
-              <Text style={styles.docHint}>
+              <Text style={styles.label} typographyRole="heading">{label}:</Text>
+              <Text style={styles.docHint} typographyRole="paragraph">
                 {documents[kind]
                   ? 'تصویر جدید انتخاب شده و پس از ارسال جایگزین می‌شود.'
                   : identityDocumentsLoading
@@ -407,27 +407,27 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               </Text>
               {identityDocumentsError ? (
                 <Pressable onPress={refreshIdentityDocuments}>
-                  <Text style={styles.identityDocumentRetry}>تلاش مجدد برای دریافت وضعیت</Text>
+                  <Text style={styles.identityDocumentRetry} typographyRole="preserve">تلاش مجدد برای دریافت وضعیت</Text>
                 </Pressable>
               ) : null}
               <Pressable onPress={() => void handlePickIdDoc(kind)} style={[styles.input, styles.docInput]} disabled={picking !== null || loading}>
                 {picking === kind ? (
                   <View style={styles.docRow}>
                     <ActivityIndicator size="small" color="#0f766e" />
-                    <Text style={styles.docPlaceholder}>در حال آماده‌سازی تصویر...</Text>
+                    <Text style={styles.docPlaceholder} typographyRole="preserve">در حال آماده‌سازی تصویر...</Text>
                   </View>
                 ) : (
-                  <Text style={documents[kind] ? styles.docPickedText : styles.docPlaceholder}>
+                  <Text style={documents[kind] ? styles.docPickedText : styles.docPlaceholder} typographyRole="preserve">
                     {documents[kind] ? 'انتخاب شد: ' + documents[kind]!.label : existingDocumentStatus[kind]?.present ? 'جایگزینی تصویر از گالری' : 'انتخاب تصویر از گالری'}
                   </Text>
                 )}
               </Pressable>
-              <Text style={styles.docHint}>{ID_DOC_SIZE_HINT}</Text>
+              <Text style={styles.docHint} typographyRole="paragraph">{ID_DOC_SIZE_HINT}</Text>
             </View>
           ))}
 
           {/* شهر و محدوده فعالیت */}
-          <Text style={styles.label}>شهر و محدوده فعالیت:</Text>
+          <Text style={styles.label} typographyRole="heading">شهر و محدوده فعالیت:</Text>
           <View
             style={styles.inputWrapper}
             onLayout={(e) => {
@@ -448,7 +448,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           </View>
 
           {/* آدرس محل سکونت */}
-          <Text style={styles.label}>آدرس کامل سکونت:</Text>
+          <Text style={styles.label} typographyRole="heading">آدرس کامل سکونت:</Text>
           <View
             onLayout={(e) => {
               fieldY.current.address = e.nativeEvent.layout.y;
@@ -467,7 +467,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
           </View>
 
           {/* اطلاعات بانکی / شبا */}
-          <Text style={styles.label}>شماره شبا (اختیاری):</Text>
+          <Text style={styles.label} typographyRole="heading">شماره شبا (اختیاری):</Text>
           <View
             style={styles.inputWrapper}
             onLayout={(e) => {
@@ -486,13 +486,13 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               returnKeyType="done"
             />
           </View>
-          <Text style={styles.docHint}>ثبت شبا برای احراز هویت لازم نیست؛ هنگام تسویه‌حساب باید شماره شبای معتبر و متعلق به خودتان ثبت و تأیید شود.</Text>
+          <Text style={styles.docHint} typographyRole="paragraph">ثبت شبا برای احراز هویت لازم نیست؛ هنگام تسویه‌حساب باید شماره شبای معتبر و متعلق به خودتان ثبت و تأیید شود.</Text>
 
           <Pressable onPress={handleSubmitDocs} disabled={loading || picking !== null || commissionPolicyLoading || !commissionPolicy} style={[styles.submitBtn, (commissionPolicyLoading || !commissionPolicy) && styles.submitDisabled]}>
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.submitBtnText}>ارسال مدارک</Text>
+              <Text style={styles.submitBtnText} typographyRole="preserve">ارسال مدارک</Text>
             )}
           </Pressable>
         </View>

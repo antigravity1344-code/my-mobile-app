@@ -89,8 +89,8 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
               <X size={20} color={colors.muted} />
             </Pressable>
             <View style={styles.headerTitleWrap}>
-              <Text style={[styles.headerTitle, { alignSelf: 'stretch' }]}>ثبت نظر و امتیاز</Text>
-              <Text style={[styles.headerSubtitle, { alignSelf: 'stretch' }]}>{order.serviceTitle}</Text>
+              <Text style={[styles.headerTitle, { alignSelf: 'stretch' }]} typographyRole="heading">ثبت نظر و امتیاز</Text>
+              <Text style={[styles.headerSubtitle, { alignSelf: 'stretch' }]} typographyRole="preserve">{order.serviceTitle}</Text>
             </View>
           </View>
 
@@ -102,12 +102,12 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
                   <User size={22} color={colors.teal} />
                 </View>
                 <View style={styles.cleanerInfo}>
-                  <Text style={styles.cleanerName}>{order.cleaner?.name}</Text>
-                  <Text style={styles.cleanerRole}>متخصص اعزامی • {order.serviceTitle}</Text>
+                  <Text style={styles.cleanerName} typographyRole="preserve">{order.cleaner?.name}</Text>
+                  <Text style={styles.cleanerRole} typographyRole="preserve">متخصص اعزامی • {order.serviceTitle}</Text>
                 </View>
                 <View style={styles.ratingBadge}>
                   <Star size={13} color="#f59e0b" fill="#f59e0b" />
-                  <Text style={styles.ratingBadgeText}>{order.cleaner?.rating}</Text>
+                  <Text style={styles.ratingBadgeText} typographyRole="preserve">{order.cleaner?.rating}</Text>
                 </View>
               </View>
             )}
@@ -117,8 +117,8 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
               <View style={styles.reciprocalRatingBox}>
                 <Award size={18} color={colors.teal} />
                 <View style={styles.reciprocalTextWrap}>
-                  <Text style={[styles.reciprocalTitle, { alignSelf: 'stretch' }]}>امتیاز متخصص به شما به عنوان مشتری:</Text>
-                  <Text style={styles.reciprocalScore}>
+                  <Text style={[[styles.reciprocalTitle, { alignSelf: 'stretch' }], { textAlign: 'auto' }]} typographyRole="iconHeading">امتیاز متخصص به شما به عنوان مشتری:</Text>
+                  <Text style={styles.reciprocalScore} typographyRole="preserve">
                     {toPersianDigits(order.ratings.cleanerRating)} از ۵ ستاره • سطح مشتری: {customerTierLabel(order.customerTier) || '—'}
                   </Text>
                 </View>
@@ -127,7 +127,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
 
             {/* Interactive Stars */}
             <View style={styles.starsSection}>
-              <Text style={styles.sectionLabel}>به کیفیت این سفارش چه امتیازی می‌دهید؟</Text>
+              <Text style={styles.sectionLabel} typographyRole="heading">به کیفیت این سفارش چه امتیازی می‌دهید؟</Text>
               <View style={styles.starsRow}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Pressable
@@ -143,7 +143,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
                   </Pressable>
                 ))}
               </View>
-              <Text style={styles.ratingHint}>
+              <Text style={styles.ratingHint} typographyRole="paragraph">
                 {selectedRating === 5
                   ? 'عالی و بی‌نقص'
                   : selectedRating === 4
@@ -160,7 +160,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
 
             {/* Quick Feedback Tags */}
             <View style={styles.tagsSection}>
-              <Text style={styles.sectionLabel}>نقاط قوت کارشناس را انتخاب کنید:</Text>
+              <Text style={styles.sectionLabel} typographyRole="heading">نقاط قوت کارشناس را انتخاب کنید:</Text>
               <View style={styles.tagsRow}>
                 {DEFAULT_TAGS.map((tag) => {
                   const isSelected = selectedTags.includes(tag);
@@ -170,7 +170,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
                       onPress={() => toggleTag(tag)}
                       style={[styles.tag, isSelected && styles.tagSelected]}
                     >
-                      <Text style={[styles.tagText, isSelected && styles.tagTextSelected]}>
+                      <Text style={[styles.tagText, isSelected && styles.tagTextSelected]} typographyRole="preserve">
                         {tag}
                       </Text>
                       {isSelected && <Check size={12} color={colors.teal} />}
@@ -182,7 +182,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
 
             {/* Comment Area */}
             <View style={styles.commentSection}>
-              <Text style={styles.sectionLabel}>توضیحات تکمیلی (اختیاری):</Text>
+              <Text style={styles.sectionLabel} typographyRole="heading">توضیحات تکمیلی (اختیاری):</Text>
               <TextInput
                 value={comment}
                 onChangeText={setComment}
@@ -194,7 +194,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
               />
             </View>
 
-            {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+            {errorMessage ? <Text style={styles.errorText} typographyRole="paragraph">{errorMessage}</Text> : null}
           </ScrollView>
 
           {/* Footer Actions */}
@@ -204,7 +204,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
               onPress={handleSubmit}
               style={[styles.submitBtn, (submitting || alreadyRated) && styles.btnDisabled]}
             >
-              <Text style={styles.submitBtnText}>
+              <Text style={styles.submitBtnText} typographyRole="preserve">
                 {alreadyRated ? 'امتیاز قبلاً ثبت شده' : submitting ? 'در حال ثبت...' : 'ثبت امتیاز و نظر'}
               </Text>
             </Pressable>

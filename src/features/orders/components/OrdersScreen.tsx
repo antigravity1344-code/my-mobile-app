@@ -113,7 +113,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
     <View style={styles.container}>
       {ratingNotice ? (
         <Pressable onPress={() => setRatingNotice(false)} accessibilityRole="button" accessibilityLabel="بستن پیام ثبت امتیاز" style={styles.ratingNotice}>
-          <Text accessibilityLiveRegion="polite" style={styles.ratingNoticeText}>امتیاز ثبت شد.</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.ratingNoticeText} typographyRole="paragraph">امتیاز ثبت شد.</Text>
         </Pressable>
       ) : null}
       {/* Top Header */}
@@ -121,7 +121,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
         <View style={styles.headerRow}>
           <View pointerEvents="none" style={styles.headerSpacer} />
           <View style={styles.headerTitleCol}>
-            <Text style={styles.title}>سفارش‌های من</Text>
+            <Text style={styles.title} typographyRole="heading">سفارش‌های من</Text>
           </View>
           <Pressable
             onPress={() => void refreshOrders()}
@@ -135,7 +135,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
             )}
           </Pressable>
         </View>
-        <Text style={styles.subtitle}>پیگیری وضعیت زنده، مشاهده فاکتورها و ارسال بازخورد</Text>
+        <Text style={styles.subtitle} typographyRole="paragraph">پیگیری وضعیت زنده، مشاهده فاکتورها و ارسال بازخورد</Text>
       </View>
 
       <ScrollView
@@ -149,28 +149,28 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
             <View style={styles.statIconWrap}>
               <PackageCheck size={16} color={colors.teal} />
             </View>
-            <Text style={styles.statNumber}>{formatOrderAmount(stats.totalCount)}</Text>
-            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>کل سفارش‌ها</Text>
+            <Text style={styles.statNumber} typographyRole="preserve">{formatOrderAmount(stats.totalCount)}</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]} typographyRole="heading">کل سفارش‌ها</Text>
           </View>
 
           <View style={[styles.statCard, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
             <View style={styles.statIconWrap}>
               <Clock size={16} color="#d97706" />
             </View>
-            <Text style={[styles.statNumber, { color: '#b45309' }]}>
+            <Text style={[styles.statNumber, { color: '#b45309' }]} typographyRole="preserve">
               {formatOrderAmount(stats.activeCount)}
             </Text>
-            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>جاری و فعال</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]} typographyRole="heading">جاری و فعال</Text>
           </View>
 
           <View style={[styles.statCard, { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' }]}>
             <View style={styles.statIconWrap}>
               <CheckCircle size={16} color="#059669" />
             </View>
-            <Text style={[styles.statNumber, { color: '#047857' }]}>
+            <Text style={[styles.statNumber, { color: '#047857' }]} typographyRole="preserve">
               {formatOrderAmount(stats.completedCount)}
             </Text>
-            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>تکمیل‌شده</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]} typographyRole="heading">تکمیل‌شده</Text>
           </View>
 
           <View style={[styles.statCard, { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }]}>
@@ -182,10 +182,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.6}
-            >
+             typographyRole="preserve">
               {stats.spentMixed ? 'واحدها متفاوت‌اند' : formatStoredAmount(stats.totalSpent, stats.spentCurrencyUnit)}
             </Text>
-            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>مجموع خرید</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]} typographyRole="heading">مجموع خرید</Text>
           </View>
         </View>
 
@@ -219,7 +219,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
         {/* Sort Chips Bar */}
         {showSortMenu && (
           <View style={styles.sortChipsWrap}>
-            <Text style={[styles.sortTitle, { flex: 1 }]}>مرتب‌سازی:</Text>
+            <Text style={[styles.sortTitle, { flex: 1 }]} typographyRole="heading">مرتب‌سازی:</Text>
             {SORT_OPTIONS.map((opt) => (
               <Pressable
                 key={opt.key}
@@ -234,7 +234,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
                     styles.sortChipText,
                     sortOption === opt.key && styles.sortChipTextActive,
                   ]}
-                >
+                 typographyRole="preserve">
                   {opt.label}
                 </Text>
               </Pressable>
@@ -255,13 +255,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.teal} />
-            <Text style={styles.loadingText}>در حال بارگذاری سفارش‌ها...</Text>
+            <Text style={styles.loadingText} typographyRole="paragraph">در حال بارگذاری سفارش‌ها...</Text>
           </View>
         ) : loadError && orders.length === 0 ? (
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>{loadError}</Text>
+            <Text style={styles.loadingText} typographyRole="paragraph">{loadError}</Text>
             <Pressable onPress={() => void refreshOrders()} style={styles.retryBtn} accessibilityRole="button">
-              <Text style={styles.retryText}>تلاش دوباره</Text>
+              <Text style={styles.retryText} typographyRole="preserve">تلاش دوباره</Text>
             </Pressable>
           </View>
         ) : orders.length === 0 ? (

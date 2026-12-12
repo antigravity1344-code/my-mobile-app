@@ -91,16 +91,16 @@ export function WorkerCustomerRequests() {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.title}>درخواست از طرف مشتری</Text>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-      {requests.length === 0 ? <Text style={styles.note}>فعلاً درخواست بازی برای شما نیست.</Text> : null}
+      <Text style={styles.title} typographyRole="heading">درخواست از طرف مشتری</Text>
+      {message ? <Text style={styles.message} typographyRole="paragraph">{message}</Text> : null}
+      {requests.length === 0 ? <Text style={styles.note} typographyRole="paragraph">فعلاً درخواست بازی برای شما نیست.</Text> : null}
       {requests.map((request) => (
         <View key={request.id} style={styles.card}>
-          <Text style={styles.cardTitle}>{titleOf(request.serviceId)}</Text>
-          <Text style={styles.note}>{windowLabel(request.startAt, request.endAt)}</Text>
-          <Text style={styles.note}>{GENDER_LABEL[request.genderPreference] ?? 'بدون ترجیح'}{request.total != null ? ` · ${toPersianDigits(request.total)} تومان` : ''}</Text>
+          <Text style={styles.cardTitle} typographyRole="heading">{titleOf(request.serviceId)}</Text>
+          <Text style={styles.note} typographyRole="paragraph">{windowLabel(request.startAt, request.endAt)}</Text>
+          <Text style={styles.note} typographyRole="paragraph">{GENDER_LABEL[request.genderPreference] ?? 'بدون ترجیح'}{request.total != null ? ` · ${toPersianDigits(request.total)} تومان` : ''}</Text>
           <Pressable accessibilityRole="button" disabled={busyId === request.id} onPress={() => void accept(request.id)} style={[styles.accept, busyId === request.id && styles.disabled]}>
-            <Text style={styles.acceptText}>{busyId === request.id ? 'در حال پذیرش…' : 'پذیرش درخواست'}</Text>
+            <Text style={styles.acceptText} typographyRole="preserve">{busyId === request.id ? 'در حال پذیرش…' : 'پذیرش درخواست'}</Text>
           </Pressable>
         </View>
       ))}

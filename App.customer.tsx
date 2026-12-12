@@ -35,13 +35,13 @@ export default function App() {
     if (mode === 'real') return <ProductionApp />;
     return (
       <View style={previewStyle.container}>
-        <Text style={previewStyle.title}>پاکشو — مشتری</Text>
-        <Text style={previewStyle.note}>نسخه توسعه | حالت پیش‌نمایش کاملاً آزمایشی</Text>
+        <Text style={previewStyle.title} typographyRole="heading">پاکشو — مشتری</Text>
+        <Text style={previewStyle.note} typographyRole="paragraph">نسخه توسعه | حالت پیش‌نمایش کاملاً آزمایشی</Text>
         <Pressable style={previewStyle.button} onPress={() => { beginPreview('customer'); setMode('preview'); }}>
-          <Text style={previewStyle.buttonText}>ورود به پیش‌نمایش بدون پیامک</Text>
+          <Text style={previewStyle.buttonText} typographyRole="preserve">ورود به پیش‌نمایش بدون پیامک</Text>
         </Pressable>
         <Pressable style={previewStyle.button} onPress={() => { endPreview(); setMode('real'); }}>
-          <Text style={previewStyle.buttonText}>ورود واقعی با پیامک</Text>
+          <Text style={previewStyle.buttonText} typographyRole="preserve">ورود واقعی با پیامک</Text>
         </Pressable>
       </View>
     );

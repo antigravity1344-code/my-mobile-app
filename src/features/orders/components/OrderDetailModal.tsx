@@ -205,17 +205,17 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
   const completionNeedsAnswer = order.completion?.status === 'pending' && order.status !== 'CANCEL_REQUESTED';
   const completionBox = order.completion ? (
     <View style={styles.startPromptBox}>
-      <Text style={styles.startPromptTitle}>پایان کار و مبلغ نهایی</Text>
-      {order.completion.actualHours !== null ? <Text style={styles.startPromptDescription}>ساعات واقعی اعلام‌شده: {toPersianDigits(order.completion.actualHours)}</Text> : null}
-      <Text style={styles.startPromptDescription}>مبلغ نهایی اعلام‌شده: {formatStoredAmount(order.completion.finalAmount, order.quoteCurrencyUnit)}</Text>
-      <Text style={styles.startPromptDescription}>{completionStatusText(order.completion.status, 'customer')}</Text>
+      <Text style={styles.startPromptTitle} typographyRole="heading">پایان کار و مبلغ نهایی</Text>
+      {order.completion.actualHours !== null ? <Text style={styles.startPromptDescription} typographyRole="paragraph">ساعات واقعی اعلام‌شده: {toPersianDigits(order.completion.actualHours)}</Text> : null}
+      <Text style={styles.startPromptDescription} typographyRole="paragraph">مبلغ نهایی اعلام‌شده: {formatStoredAmount(order.completion.finalAmount, order.quoteCurrencyUnit)}</Text>
+      <Text style={styles.startPromptDescription} typographyRole="paragraph">{completionStatusText(order.completion.status, 'customer')}</Text>
       {completionNeedsAnswer ? (
         <View style={styles.completionPromptActions}>
           <Pressable accessibilityRole="button" disabled={isRespondingToCompletion} onPress={() => void respondToCompletion('yes')} style={styles.completionPromptYes}>
-            <Text style={styles.startPromptYesText}>{isRespondingToCompletion ? 'در حال ثبت...' : 'تأیید پایان کار و مبلغ'}</Text>
+            <Text style={styles.startPromptYesText} typographyRole="preserve">{isRespondingToCompletion ? 'در حال ثبت...' : 'تأیید پایان کار و مبلغ'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" disabled={isRespondingToCompletion} onPress={() => void respondToCompletion('no')} style={styles.completionPromptNo}>
-            <Text style={styles.startPromptNoText}>موافق نیستم؛ بررسی مدیر</Text>
+            <Text style={styles.startPromptNoText} typographyRole="preserve">موافق نیستم؛ بررسی مدیر</Text>
           </Pressable>
         </View>
       ) : null}
@@ -241,10 +241,10 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             </Pressable>
             <View style={styles.headerTitleWrap}>
               <View style={styles.headerTopRow}>
-                <Text style={[styles.headerTitle, { flex: 1 }]}>جزئیات سفارش</Text>
+                <Text style={[styles.headerTitle, { flex: 1 }]} typographyRole="heading">جزئیات سفارش</Text>
                 <OrderStatusBadge status={order.status} size="sm" />
               </View>
-              {dateLabel !== '—' ? <Text style={[styles.headerSubtitle, { alignSelf: 'stretch' }]}>{dateLabel}</Text> : null}
+              {dateLabel !== '—' ? <Text style={[styles.headerSubtitle, { alignSelf: 'stretch' }]} typographyRole="preserve">{dateLabel}</Text> : null}
             </View>
           </View>
 
@@ -263,29 +263,29 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 <Sparkles size={20} color={colors.teal} />
               </View>
               <View style={styles.serviceTextWrap}>
-                <Text style={styles.serviceTitle}>{displayServiceTitle(order.serviceTitle)}</Text>
+                <Text style={[styles.serviceTitle, { textAlign: 'right' }]} typographyRole="iconHeading">{displayServiceTitle(order.serviceTitle)}</Text>
                 {Boolean(order.serviceSubtitle) && (
-                  <Text style={styles.serviceSubtitle}>{order.serviceSubtitle}</Text>
+                  <Text style={styles.serviceSubtitle} typographyRole="paragraph">{order.serviceSubtitle}</Text>
                 )}
               </View>
             </View>
 
             {/* Tracking Timeline */}
             <View style={styles.card}>
-              <Text style={styles.cardHeading}>وضعیت و پیگیری زنده</Text>
+              <Text style={styles.cardHeading} typographyRole="heading">وضعیت و پیگیری زنده</Text>
               <OrderTrackingTimeline events={order.timeline} />
             </View>
 
             {/* Cleaner Card */}
             {Boolean(order.cleaner) && (
               <View style={styles.card}>
-                <Text style={styles.cardHeading}>اطلاعات متخصص نظافت</Text>
+                <Text style={styles.cardHeading} typographyRole="heading">اطلاعات متخصص نظافت</Text>
                 <View style={styles.cleanerRow}>
                   <View style={styles.cleanerAvatar}>
                     <User size={26} color={colors.teal} />
                   </View>
                   <View style={styles.cleanerInfo}>
-                    <Text style={styles.cleanerName}>
+                    <Text style={styles.cleanerName} typographyRole="preserve">
                       {order.cleaner?.name || 'اطلاعات متخصص روی سفارش ثبت نشده'}
                     </Text>
                     {typeof order.cleaner?.rating === 'number' || typeof order.cleaner?.completedJobsCount === 'number' ? (
@@ -293,13 +293,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                         {typeof order.cleaner?.rating === 'number' ? (
                           <>
                             <Star size={13} color="#f59e0b" fill="#f59e0b" />
-                            <Text style={styles.cleanerRatingText}>
+                            <Text style={styles.cleanerRatingText} typographyRole="preserve">
                               {order.cleaner.rating.toLocaleString('fa-IR')}
                             </Text>
                           </>
                         ) : null}
                         {typeof order.cleaner?.completedJobsCount === 'number' ? (
-                          <Text style={styles.cleanerJobsText}>
+                          <Text style={styles.cleanerJobsText} typographyRole="preserve">
                             ({order.cleaner.completedJobsCount.toLocaleString('fa-IR')} سفارش موفق)
                           </Text>
                         ) : null}
@@ -312,56 +312,56 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
             {/* Booking Details (Time & Address) */}
             <View style={styles.card}>
-              <Text style={styles.cardHeading}>اطلاعات زمان و آدرس</Text>
+              <Text style={styles.cardHeading} typographyRole="heading">اطلاعات زمان و آدرس</Text>
               <View style={styles.infoRow}>
                 <Calendar size={15} color={colors.teal} />
-                <Text style={styles.infoLabel}>تاریخ رزرو:</Text>
-                <Text style={styles.infoValue}>{dateLabel}</Text>
+                <Text style={styles.infoLabel} typographyRole="preserve">تاریخ رزرو:</Text>
+                <Text style={styles.infoValue} typographyRole="preserve">{dateLabel}</Text>
               </View>
               <View style={styles.infoRow}>
                 <Clock size={15} color={colors.teal} />
-                <Text style={styles.infoLabel}>ساعت و مدت:</Text>
-                <Text style={styles.infoValue}>
+                <Text style={styles.infoLabel} typographyRole="preserve">ساعت و مدت:</Text>
+                <Text style={styles.infoValue} typographyRole="preserve">
                   {timeLabel}
                   {durationLabel}
                 </Text>
               </View>
               <View style={styles.infoRow}>
                 <User size={15} color={colors.teal} />
-                <Text style={styles.infoLabel}>جنسیت متخصص:</Text>
-                <Text style={styles.infoValue}>
+                <Text style={styles.infoLabel} typographyRole="preserve">جنسیت متخصص:</Text>
+                <Text style={styles.infoValue} typographyRole="preserve">
                   {GENDER_TITLES[order.genderPreference] || 'بدون ترجیح'}
                 </Text>
               </View>
               {describeServiceOptions(order.serviceId, order.serviceOptions).map((option) => (
                   <View key={option.key} style={styles.infoRow}>
                     <Sparkles size={15} color={colors.teal} />
-                    <Text style={styles.infoLabel}>{option.label}{option.label.endsWith('؟') ? '' : ':'}</Text>
-                    <Text style={styles.infoValue}>{option.value}</Text>
+                    <Text style={styles.infoLabel} typographyRole="preserve">{option.label}{option.label.endsWith('؟') ? '' : ':'}</Text>
+                    <Text style={styles.infoValue} typographyRole="preserve">{option.value}</Text>
                   </View>
                 ))}
               <View style={styles.infoRow}>
                 <Sparkles size={15} color={colors.teal} />
-                <Text style={styles.infoLabel}>تناوب سفارش:</Text>
-                <Text style={styles.infoValue}>
+                <Text style={styles.infoLabel} typographyRole="preserve">تناوب سفارش:</Text>
+                <Text style={styles.infoValue} typographyRole="preserve">
                   {RECURRING_TITLES[order.recurringFrequency] || 'عادی'}
                 </Text>
               </View>
               <View style={styles.infoRow}>
                 <MapPin size={15} color={colors.teal} />
-                <Text style={styles.infoLabel}>محله و نشانی:</Text>
-                <Text style={styles.infoValue}>{addressLine}</Text>
+                <Text style={styles.infoLabel} typographyRole="preserve">محله و نشانی:</Text>
+                <Text style={styles.infoValue} typographyRole="paragraph">{addressLine}</Text>
               </View>
               <View style={styles.infoRow}>
                 <User size={15} color={colors.teal} />
-                <Text style={styles.infoLabel}>مشتری:</Text>
-                <Text style={styles.infoValue}>{recipientLabel}</Text>
+                <Text style={styles.infoLabel} typographyRole="preserve">مشتری:</Text>
+                <Text style={styles.infoValue} typographyRole="preserve">{recipientLabel}</Text>
               </View>
               {order.notes?.trim() ? (
-                <Text style={styles.infoValue}>یادداشت سفارش: {order.notes.trim()}</Text>
+                <Text style={styles.infoValue} typographyRole="paragraph">یادداشت سفارش: {order.notes.trim()}</Text>
               ) : null}
               {order.address?.addressNotes?.trim() ? (
-                <Text style={styles.infoValue}>یادداشت آدرس: {order.address.addressNotes.trim()}</Text>
+                <Text style={styles.infoValue} typographyRole="paragraph">یادداشت آدرس: {order.address.addressNotes.trim()}</Text>
               ) : null}
             </View>
 
@@ -369,21 +369,21 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             <View style={styles.card}>
               <View style={styles.cardHeadingRow}>
                 <View pointerEvents="none" style={styles.sectionHeadingIcon}><Receipt size={17} color="#059669" /></View>
-                <Text style={[styles.cardHeading, styles.sectionHeadingWithIconText]}>صورت‌حساب شفاف</Text>
+                <Text style={[[styles.cardHeading, styles.sectionHeadingWithIconText], { textAlign: 'center' }]} typographyRole="iconHeading">صورت‌حساب شفاف</Text>
               </View>
               <View style={styles.invoiceLine}>
-                <Text style={styles.invoiceLabel}>مبلغ پایه سرویس</Text>
-                <Text style={styles.invoiceValue}>
+                <Text style={styles.invoiceLabel} typographyRole="preserve">مبلغ پایه سرویس</Text>
+                <Text style={styles.invoiceValue} typographyRole="preserve">
                   {formatStoredAmount(subtotal, order.quoteCurrencyUnit)}
                 </Text>
               </View>
 
               {earlyBirdAmount > 0 && (
                 <View style={[styles.invoiceLine, styles.discountRow]}>
-                  <Text style={styles.discountLabel}>
+                  <Text style={styles.discountLabel} typographyRole="preserve">
                     تخفیف رزرو زودهنگام ({toPersianDigits(Math.round(earlyBirdRate * 100))}٪)
                   </Text>
-                  <Text style={styles.discountValue}>
+                  <Text style={styles.discountValue} typographyRole="preserve">
                     -{formatStoredAmount(earlyBirdAmount, order.quoteCurrencyUnit)}
                   </Text>
                 </View>
@@ -391,25 +391,25 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
               {tierAmount > 0 && (
                 <View style={[styles.invoiceLine, styles.discountRow]}>
-                  <Text style={styles.discountLabel}>
+                  <Text style={styles.discountLabel} typographyRole="preserve">
                     تخفیف باشگاه مشتریان (سطح {customerTierLabel(order.customerTier) || '—'})
                   </Text>
-                  <Text style={styles.discountValue}>
+                  <Text style={styles.discountValue} typographyRole="preserve">
                     -{formatStoredAmount(tierAmount, order.quoteCurrencyUnit)}
                   </Text>
                 </View>
               )}
 
               {Boolean(pricing?.recurringDiscountDeferred) && (
-                <Text style={styles.deferredHint}>
+                <Text style={styles.deferredHint} typographyRole="paragraph">
                   💡 تخفیف سفارش دوره‌ای طبق استاندارد از جلسه دوم لحاظ خواهد شد.
                 </Text>
               )}
 
               {recurringAmount > 0 && (
                 <View style={[styles.invoiceLine, styles.discountRow]}>
-                  <Text style={styles.discountLabel}>تخفیف سفارش دوره‌ای</Text>
-                  <Text style={styles.discountValue}>
+                  <Text style={styles.discountLabel} typographyRole="preserve">تخفیف سفارش دوره‌ای</Text>
+                  <Text style={styles.discountValue} typographyRole="preserve">
                     -{formatStoredAmount(recurringAmount, order.quoteCurrencyUnit)}
                   </Text>
                 </View>
@@ -418,8 +418,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               <View style={styles.totalDivider} />
 
               <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>{orderAmountLabel(order.status, order.paymentStatus)}</Text>
-                <Text style={styles.totalValue}>
+                <Text style={styles.totalLabel} typographyRole="preserve">{orderAmountLabel(order.status, order.paymentStatus)}</Text>
+                <Text style={styles.totalValue} typographyRole="preserve">
                   {formatStoredAmount(totalAmount, order.quoteCurrencyUnit)}
                 </Text>
               </View>
@@ -432,7 +432,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 ) : (
                   <Clock size={13} color="#d97706" />
                 )}
-                <Text style={styles.paymentStatusText}>
+                <Text style={styles.paymentStatusText} typographyRole="preserve">
                   وضعیت پرداخت: {paymentDisplay.label} • روش: {order.paymentMethod === 'ONLINE' ? 'اینترنتی' : 'نقدی'}
                 </Text>
               </View>
@@ -443,7 +443,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {/* Ratings / Feedback Section */}
             {Boolean(order.ratings?.customerRating) && (
               <View style={styles.card}>
-                <Text style={styles.cardHeading}>نظر و امتیاز شما</Text>
+                <Text style={styles.cardHeading} typographyRole="heading">نظر و امتیاز شما</Text>
                 <View style={styles.ratingStarsRow}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star
@@ -453,12 +453,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                       fill={star <= (order.ratings?.customerRating || 0) ? '#f59e0b' : 'transparent'}
                     />
                   ))}
-                  <Text style={styles.ratingScoreText}>
+                  <Text style={styles.ratingScoreText} typographyRole="preserve">
                     {toPersianDigits(order.ratings?.customerRating ?? '')} از ۵
                   </Text>
                 </View>
                 {Boolean(order.ratings?.customerComment) && (
-                  <Text style={styles.commentText}>
+                  <Text style={styles.commentText} typographyRole="paragraph">
                     «{order.ratings?.customerComment}»
                   </Text>
                 )}
@@ -466,7 +466,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   <View style={styles.tagsContainer}>
                     {order.ratings?.customerTags?.map((tag) => (
                       <View key={tag} style={styles.tagBadge}>
-                        <Text style={styles.tagBadgeText}>{tag}</Text>
+                        <Text style={styles.tagBadgeText} typographyRole="preserve">{tag}</Text>
                       </View>
                     ))}
                   </View>
@@ -479,9 +479,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               <View style={styles.cancelBox}>
                 <View style={styles.cancelBoxTitleRow}>
                   <View pointerEvents="none" style={styles.sectionHeadingIcon}><AlertTriangle size={18} color="#b91c1c" /></View>
-                  <Text style={[styles.cancelBoxTitle, styles.sectionHeadingWithIconText]}>تأیید لغو سفارش</Text>
+                  <Text style={[[styles.cancelBoxTitle, styles.sectionHeadingWithIconText], { textAlign: 'center' }]} typographyRole="iconHeading">تأیید لغو سفارش</Text>
                 </View>
-                <Text style={styles.cancelBoxDesc}>
+                <Text style={styles.cancelBoxDesc} typographyRole="paragraph">
                   {cancelPreview || 'آیا از لغو این سفارش اطمینان دارید؟ در صورت لغو، هماهنگی‌های انجام شده با کارشناس متوقف خواهد شد.'}
                 </Text>
                 <TextInput
@@ -498,7 +498,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                     onPress={handleConfirmCancel}
                     style={styles.confirmCancelBtn}
                   >
-                    <Text style={styles.confirmCancelText}>
+                    <Text style={styles.confirmCancelText} typographyRole="preserve">
                       {isCancelling ? 'در حال لغو...' : pendingQuote ? 'تأیید و ثبت درخواست' : 'بله، سفارش لغو شود'}
                     </Text>
                   </Pressable>
@@ -506,7 +506,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                     onPress={() => setShowCancelPrompt(false)}
                     style={styles.abortCancelBtn}
                   >
-                    <Text style={styles.abortCancelText}>انصراف</Text>
+                    <Text style={styles.abortCancelText} typographyRole="preserve">انصراف</Text>
                   </Pressable>
                 </View>
               </View>
@@ -517,8 +517,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           {/* Customer confirmation is independent of cancellation and completion. */}
           {order.startPrompt && order.startPromptEventId && order.status !== 'CANCEL_REQUESTED' ? (
             <View style={styles.startPromptBox}>
-              <Text style={styles.startPromptTitle}>تأیید شروع کار</Text>
-              <Text style={styles.startPromptDescription}>
+              <Text style={styles.startPromptTitle} typographyRole="heading">تأیید شروع کار</Text>
+              <Text style={styles.startPromptDescription} typographyRole="paragraph">
                 {order.startPrompt === 'confirm_report'
                   ? 'متخصص اعلام کرده کار را شروع کرده است. آیا این موضوع را تأیید می‌کنید؟'
                   : 'آیا متخصص کار سفارش شما را شروع کرده است؟'}
@@ -531,7 +531,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   onPress={() => void respondToStart('yes')}
                   style={styles.startPromptYes}
                 >
-                  <Text style={styles.startPromptYesText}>{isRespondingToStart ? 'در حال ثبت...' : 'بله، شروع شده'}</Text>
+                  <Text style={styles.startPromptYesText} typographyRole="preserve">{isRespondingToStart ? 'در حال ثبت...' : 'بله، شروع شده'}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -540,21 +540,21 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   onPress={() => void respondToStart('no')}
                   style={styles.startPromptNo}
                 >
-                  <Text style={styles.startPromptNoText}>خیر، شروع نشده</Text>
+                  <Text style={styles.startPromptNoText} typographyRole="preserve">خیر، شروع نشده</Text>
                 </Pressable>
               </View>
             </View>
           ) : null}
           {extension && (extension.canRequest || pendingExtension) ? (
             <View style={styles.startPromptBox}>
-              <Text style={styles.startPromptTitle}>یک ساعت اضافه</Text>
-              <Text style={styles.startPromptDescription}>هزینهٔ تمدید: {formatStoredAmount(pendingExtension?.amount ?? extension.rate, order.quoteCurrencyUnit)}</Text>
-              <Text style={styles.startPromptDescription}>جمع با تمدید: {formatStoredAmount(pendingExtension?.total ?? extension.total + extension.rate, order.quoteCurrencyUnit)}</Text>
-              {extension.lastStatus === "approved" && !pendingExtension ? <Text style={styles.startPromptDescription}>متخصص تمدید قبلی را پذیرفت.</Text> : null}
-              {extension.lastStatus === "denied" && !pendingExtension ? <Text style={styles.startPromptDescription}>متخصص تمدید قبلی را نپذیرفت.</Text> : null}
-              {pendingExtension ? <Text style={styles.startPromptDescription}>در انتظار پاسخ متخصص</Text> : (
+              <Text style={styles.startPromptTitle} typographyRole="heading">یک ساعت اضافه</Text>
+              <Text style={styles.startPromptDescription} typographyRole="paragraph">هزینهٔ تمدید: {formatStoredAmount(pendingExtension?.amount ?? extension.rate, order.quoteCurrencyUnit)}</Text>
+              <Text style={styles.startPromptDescription} typographyRole="paragraph">جمع با تمدید: {formatStoredAmount(pendingExtension?.total ?? extension.total + extension.rate, order.quoteCurrencyUnit)}</Text>
+              {extension.lastStatus === "approved" && !pendingExtension ? <Text style={styles.startPromptDescription} typographyRole="paragraph">متخصص تمدید قبلی را پذیرفت.</Text> : null}
+              {extension.lastStatus === "denied" && !pendingExtension ? <Text style={styles.startPromptDescription} typographyRole="paragraph">متخصص تمدید قبلی را نپذیرفت.</Text> : null}
+              {pendingExtension ? <Text style={styles.startPromptDescription} typographyRole="paragraph">در انتظار پاسخ متخصص</Text> : (
                 <Pressable accessibilityRole="button" disabled={isRespondingToExtension} onPress={() => void requestExtension()} style={styles.completionPromptYes}>
-                  <Text style={styles.startPromptYesText}>درخواست یک ساعت اضافه</Text>
+                  <Text style={styles.startPromptYesText} typographyRole="preserve">درخواست یک ساعت اضافه</Text>
                 </Pressable>
               )}
             </View>
@@ -572,7 +572,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 style={styles.footerRatingBtn}
               >
                 <Star size={16} color="#fff" />
-                <Text style={styles.footerRatingText}>
+                <Text style={styles.footerRatingText} typographyRole="preserve">
                   {order.ratings?.customerRating ? 'امتیاز ثبت شده' : 'ثبت امتیاز برای متخصص'}
                 </Text>
               </Pressable>
@@ -583,13 +583,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 onPress={() => setShowCancelPrompt(true)}
                 style={styles.footerCancelBtn}
               >
-                <Text style={styles.footerCancelText}>لغو این سفارش</Text>
+                <Text style={styles.footerCancelText} typographyRole="preserve">لغو این سفارش</Text>
               </Pressable>
             )}
 
             <Pressable onPress={handleCallSupport} style={styles.footerSupportBtn}>
               <Phone size={16} color={colors.tealDark} />
-              <Text style={styles.footerSupportText}>تماس با پشتیبانی</Text>
+              <Text style={styles.footerSupportText} typographyRole="preserve">تماس با پشتیبانی</Text>
             </Pressable>
           </View>
         </View>

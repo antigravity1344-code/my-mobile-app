@@ -22,9 +22,9 @@ export function SourceIdentityBadge({ role, mode }: { role: IdentityRole; mode: 
   return (
     <View style={[styles.container, { paddingBottom: 6 + (initialWindowMetrics?.insets.bottom || 0) }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="جزئیات نسخه اجرا" onPress={() => setExpanded(!expanded)}>
-        <Text style={styles.label}>نسخه اجرا: {roleLabel} · {modeLabel} · {identity.shortCommit} · {identity.state}</Text>
+        <Text style={styles.label} typographyRole="preserve">نسخه اجرا: {roleLabel} · {modeLabel} · {identity.shortCommit} · {identity.state}</Text>
       </Pressable>
-      {expanded ? <Text selectable style={styles.details}>{identity.details}\n{updateDetails}</Text> : null}
+      {expanded ? <Text selectable style={styles.details} typographyRole="preserve">{identity.details}\n{updateDetails}</Text> : null}
     </View>
   );
 }

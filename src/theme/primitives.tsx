@@ -13,9 +13,9 @@ export function ScreenHeader({
 }: { title: string; subtitle?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ gap: 4, paddingBottom: 8 }, style]}>
-      <Text style={[type.bold, { fontSize: 22, color: colors.text, textAlign: 'center' }]}>{title}</Text>
+      <Text style={[type.bold, { fontSize: 22, color: colors.text, textAlign: 'center' }]} typographyRole="heading">{title}</Text>
       {subtitle ? (
-        <Text style={[type.regular, { fontSize: 13, color: colors.muted, textAlign: 'right', lineHeight: 22 }]}>
+        <Text style={[type.regular, { fontSize: 13, color: colors.muted, textAlign: 'right', lineHeight: 22 }]} typographyRole="paragraph">
           {subtitle}
         </Text>
       ) : null}
@@ -39,7 +39,7 @@ export function Card({ children, style }: Children & { style?: StyleProp<ViewSty
 }
 
 export function SectionTitle({ children, style }: Children & { style?: StyleProp<TextStyle> }) {
-  return <Text style={[type.semibold, { fontSize: 16, color: colors.text, textAlign: 'center' }, style]}>{children}</Text>;
+  return <Text style={[type.semibold, { fontSize: 16, color: colors.text, textAlign: 'center' }, style]} typographyRole="heading">{children}</Text>;
 }
 
 type ButtonProps = {
@@ -76,7 +76,7 @@ export function PrimaryButton({ label, onPress, disabled, icon, style, accessibi
       ]}
     >
       {icon}
-      <Text style={[type.bold, { fontSize: 15, color: colors.white }]}>{label}</Text>
+      <Text style={[type.bold, { fontSize: 15, color: colors.white }]} typographyRole="preserve">{label}</Text>
     </Pressable>
   );
 }
@@ -107,7 +107,7 @@ export function SecondaryButton({ label, onPress, disabled, icon, style, accessi
       ]}
     >
       {icon}
-      <Text style={[type.semibold, { fontSize: 15, color: colors.tealDark }]}>{label}</Text>
+      <Text style={[type.semibold, { fontSize: 15, color: colors.tealDark }]} typographyRole="preserve">{label}</Text>
     </Pressable>
   );
 }
@@ -125,7 +125,7 @@ export function Badge({ label, tone = 'teal', style }: { label: string; tone?: B
   const t = BADGE_TONES[tone];
   return (
     <View style={[{ backgroundColor: t.bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' }, style]}>
-      <Text style={[type.semibold, { fontSize: 12, color: t.fg }]}>{label}</Text>
+      <Text style={[type.semibold, { fontSize: 12, color: t.fg }]} typographyRole="preserve">{label}</Text>
     </View>
   );
 }

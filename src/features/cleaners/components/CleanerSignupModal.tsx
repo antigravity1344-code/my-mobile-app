@@ -27,12 +27,12 @@ export const CleanerSignupModal: React.FC = () => {
             <Pressable onPress={closeSignup} style={styles.closeBtn}>
               <X size={18} color="#334155" />
             </Pressable>
-            <Text style={[styles.headerTitle, { flex: 1 }]}>ثبت‌نام نظافتچی</Text>
+            <Text style={[styles.headerTitle, { flex: 1 }]} typographyRole="heading">ثبت‌نام نظافتچی</Text>
             <View style={styles.closeBtn} />
           </View>
 
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            <Text style={styles.intro}>
+            <Text style={styles.intro} typographyRole="paragraph">
               ادامه ثبت‌نام و احراز هویت فقط پس از تایید همه قوانین لغو ممکن است. هیچ پیش‌فرضی تیک
               نخورده است.
             </Text>
@@ -49,8 +49,8 @@ export const CleanerSignupModal: React.FC = () => {
                     {accepted ? <Check size={14} color="#fff" /> : null}
                   </View>
                   <View style={styles.ruleCopy}>
-                    <Text style={styles.ruleTitle}>{rule.title}</Text>
-                    <Text style={styles.ruleDescription}>{rule.description}</Text>
+                    <Text style={[styles.ruleTitle, { textAlign: 'right' }]} typographyRole="iconHeading">{rule.title}</Text>
+                    <Text style={styles.ruleDescription} typographyRole="paragraph">{rule.description}</Text>
                   </View>
                 </Pressable>
               );
@@ -69,25 +69,25 @@ export const CleanerSignupModal: React.FC = () => {
                 {signupConsent.acceptedIdentityCheck ? <Check size={14} color="#fff" /> : null}
               </View>
               <View style={styles.ruleCopy}>
-                <Text style={styles.ruleTitle}>تایید فرآیند احراز هویت</Text>
-                <Text style={styles.ruleDescription}>
+                <Text style={[styles.ruleTitle, { textAlign: 'right' }]} typographyRole="iconHeading">تایید فرآیند احراز هویت</Text>
+                <Text style={styles.ruleDescription} typographyRole="paragraph">
                   بدون این تایید، پروفایل نظافتچی فعال و احراز هویت‌شده نمی‌شود.
                 </Text>
               </View>
             </Pressable>
 
             {signupErrors.map((error) => (
-              <Text key={error} style={styles.error}>
+              <Text key={error} style={styles.error} typographyRole="paragraph">
                 {error}
               </Text>
             ))}
 
             {signupSuccess ? (
-              <Text style={styles.success}>قوانین تایید شد. ادامه ثبت‌نام مجاز است.</Text>
+              <Text style={styles.success} typographyRole="paragraph">قوانین تایید شد. ادامه ثبت‌نام مجاز است.</Text>
             ) : null}
 
             <Pressable onPress={submitSignupConsent} style={styles.submitBtn}>
-              <Text style={styles.submitBtnText}>بررسی تایید قوانین</Text>
+              <Text style={styles.submitBtnText} typographyRole="preserve">بررسی تایید قوانین</Text>
             </Pressable>
           </ScrollView>
         </View>

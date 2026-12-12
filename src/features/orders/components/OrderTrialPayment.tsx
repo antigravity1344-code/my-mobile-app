@@ -74,13 +74,13 @@ export function OrderTrialPayment({ orderId }: { orderId: string }) {
   };
 
   return <View style={styles.panel}>
-    <Text style={[styles.heading, styles.panelTitle]}>پرداخت آزمایشی تفتان</Text>
-    <Text style={styles.text}>این آزمون به بانک وصل نیست و هیچ مبلغی کسر نمی‌شود.</Text>
-    {started ? <Text style={styles.text}>مبلغ آزمایشی: {amountText}</Text> : null}
-    {receipt ? <Text accessibilityLiveRegion="polite" style={styles.text}>رسید آزمایشی صادر شد: {receipt}</Text> : null}
-    {message ? <Text accessibilityLiveRegion="polite" style={styles.text}>{message}</Text> : null}
+    <Text style={[styles.heading, styles.panelTitle]} typographyRole="heading">پرداخت آزمایشی تفتان</Text>
+    <Text style={styles.text} typographyRole="paragraph">این آزمون به بانک وصل نیست و هیچ مبلغی کسر نمی‌شود.</Text>
+    {started ? <Text style={styles.text} typographyRole="paragraph">مبلغ آزمایشی: {amountText}</Text> : null}
+    {receipt ? <Text accessibilityLiveRegion="polite" style={styles.text} typographyRole="paragraph">رسید آزمایشی صادر شد: {receipt}</Text> : null}
+    {message ? <Text accessibilityLiveRegion="polite" style={styles.text} typographyRole="paragraph">{message}</Text> : null}
     {!receipt ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => void proceed()} style={styles.button}>
-      <Text style={styles.heading}>{busy ? 'در حال بررسی…' : started ? 'دریافت رسید آزمایشی' : 'شروع پرداخت آزمایشی'}</Text>
+      <Text style={styles.heading} typographyRole="preserve">{busy ? 'در حال بررسی…' : started ? 'دریافت رسید آزمایشی' : 'شروع پرداخت آزمایشی'}</Text>
     </Pressable> : null}
   </View>;
 }

@@ -42,8 +42,8 @@ export const CleanersScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTitleCol}>
-          <Text style={[styles.title, { alignSelf: 'stretch' }]}>بازارگاه نظافتچی‌ها</Text>
-          <Text style={[styles.subtitle, { alignSelf: 'stretch' }]}>انتخاب آزاد متخصص بدون پیش‌پرداخت و بیعانه</Text>
+          <Text style={[styles.title, { alignSelf: 'stretch' }]} typographyRole="heading">بازارگاه نظافتچی‌ها</Text>
+          <Text style={[styles.subtitle, { alignSelf: 'stretch' }]} typographyRole="paragraph">انتخاب آزاد متخصص بدون پیش‌پرداخت و بیعانه</Text>
         </View>
         <View style={styles.headerActions}>
           <Pressable onPress={openSignup} style={styles.signupBtn}>
@@ -70,20 +70,20 @@ export const CleanersScreen: React.FC = () => {
       >
         <View style={styles.statsRow}>
           <View style={[styles.statCard, { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }]}>
-            <Text style={styles.statNumber}>{stats.totalCount.toLocaleString('fa-IR')}</Text>
-            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>کل متخصص‌ها</Text>
+            <Text style={styles.statNumber} typographyRole="preserve">{stats.totalCount.toLocaleString('fa-IR')}</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]} typographyRole="heading">کل متخصص‌ها</Text>
           </View>
           <View style={[styles.statCard, { backgroundColor: colors.tealSoft, borderColor: '#B9DCD9' }]}>
-            <Text style={[styles.statNumber, { color: colors.tealDark }]}>
+            <Text style={[styles.statNumber, { color: colors.tealDark }]} typographyRole="preserve">
               {stats.midCount.toLocaleString('fa-IR')}
             </Text>
-            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>متوسط</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]} typographyRole="heading">متوسط</Text>
           </View>
           <View style={[styles.statCard, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
-            <Text style={[styles.statNumber, { color: '#b45309' }]}>
+            <Text style={[styles.statNumber, { color: '#b45309' }]} typographyRole="preserve">
               {stats.vipCount.toLocaleString('fa-IR')}
             </Text>
-            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>VIP</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]} typographyRole="heading">VIP</Text>
           </View>
         </View>
 
@@ -110,7 +110,7 @@ export const CleanersScreen: React.FC = () => {
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.teal} />
-            <Text style={styles.loadingText}>در حال بارگذاری بازارگاه...</Text>
+            <Text style={styles.loadingText} typographyRole="paragraph">در حال بارگذاری بازارگاه...</Text>
           </View>
         ) : cleaners.length === 0 ? (
           <EmptyCleanersState

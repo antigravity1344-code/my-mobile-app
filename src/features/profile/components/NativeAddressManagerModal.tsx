@@ -97,7 +97,7 @@ export const NativeAddressManagerModal: React.FC<Props> = ({ visible, onClose, m
       >
         <View style={[styles.card, { maxHeight: cardMaxHeight }]}>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>{mode === 'main' ? (editAddress ? 'ویرایش آدرس اصلی' : 'ثبت آدرس اصلی') : 'افزودن آدرس دیگر'}</Text>
+            <Text style={styles.headerTitle} typographyRole="heading">{mode === 'main' ? (editAddress ? 'ویرایش آدرس اصلی' : 'ثبت آدرس اصلی') : 'افزودن آدرس دیگر'}</Text>
             <Pressable onPress={resetAndClose} style={styles.closeBtn}>
               <X size={20} color="#64748b" />
             </Pressable>
@@ -112,39 +112,39 @@ export const NativeAddressManagerModal: React.FC<Props> = ({ visible, onClose, m
             nestedScrollEnabled
           >
             <View style={styles.field}>
-              <Text style={styles.label}>عنوان آدرس</Text>
+              <Text style={styles.label} typographyRole="heading">عنوان آدرس</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={title} onChangeText={setTitle} placeholder="مثلاً خانه" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             {visible && <AddressCityPicker value={{ ...cityFields, district, fullAddress }} onSelectCity={city => {
               setCityFields({ cityId: city.id, city: city.name }); if (cityFields.cityId !== city.id) setDistrict('');
             }} onSelectDistrict={setDistrict} />}
             <View style={styles.field}>
-              <Text style={styles.label}>محله</Text>
+              <Text style={styles.label} typographyRole="heading">محله</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={district} onChangeText={setDistrict} placeholder="مثلاً سعادت‌آباد" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>نشانی دقیق</Text>
+              <Text style={styles.label} typographyRole="heading">نشانی دقیق</Text>
               <TextInput multiline value={fullAddress} onChangeText={setFullAddress} placeholder="مثلاً خیابان آزادی، کوچه ۵" placeholderTextColor="#94a3b8" style={[styles.input, styles.textArea]} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>پلاک</Text>
+              <Text style={styles.label} typographyRole="heading">پلاک</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={plaque} onChangeText={setPlaque} placeholder="مثلاً ۱۲" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>واحد</Text>
+              <Text style={styles.label} typographyRole="heading">واحد</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={unit} onChangeText={setUnit} placeholder="مثلاً ۳" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>نام مشتری</Text>
+              <Text style={styles.label} typographyRole="heading">نام مشتری</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={recipientName} onChangeText={setRecipientName} placeholder="مثلاً علی رضایی" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>موبایل مشتری</Text>
+              <Text style={styles.label} typographyRole="heading">موبایل مشتری</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={contactPhone} onChangeText={setContactPhone} placeholder="مثلاً ۰۹۱۲۳۴۵۶۷۸۹" placeholderTextColor="#94a3b8" style={styles.input} keyboardType="phone-pad" />
             </View>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text style={styles.error} typographyRole="paragraph">{error}</Text> : null}
             <Pressable onPress={handleSubmit} style={styles.submit}>
-              <Text style={styles.submitText}>ذخیره آدرس</Text>
+              <Text style={styles.submitText} typographyRole="preserve">ذخیره آدرس</Text>
             </Pressable>
           </ScrollView>
         </View>

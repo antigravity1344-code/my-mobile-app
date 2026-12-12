@@ -76,28 +76,28 @@ export const NativeNotificationsScreen: React.FC<NativeNotificationsScreenProps>
 
   return (
     <ScrollView style={workerAppearance && workerStyles.root} contentContainerStyle={[styles.content, workerAppearance && workerStyles.content]}>
-      <Text style={[styles.title, workerAppearance && workerStyles.title]}>اعلان‌های سفارش</Text>
-      <Text style={[styles.hint, workerAppearance && workerStyles.hint]}>اعلان‌های مربوط به سفارش‌های شما اینجا نمایش داده می‌شود.</Text>
+      <Text style={[styles.title, workerAppearance && workerStyles.title]} typographyRole="heading">اعلان‌های سفارش</Text>
+      <Text style={[styles.hint, workerAppearance && workerStyles.hint]} typographyRole="paragraph">اعلان‌های مربوط به سفارش‌های شما اینجا نمایش داده می‌شود.</Text>
       {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color="#0f766e" />
-          <Text style={[styles.hint, workerAppearance && workerStyles.hint]}>در حال دریافت اعلان‌ها...</Text>
+          <Text style={[styles.hint, workerAppearance && workerStyles.hint]} typographyRole="paragraph">در حال دریافت اعلان‌ها...</Text>
         </View>
       ) : null}
       {error && !loading ? (
         <View style={styles.errorBox}>
-          <Text style={styles.error}>{error}</Text>
+          <Text style={styles.error} typographyRole="paragraph">{error}</Text>
           <Pressable onPress={() => void load()} style={styles.retry} accessibilityRole="button">
-            <Text style={styles.retryText}>تلاش دوباره</Text>
+            <Text style={styles.retryText} typographyRole="preserve">تلاش دوباره</Text>
           </Pressable>
         </View>
       ) : null}
-      {!loading && !error && items.length === 0 ? <Text style={[styles.empty, workerAppearance && workerStyles.empty]}>هنوز اعلانی ندارید.</Text> : null}
+      {!loading && !error && items.length === 0 ? <Text style={[styles.empty, workerAppearance && workerStyles.empty]} typographyRole="paragraph">هنوز اعلانی ندارید.</Text> : null}
       {items.map((item) => (
         <Pressable key={item.id} onPress={() => void openNotification(item)} style={[styles.card, workerAppearance && workerStyles.card, !item.readAt && styles.unread]}>
-          <Text style={styles.cardTitle}>{formatNotificationText(item.title)}</Text>
-          <Text style={styles.body}>{formatNotificationText(item.body)}</Text>
-          <Text style={styles.meta}>{formatJalaliDateTime(item.createdAt, { withTime: true })}</Text>
+          <Text style={styles.cardTitle} typographyRole="heading">{formatNotificationText(item.title)}</Text>
+          <Text style={styles.body} typographyRole="paragraph">{formatNotificationText(item.body)}</Text>
+          <Text style={styles.meta} typographyRole="preserve">{formatJalaliDateTime(item.createdAt, { withTime: true })}</Text>
         </Pressable>
       ))}
     </ScrollView>

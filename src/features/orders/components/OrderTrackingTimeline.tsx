@@ -55,18 +55,18 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({ ev
             <View style={styles.contentCol}>
               <View style={styles.titleRow}>
                 <Text
-                  style={[[
+                  style={[[[
                     styles.title,
                     event.isCurrent && styles.titleCurrent,
                     isCancelled && styles.titleCancelled,
-                  ], { flex: 1 }]}
-                >
+                  ], { flex: 1 }], { textAlign: 'right' }]}
+                 typographyRole="iconHeading">
                   {event.title}
                 </Text>
-                <Text style={styles.timestamp}>{formatJalaliDateTime(event.timestamp, { withTime: true }) || event.timestamp}</Text>
+                <Text style={styles.timestamp} typographyRole="preserve">{formatJalaliDateTime(event.timestamp, { withTime: true }) || event.timestamp}</Text>
               </View>
               {Boolean(event.description) && (
-                <Text style={styles.description}>{event.description}</Text>
+                <Text style={styles.description} typographyRole="paragraph">{event.description}</Text>
               )}
             </View>
           </View>

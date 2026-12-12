@@ -29,19 +29,19 @@ export function AddressCityPicker({ value, onSelectCity, onSelectDistrict }: Pro
   const selected = catalog?.cities.find(city => city.id === value.cityId);
   const neighborhoods = selected?.neighborhoods.filter(name => name.includes(value.district?.trim() || '')) || [];
   return <View style={styles.block}>
-    <Text style={styles.label}>شهر</Text>
-    {!!value.city && <Text style={styles.note}>شهر این نشانی: {value.city}</Text>}
-    {!value.city && !!(value.district || value.fullAddress) && <Text style={styles.note}>شهر این نشانی قبلاً ثبت نشده است؛ می‌توانید آن را انتخاب کنید.</Text>}
+    <Text style={styles.label} typographyRole="heading">شهر</Text>
+    {!!value.city && <Text style={styles.note} typographyRole="paragraph">شهر این نشانی: {value.city}</Text>}
+    {!value.city && !!(value.district || value.fullAddress) && <Text style={styles.note} typographyRole="paragraph">شهر این نشانی قبلاً ثبت نشده است؛ می‌توانید آن را انتخاب کنید.</Text>}
     {loading && <ActivityIndicator color={colors.teal} />}
-    {!!error && <><Text style={styles.note}>{error}</Text><Pressable accessibilityRole="button" onPress={retry}><Text style={styles.link}>تلاش دوباره</Text></Pressable></>}
+    {!!error && <><Text style={styles.note} typographyRole="paragraph">{error}</Text><Pressable accessibilityRole="button" onPress={retry}><Text style={styles.link} typographyRole="preserve">تلاش دوباره</Text></Pressable></>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
       {catalog?.cities.map(city => <Pressable key={city.id} accessibilityRole="button" accessibilityState={{ selected: city.id === value.cityId }}
         aria-pressed={city.id === value.cityId}
-        onPress={() => { if (city.id !== value.cityId || city.name !== value.city) onSelectCity(city); }} style={[styles.chip, city.id === value.cityId && styles.selected]}><Text style={styles.text}>{city.name}</Text></Pressable>)}
+        onPress={() => { if (city.id !== value.cityId || city.name !== value.city) onSelectCity(city); }} style={[styles.chip, city.id === value.cityId && styles.selected]}><Text style={styles.text} typographyRole="preserve">{city.name}</Text></Pressable>)}
     </ScrollView>
-    {!!selected && !selected.neighborhoods.length && <Text style={styles.note}>محله‌ای برای این شهر ثبت نشده است؛ نام محله را در فرم وارد کنید.</Text>}
-    {!!neighborhoods.length && <><Text style={styles.note}>محله‌های ثبت‌شده</Text><ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
-      {neighborhoods.map(name => <Pressable key={name} accessibilityRole="button" onPress={() => onSelectDistrict(name)} style={[styles.chip, value.district === name && styles.selected]}><Text style={styles.text}>{name}</Text></Pressable>)}
+    {!!selected && !selected.neighborhoods.length && <Text style={styles.note} typographyRole="paragraph">محله‌ای برای این شهر ثبت نشده است؛ نام محله را در فرم وارد کنید.</Text>}
+    {!!neighborhoods.length && <><Text style={styles.note} typographyRole="heading">محله‌های ثبت‌شده</Text><ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
+      {neighborhoods.map(name => <Pressable key={name} accessibilityRole="button" onPress={() => onSelectDistrict(name)} style={[styles.chip, value.district === name && styles.selected]}><Text style={styles.text} typographyRole="preserve">{name}</Text></Pressable>)}
     </ScrollView></>}
   </View>;
 }

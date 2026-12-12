@@ -57,11 +57,11 @@ export const OrderFilterTabs: React.FC<OrderFilterTabsProps> = ({
             accessibilityState={{ selected: isActive }}
             style={[styles.tab, isActive && styles.tabActive]}
           >
-            <Text numberOfLines={1} style={[styles.tabText, isActive && styles.tabTextActive]}>
+            <Text numberOfLines={1} style={[styles.tabText, isActive && styles.tabTextActive]} typographyRole="preserve">
               {tab.label}
             </Text>
             <View style={[styles.countBadge, isActive && styles.countBadgeActive]}>
-              <Text numberOfLines={1} style={[styles.countText, isActive && styles.countTextActive]}>
+              <Text numberOfLines={1} style={[styles.countText, isActive && styles.countTextActive]} typographyRole="preserve">
                 {count.toLocaleString('fa-IR')}
               </Text>
             </View>

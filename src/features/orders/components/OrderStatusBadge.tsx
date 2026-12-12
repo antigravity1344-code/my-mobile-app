@@ -116,7 +116,7 @@ export const OrderStatusBadge: React.FC<OrderStatusBadgeProps> = ({
           { color: config.text },
           isSmall && styles.textSm,
         ]}
-      >
+       typographyRole="preserve">
         {config.label}
       </Text>
     </View>

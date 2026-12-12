@@ -32,7 +32,7 @@ describe('«مشتری» instead of «تحویل‌گیرنده/گیرنده»',
     const read = (p: string) => readFileSync(join(root, p), 'utf8');
     expect(read('src/features/orders/components/OrderDetailModal.tsx')).toContain('>مشتری:<');
     const wizard = read('src/components/booking/NativeBookingWizard.tsx');
-    expect(wizard).toContain('<Text style={[styles.heading, styles.centeredText]}>آدرس و مشخصات مشتری</Text>');
+    expect(wizard).toContain('<Text style={[styles.heading, styles.centeredText]} typographyRole="heading">آدرس و مشخصات مشتری</Text>');
     expect(wizard).toContain('>نام مشتری<');
     expect(wizard).toContain('>موبایل مشتری<');
     const sheet = read('src/features/profile/components/NativeAddressManagerModal.tsx');

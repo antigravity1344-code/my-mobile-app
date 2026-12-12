@@ -140,24 +140,24 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
       <ScrollView ref={pageScrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={[styles.hero, workerAppearance && workerStyles.hero]}>
           <HelpCircle size={22} color={workerAppearance ? wc.teal : wc.teal} />
-          <Text style={[[styles.heroTitle, workerAppearance && workerStyles.heroTitle], { alignSelf: 'stretch' }]}>پشتیبانی پاکشو</Text>
-          <Text style={[styles.heroSub, workerAppearance && workerStyles.heroSub]}>{SUPPORT_GREETING}</Text>
-          <Text style={[styles.meta, workerAppearance && workerStyles.meta]}>ساعات پاسخگویی: {SUPPORT_HOURS}</Text>
+          <Text style={[[[styles.heroTitle, workerAppearance && workerStyles.heroTitle], { alignSelf: 'stretch' }], { textAlign: 'right' }]} typographyRole="iconHeading">پشتیبانی پاکشو</Text>
+          <Text style={[styles.heroSub, workerAppearance && workerStyles.heroSub]} typographyRole="paragraph">{SUPPORT_GREETING}</Text>
+          <Text style={[styles.meta, workerAppearance && workerStyles.meta]} typographyRole="preserve">ساعات پاسخگویی: {SUPPORT_HOURS}</Text>
         </View>
 
         <View style={styles.actions}>
           <Pressable onPress={callSupport} style={[styles.primaryBtn, workerAppearance && workerStyles.primaryBtn]}>
             <Phone size={16} color="#fff" />
-            <Text style={styles.primaryBtnText}>تماس با پشتیبانی</Text>
+            <Text style={styles.primaryBtnText} typographyRole="preserve">تماس با پشتیبانی</Text>
           </Pressable>
           <Pressable onPress={() => setComposeOpen(true)} style={[styles.secondaryBtn, workerAppearance && workerStyles.secondaryBtn]}>
             <MessageCircle size={16} color={workerAppearance ? wc.teal : wc.tealDark} />
-            <Text style={[styles.secondaryBtnText, workerAppearance && workerStyles.secondaryBtnText]}>ارسال پیام</Text>
+            <Text style={[styles.secondaryBtnText, workerAppearance && workerStyles.secondaryBtnText]} typographyRole="preserve">ارسال پیام</Text>
           </Pressable>
         </View>
-        <Text style={[styles.phoneHint, workerAppearance && workerStyles.phoneHint]}>شماره: {SUPPORT_PHONE_DISPLAY}</Text>
+        <Text style={[styles.phoneHint, workerAppearance && workerStyles.phoneHint]} typographyRole="paragraph">شماره: {SUPPORT_PHONE_DISPLAY}</Text>
 
-        <Text style={[styles.sectionTitle, workerAppearance && workerStyles.sectionTitle]}>سوالات متداول</Text>
+        <Text style={[styles.sectionTitle, workerAppearance && workerStyles.sectionTitle]} typographyRole="heading">سوالات متداول</Text>
         {faqItems.map((item) => {
           const open = openFaqId === item.id;
           return (
@@ -167,10 +167,10 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
               style={[styles.faqCard, workerAppearance && workerStyles.faqCard, open && styles.faqOpen, open && workerAppearance && workerStyles.faqOpen]}
             >
               <View style={styles.faqHeader}>
-                <Text style={[styles.faqQ, workerAppearance && workerStyles.textMain]}>{item.question}</Text>
+                <Text style={[styles.faqQ, workerAppearance && workerStyles.textMain]} typographyRole="heading">{item.question}</Text>
                 {open ? <ChevronUp size={16} color={workerAppearance ? wc.teal : wc.teal} /> : <ChevronDown size={16} color="#64748b" />}
               </View>
-              {open ? <Text style={[styles.faqA, workerAppearance && workerStyles.textMuted]}>{item.answer}</Text> : null}
+              {open ? <Text style={[styles.faqA, workerAppearance && workerStyles.textMuted]} typographyRole="paragraph">{item.answer}</Text> : null}
             </Pressable>
           );
         })}
@@ -180,33 +180,33 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
           onLayout={(e) => {
             messagesYRef.current = e.nativeEvent.layout.y;
           }}
-        >
+         typographyRole="heading">
           پیام‌های شما
         </Text>
         {error && !composeOpen ? (
           <View style={styles.errorBox}>
-            <Text style={styles.error}>{error}</Text>
+            <Text style={styles.error} typographyRole="paragraph">{error}</Text>
             <Pressable onPress={() => void loadMessages()} style={styles.retry} accessibilityRole="button" disabled={loading} accessibilityState={{ disabled: loading }}>
-              <Text style={styles.retryText}>تلاش دوباره</Text>
+              <Text style={styles.retryText} typographyRole="preserve">تلاش دوباره</Text>
             </Pressable>
           </View>
         ) : null}
         {loading ? (
           <View style={styles.loadingRow}>
             <ActivityIndicator color={workerAppearance ? wc.teal : '#0f766e'} />
-            <Text style={[styles.empty, workerAppearance && workerStyles.empty]}>در حال دریافت پیام‌ها...</Text>
+            <Text style={[styles.empty, workerAppearance && workerStyles.empty]} typographyRole="paragraph">در حال دریافت پیام‌ها...</Text>
           </View>
         ) : !error && messages.length === 0 ? (
-          <Text style={[styles.empty, workerAppearance && workerStyles.empty]}>هنوز پیامی ثبت نشده است.</Text>
+          <Text style={[styles.empty, workerAppearance && workerStyles.empty]} typographyRole="paragraph">هنوز پیامی ثبت نشده است.</Text>
         ) : (
           messages.map((msg) => (
             <View key={msg.id} style={[styles.msgCard, workerAppearance && workerStyles.msgCard]}>
               <View style={styles.msgTop}>
-                <Text style={[styles.msgSubject, workerAppearance && workerStyles.textMain]}>{msg.subject}</Text>
-                <Text style={[styles.msgStatus, workerAppearance && workerStyles.msgStatus]}>در انتظار پاسخ</Text>
+                <Text style={[styles.msgSubject, workerAppearance && workerStyles.textMain]} typographyRole="heading">{msg.subject}</Text>
+                <Text style={[styles.msgStatus, workerAppearance && workerStyles.msgStatus]} typographyRole="preserve">در انتظار پاسخ</Text>
               </View>
-              <Text style={[styles.msgBody, workerAppearance && workerStyles.textMuted]}>{msg.body}</Text>
-              <Text style={[styles.msgMeta, workerAppearance && workerStyles.meta]}>{formatJalaliDateTime(msg.createdAt, { withTime: true })}</Text>
+              <Text style={[styles.msgBody, workerAppearance && workerStyles.textMuted]} typographyRole="paragraph">{msg.body}</Text>
+              <Text style={[styles.msgMeta, workerAppearance && workerStyles.meta]} typographyRole="preserve">{formatJalaliDateTime(msg.createdAt, { withTime: true })}</Text>
             </View>
           ))
         )}
@@ -223,13 +223,13 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
         >
           <View style={[styles.modalCard, workerAppearance && workerStyles.modalCard, { paddingBottom: 16 + sheetLayout.contentBottomInset }]}>
             <View style={styles.modalHeader}>
-              <Text style={[[styles.modalTitle, workerAppearance && workerStyles.textMain], { flex: 1 }]}>پیام به پشتیبانی</Text>
+              <Text style={[[styles.modalTitle, workerAppearance && workerStyles.textMain], { flex: 1 }]} typographyRole="heading">پیام به پشتیبانی</Text>
               <Pressable onPress={() => setComposeOpen(false)} style={styles.closeBtn}>
                 <X size={20} color="#64748b" />
               </Pressable>
             </View>
-            {senderLine ? <Text style={styles.modalHint}>{supportSenderLine(user.phone)}</Text> : null}
-            {workerAppearance && <Text style={workerStyles.fieldLabel}>موضوع</Text>}
+            {senderLine ? <Text style={styles.modalHint} typographyRole="paragraph">{supportSenderLine(user.phone)}</Text> : null}
+            {workerAppearance && <Text style={workerStyles.fieldLabel} typographyRole="heading">موضوع</Text>}
             <TextInput
               {...RTL_SINGLE_LINE_INPUT}
               accessibilityLabel="موضوع"
@@ -239,7 +239,7 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
               placeholderTextColor="#94a3b8"
               style={[styles.input, workerAppearance && workerStyles.input]}
             />
-            {workerAppearance && <Text style={workerStyles.fieldLabel}>متن پیام</Text>}
+            {workerAppearance && <Text style={workerStyles.fieldLabel} typographyRole="heading">متن پیام</Text>}
             <TextInput
               accessibilityLabel="متن پیام"
               value={body}
@@ -249,10 +249,10 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
               style={[styles.input, workerAppearance && workerStyles.input, styles.textArea]}
               multiline
             />
-            {error ? <Text style={[styles.error, styles.modalError]}>{error}</Text> : null}
+            {error ? <Text style={[styles.error, styles.modalError]} typographyRole="paragraph">{error}</Text> : null}
             <Pressable onPress={submitMessage} style={[styles.primaryBtn, workerAppearance && workerStyles.primaryBtn, styles.submitBtn]}>
               <Send size={16} color="#fff" />
-              <Text style={styles.primaryBtnText}>ثبت پیام</Text>
+              <Text style={styles.primaryBtnText} typographyRole="preserve">ثبت پیام</Text>
             </Pressable>
           </View>
         </KeyboardAvoidingView>

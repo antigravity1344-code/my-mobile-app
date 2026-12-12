@@ -57,7 +57,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
           {isRecurring && (
             <View style={styles.recurringTag}>
               <Repeat size={10} color={colors.teal} />
-              <Text style={styles.recurringText}>
+              <Text style={styles.recurringText} typographyRole="preserve">
                 {RECURRING_LABELS[order.recurringFrequency] || 'دوره‌ای'}
               </Text>
             </View>
@@ -67,9 +67,9 @@ export const OrderCard: React.FC<OrderCardProps> = ({
 
       {/* Service Title */}
       <View style={styles.serviceRow}>
-        <Text style={[styles.serviceTitle, { alignSelf: 'stretch' }]}>{displayServiceTitle(order.serviceTitle)}</Text>
+        <Text style={[styles.serviceTitle, { alignSelf: 'stretch' }]} typographyRole="heading">{displayServiceTitle(order.serviceTitle)}</Text>
         {Boolean(order.serviceSubtitle) && (
-          <Text style={[styles.serviceSubtitle, { alignSelf: 'stretch' }]}>{order.serviceSubtitle}</Text>
+          <Text style={[styles.serviceSubtitle, { alignSelf: 'stretch' }]} typographyRole="paragraph">{order.serviceSubtitle}</Text>
         )}
       </View>
 
@@ -77,7 +77,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
       <View style={styles.specsContainer}>
         <View style={styles.specItem}>
           <Calendar size={13} color={colors.muted} />
-          <Text style={styles.specText}>
+          <Text style={styles.specText} typographyRole="preserve">
             {order.dateLabel || [
               order.date?.dayOfWeek,
               order.date?.dayOfMonth,
@@ -90,7 +90,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
 
         <View style={styles.specItem}>
           <Clock size={13} color={colors.muted} />
-          <Text style={styles.specText}>
+          <Text style={styles.specText} typographyRole="preserve">
             {order.timeSlot?.label ||
               [order.timeSlot?.startTime, order.timeSlot?.endTime].filter(Boolean).join(' تا ') ||
               '—'}
@@ -100,7 +100,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
 
         <View style={styles.specItem}>
           <MapPin size={13} color={colors.muted} />
-          <Text style={styles.specText} numberOfLines={1}>
+          <Text style={styles.specText} numberOfLines={1} typographyRole="preserve">
             {order.address?.district || order.address?.fullAddress || '—'}
           </Text>
         </View>
@@ -113,27 +113,27 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             <View style={styles.cleanerAvatar}>
               <User size={13} color={colors.teal} />
             </View>
-            <Text style={styles.cleanerName}>
+            <Text style={styles.cleanerName} typographyRole="preserve">
               {order.cleaner?.name || 'اطلاعات متخصص ثبت نشده'}
             </Text>
             {typeof order.cleaner?.rating === 'number' ? (
               <View style={styles.ratingBadge}>
                 <Star size={11} color="#f59e0b" fill="#f59e0b" />
-                <Text style={styles.ratingText}>
+                <Text style={styles.ratingText} typographyRole="preserve">
                   {order.cleaner.rating.toLocaleString('fa-IR')}
                 </Text>
               </View>
             ) : null}
           </View>
-          <Text style={styles.cleanerRole}>متخصص اعزامی</Text>
+          <Text style={styles.cleanerRole} typographyRole="preserve">متخصص اعزامی</Text>
         </View>
       )}
 
       {/* Price & Actions Row */}
       <View style={styles.footerRow}>
         <View style={styles.priceWrap}>
-          <Text style={styles.priceLabel}>{orderAmountLabel(order.status, order.paymentStatus)}</Text>
-          <Text style={styles.priceValue}>
+          <Text style={styles.priceLabel} typographyRole="preserve">{orderAmountLabel(order.status, order.paymentStatus)}</Text>
+          <Text style={styles.priceValue} typographyRole="preserve">
             {formatStoredAmount(orderDisplayAmount(order, order.pricing?.total), order.quoteCurrencyUnit)}
           </Text>
         </View>
@@ -154,7 +154,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                 color={hasRated ? '#f59e0b' : '#d97706'}
                 fill={hasRated ? '#f59e0b' : 'transparent'}
               />
-              <Text style={styles.rateBtnText}>
+              <Text style={styles.rateBtnText} typographyRole="preserve">
                 {hasRated ? `امتیاز: ${toPersianDigits(order.ratings?.customerRating ?? '')}` : 'ثبت امتیاز'}
               </Text>
             </Pressable>
@@ -168,7 +168,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
               }}
               style={[styles.actionBtn, styles.rateBtn]}
             >
-              <Text style={styles.rateBtnText}>درخواست طلایی</Text>
+              <Text style={styles.rateBtnText} typographyRole="preserve">درخواست طلایی</Text>
             </Pressable>
           )}
 
@@ -180,7 +180,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
               }}
               style={[styles.actionBtn, styles.cancelBtn]}
             >
-              <Text style={styles.cancelBtnText}>لغو</Text>
+              <Text style={styles.cancelBtnText} typographyRole="preserve">لغو</Text>
             </Pressable>
           )}
 
@@ -188,7 +188,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             onPress={() => onPressDetails(order)}
             style={[styles.actionBtn, styles.detailsBtn]}
           >
-            <Text style={styles.detailsBtnText}>جزئیات و پیگیری</Text>
+            <Text style={styles.detailsBtnText} typographyRole="preserve">جزئیات و پیگیری</Text>
             <ChevronLeft size={14} color={colors.teal} />
           </Pressable>
         </View>

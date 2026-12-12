@@ -59,7 +59,7 @@ export function CustomerTabBar({ active, onChange }: Props) {
               <View style={[styles.iconWrap, selected && styles.iconWrapActive]}>
                 <TabIcon tab={tab.key} color={color} active={selected} />
               </View>
-              <Text style={[styles.label, selected ? styles.labelActive : styles.labelIdle]}>{tab.label}</Text>
+              <Text style={[styles.label, selected ? styles.labelActive : styles.labelIdle]} typographyRole="preserve">{tab.label}</Text>
             </Pressable>
           );
         })}

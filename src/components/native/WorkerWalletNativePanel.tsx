@@ -29,30 +29,30 @@ export const WorkerWalletNativePanel: React.FC = () => {
   };
 
   return <View style={styles.container}>
-    <Text style={styles.title}>کیف پول متخصص</Text>
-    <Text style={styles.note}>{WORKER_WALLET_EXPLANATION}</Text>
-    <Text style={styles.note}>{WORKER_MANUAL_TOPUP_HELP}</Text>
-    <Pressable onPress={onTopUp} disabled style={styles.disabledButton} accessibilityRole="button" accessibilityState={{ disabled: true }}><Text style={styles.disabledText}>{WORKER_ONLINE_TOPUP_LABEL}</Text></Pressable>
-    <Text style={styles.note}>{WORKER_ONLINE_TOPUP_HELP}</Text>
-    {notice ? <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text> : null}
-    <Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh} accessibilityRole="button"><Text style={styles.refreshText}>{loading ? 'در حال بارگیری…' : 'بازخوانی کیف پول'}</Text></Pressable>
+    <Text style={styles.title} typographyRole="heading">کیف پول متخصص</Text>
+    <Text style={styles.note} typographyRole="paragraph">{WORKER_WALLET_EXPLANATION}</Text>
+    <Text style={styles.note} typographyRole="paragraph">{WORKER_MANUAL_TOPUP_HELP}</Text>
+    <Pressable onPress={onTopUp} disabled style={styles.disabledButton} accessibilityRole="button" accessibilityState={{ disabled: true }}><Text style={styles.disabledText} typographyRole="preserve">{WORKER_ONLINE_TOPUP_LABEL}</Text></Pressable>
+    <Text style={styles.note} typographyRole="paragraph">{WORKER_ONLINE_TOPUP_HELP}</Text>
+    {notice ? <Text accessibilityRole="alert" style={styles.notice} typographyRole="paragraph">{notice}</Text> : null}
+    <Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh} accessibilityRole="button"><Text style={styles.refreshText} typographyRole="preserve">{loading ? 'در حال بارگیری…' : 'بازخوانی کیف پول'}</Text></Pressable>
     {loading ? <ActivityIndicator accessibilityLabel="در حال بارگیری کیف پول" /> : null}
-    {error ? <View><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh}><Text style={styles.refreshText}>تلاش دوباره</Text></Pressable></View> : null}
+    {error ? <View><Text accessibilityRole="alert" style={styles.error} typographyRole="paragraph">{error}</Text><Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh}><Text style={styles.refreshText} typographyRole="preserve">تلاش دوباره</Text></Pressable></View> : null}
     {wallet ? <>
-      <Text style={styles.section}>مانده‌ها</Text>
-      {wallet.balances.length ? wallet.balances.map((item, index) => <View key={`${item.currencyUnit}-${index}`} style={styles.row}><Text style={styles.amount}>{formatStoredAmount(item.balance, item.currencyUnit)}</Text><Text style={styles.label}>{displayCurrencyUnit(item.currencyUnit)}</Text></View>) : <Text style={styles.note}>مانده‌ای ثبت نشده است.</Text>}
-      <Text style={styles.section}>گردش کیف پول</Text>
+      <Text style={styles.section} typographyRole="heading">مانده‌ها</Text>
+      {wallet.balances.length ? wallet.balances.map((item, index) => <View key={`${item.currencyUnit}-${index}`} style={styles.row}><Text style={styles.amount} typographyRole="preserve">{formatStoredAmount(item.balance, item.currencyUnit)}</Text><Text style={styles.label} typographyRole="preserve">{displayCurrencyUnit(item.currencyUnit)}</Text></View>) : <Text style={styles.note} typographyRole="paragraph">مانده‌ای ثبت نشده است.</Text>}
+      <Text style={styles.section} typographyRole="heading">گردش کیف پول</Text>
       {wallet.transactions.length ? wallet.transactions.map(item => <View key={item.id} style={styles.transaction}>
-        <View style={styles.row}><Text style={styles.amount}>{formatStoredAmount(item.amount, item.currencyUnit)}</Text><Text style={styles.label}>{item.type === 'COMMISSION' ? 'کمیسیون' : 'شارژ'}{item.orderId ? ` · سفارش ${item.orderId}` : ''}</Text></View>
-        <Text style={styles.meta}>{new Date(item.createdAt).toLocaleString('fa-IR')}</Text>
-        {item.grossAmount !== null ? <Text style={styles.meta}>مبلغ کار: {formatStoredAmount(item.grossAmount, item.currencyUnit)}</Text> : null}
-        {item.commissionBaseAmount !== null ? <Text style={styles.meta}>دستمزد مشمول کمیسیون: {formatStoredAmount(item.commissionBaseAmount, item.currencyUnit)}</Text> : null}
-        {item.grossAmount !== null && item.commissionBaseAmount !== null && item.grossAmount > item.commissionBaseAmount ? <Text style={styles.meta}>هزینه ابزار (بدون کمیسیون): {formatStoredAmount(item.grossAmount - item.commissionBaseAmount, item.currencyUnit)}</Text> : null}
-        {item.commissionAmount !== null ? <Text style={styles.meta}>کمیسیون: {formatStoredAmount(item.commissionAmount, item.currencyUnit)}</Text> : null}
-        {item.netAmount !== null ? <Text style={styles.meta}>دریافتی نهایی متخصص: {formatStoredAmount(item.netAmount, item.currencyUnit)}</Text> : null}
-        {item.ratePercent !== null ? <Text style={styles.meta}>درصد کمیسیون: {item.ratePercent}٪</Text> : null}
-      </View>) : <Text style={styles.note}>تراکنشی ثبت نشده است.</Text>}
-      {!wallet.canAcceptNewOrders ? <Text accessibilityRole="alert" style={styles.negative}>به‌دلیل مانده منفی، فعلاً امکان پذیرش سفارش جدید ندارید.</Text> : null}
+        <View style={styles.row}><Text style={styles.amount} typographyRole="preserve">{formatStoredAmount(item.amount, item.currencyUnit)}</Text><Text style={styles.label} typographyRole="preserve">{item.type === 'COMMISSION' ? 'کمیسیون' : 'شارژ'}{item.orderId ? ` · سفارش ${item.orderId}` : ''}</Text></View>
+        <Text style={styles.meta} typographyRole="preserve">{new Date(item.createdAt).toLocaleString('fa-IR')}</Text>
+        {item.grossAmount !== null ? <Text style={styles.meta} typographyRole="preserve">مبلغ کار: {formatStoredAmount(item.grossAmount, item.currencyUnit)}</Text> : null}
+        {item.commissionBaseAmount !== null ? <Text style={styles.meta} typographyRole="preserve">دستمزد مشمول کمیسیون: {formatStoredAmount(item.commissionBaseAmount, item.currencyUnit)}</Text> : null}
+        {item.grossAmount !== null && item.commissionBaseAmount !== null && item.grossAmount > item.commissionBaseAmount ? <Text style={styles.meta} typographyRole="preserve">هزینه ابزار (بدون کمیسیون): {formatStoredAmount(item.grossAmount - item.commissionBaseAmount, item.currencyUnit)}</Text> : null}
+        {item.commissionAmount !== null ? <Text style={styles.meta} typographyRole="preserve">کمیسیون: {formatStoredAmount(item.commissionAmount, item.currencyUnit)}</Text> : null}
+        {item.netAmount !== null ? <Text style={styles.meta} typographyRole="preserve">دریافتی نهایی متخصص: {formatStoredAmount(item.netAmount, item.currencyUnit)}</Text> : null}
+        {item.ratePercent !== null ? <Text style={styles.meta} typographyRole="preserve">درصد کمیسیون: {item.ratePercent}٪</Text> : null}
+      </View>) : <Text style={styles.note} typographyRole="paragraph">تراکنشی ثبت نشده است.</Text>}
+      {!wallet.canAcceptNewOrders ? <Text accessibilityRole="alert" style={styles.negative} typographyRole="paragraph">به‌دلیل مانده منفی، فعلاً امکان پذیرش سفارش جدید ندارید.</Text> : null}
     </> : null}
   </View>;
 };

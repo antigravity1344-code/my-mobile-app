@@ -90,38 +90,38 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
             <Sparkles size={26} color="#fff" />
           </View>
           <View>
-            <Text style={styles.brandTitle}>پاکشو</Text>
-            <Text style={styles.brandSubtitle}>ورود واقعی به سرور (شبیه‌ساز وب)</Text>
+            <Text style={[styles.brandTitle, { textAlign: 'right' }]} typographyRole="iconHeading">پاکشو</Text>
+            <Text style={[styles.brandSubtitle, { textAlign: 'right' }]} typographyRole="iconHeading">ورود واقعی به سرور (شبیه‌ساز وب)</Text>
           </View>
         </View>
 
         <View style={styles.card}>
           <View style={styles.header}>
             <ShieldCheck size={24} color={colors.teal} />
-            <Text style={[styles.title, { flex: 1 }]}>{step === 1 ? 'ورود / ثبت‌نام' : 'تایید کد'}</Text>
+            <Text style={[[styles.title, { flex: 1 }], { textAlign: 'auto' }]} typographyRole="iconHeading">{step === 1 ? 'ورود / ثبت‌نام' : 'تایید کد'}</Text>
           </View>
 
           {errorMessage ? (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text style={styles.errorText} typographyRole="paragraph">{errorMessage}</Text>
             </View>
           ) : null}
           {infoMessage && !errorMessage ? (
             <View style={styles.hintBox}>
-              <Text style={styles.hintText}>{infoMessage}</Text>
+              <Text style={styles.hintText} typographyRole="paragraph">{infoMessage}</Text>
             </View>
           ) : null}
 
           {step === 1 ? (
             <>
-              <Text style={styles.inputLabel}>نقش</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">نقش</Text>
               <View style={styles.roleRow}>
                 <Pressable
                   onPress={() => setSelectedRole('CUSTOMER')}
                   style={[styles.roleChip, selectedRole === 'CUSTOMER' && styles.roleChipActive]}
                 >
                   <User size={14} color={selectedRole === 'CUSTOMER' ? '#fff' : '#64748b'} />
-                  <Text style={[styles.roleChipText, selectedRole === 'CUSTOMER' && styles.roleChipTextActive]}>
+                  <Text style={[styles.roleChipText, selectedRole === 'CUSTOMER' && styles.roleChipTextActive]} typographyRole="preserve">
                     مشتری
                   </Text>
                 </Pressable>
@@ -130,12 +130,12 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
                   style={[styles.roleChip, selectedRole === 'WORKER' && styles.roleChipActive]}
                 >
                   <Briefcase size={14} color={selectedRole === 'WORKER' ? '#fff' : '#64748b'} />
-                  <Text style={[styles.roleChipText, selectedRole === 'WORKER' && styles.roleChipTextActive]}>
+                  <Text style={[styles.roleChipText, selectedRole === 'WORKER' && styles.roleChipTextActive]} typographyRole="preserve">
                     متخصص
                   </Text>
                 </Pressable>
               </View>
-              <Text style={styles.inputLabel}>شماره همراه</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">شماره همراه</Text>
               <View style={styles.inputWrapper}>
                 <Phone size={18} color="#64748b" />
                 <TextInput
@@ -148,12 +148,12 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
                 />
               </View>
               <Pressable onPress={() => void handleNext()} disabled={loading} style={styles.submitButton}>
-                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>ارسال کد</Text>}
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText} typographyRole="preserve">ارسال کد</Text>}
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.inputLabel}>کد ۴ رقمی</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">کد ۴ رقمی</Text>
               <TextInput
                 style={[styles.input, styles.otpInput]}
                 value={otpCode}
@@ -164,10 +164,10 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
                 placeholderTextColor="#94a3b8"
               />
               <Pressable onPress={() => void handleVerify()} disabled={loading} style={styles.submitButton}>
-                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>تایید و ورود</Text>}
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText} typographyRole="preserve">تایید و ورود</Text>}
               </Pressable>
               <Pressable onPress={() => setStep(1)} style={styles.backButton}>
-                <Text style={styles.backButtonText}>تغییر شماره</Text>
+                <Text style={styles.backButtonText} typographyRole="preserve">تغییر شماره</Text>
               </Pressable>
             </>
           )}

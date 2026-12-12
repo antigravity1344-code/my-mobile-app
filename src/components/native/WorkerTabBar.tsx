@@ -63,14 +63,14 @@ export function WorkerTabBar({ active, onChange, newOrdersBadge }: Props) {
                 <TabIcon tab={tab.key} color={color} active={selected} />
                 {badge ? (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText} numberOfLines={1}>{badge}</Text>
+                    <Text style={styles.badgeText} numberOfLines={1} typographyRole="preserve">{badge}</Text>
                   </View>
                 ) : null}
               </View>
               <Text
                 style={[styles.label, selected ? styles.labelActive : styles.labelIdle]}
                 numberOfLines={1}
-              >
+               typographyRole="preserve">
                 {tab.label}
               </Text>
             </Pressable>

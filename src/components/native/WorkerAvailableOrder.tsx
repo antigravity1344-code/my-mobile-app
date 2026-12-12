@@ -38,13 +38,13 @@ export function WorkerAvailableOrderCard({ order, onOpen }: {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.summaryRow}>
-        <Text style={styles.summaryTitle} numberOfLines={1}>{text.service}</Text>
-        <Text style={styles.summaryDistrict} numberOfLines={1}>{text.district}</Text>
+        <Text style={styles.summaryTitle} numberOfLines={1} typographyRole="heading">{text.service}</Text>
+        <Text style={styles.summaryDistrict} numberOfLines={1} typographyRole="preserve">{text.district}</Text>
       </View>
-      <Text style={styles.summaryTime} numberOfLines={1}>{text.time}</Text>
-      {tier ? <Text style={[styles.summaryTier, { backgroundColor: tier.background, color: tier.color, borderColor: tier.border, borderWidth: tier.borderWidth }]}>سطح مشتری: {tier.label}</Text> : null}
-      {text.minimum ? <Text style={styles.summaryPrice}>{text.minimum}</Text> : null}
-      <Text style={styles.summaryPrice} numberOfLines={1} ellipsizeMode="tail">{text.price}</Text>
+      <Text style={styles.summaryTime} numberOfLines={1} typographyRole="preserve">{text.time}</Text>
+      {tier ? <Text style={[styles.summaryTier, { backgroundColor: tier.background, color: tier.color, borderColor: tier.border, borderWidth: tier.borderWidth }]} typographyRole="preserve">سطح مشتری: {tier.label}</Text> : null}
+      {text.minimum ? <Text style={styles.summaryPrice} typographyRole="preserve">{text.minimum}</Text> : null}
+      <Text style={styles.summaryPrice} numberOfLines={1} ellipsizeMode="tail" typographyRole="preserve">{text.price}</Text>
     </Pressable>
   );
 }
@@ -63,26 +63,26 @@ export function WorkerAvailableOrderDetails({ order, busy, loading, notice, onBa
     <View style={styles.screen}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="بازگشت به سفارش‌های جدید" onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>بازگشت</Text>
+          <Text style={styles.backText} typographyRole="preserve">بازگشت</Text>
         </Pressable>
-        <Text accessibilityRole="header" style={styles.heading}>جزئیات سفارش</Text>
+        <Text accessibilityRole="header" style={styles.heading} typographyRole="heading">جزئیات سفارش</Text>
       </View>
       {notice}
       <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
         {loading ? <ActivityIndicator color={colors.teal} /> : null}
         {order && text ? (
           <View style={styles.detailCard}>
-            <Text style={styles.title}>{text.service}</Text>
-            {order.publicTierBadge ? <Text style={styles.meta}>سطح مشتری: {order.publicTierBadge.label}</Text> : null}
-            {order.publicTierBadge?.summary ? <Text style={styles.note}>{order.publicTierBadge.summary}</Text> : null}
-            {order.badge ? <Text style={styles.meta}>{order.badge}</Text> : null}
-            <Text style={styles.meta}>محله: {text.district}</Text>
-            <Text style={styles.meta}>{text.time}</Text>
-            {text.minimum ? <Text style={styles.price}>{text.minimum}</Text> : null}
-            <Text style={styles.price}>{text.price}</Text>
-            {order.detailsNote ? <Text style={styles.meta}>{toPersianDigits(order.detailsNote)}</Text> : null}
-            <Text style={styles.note}>آدرس دقیق و تماس پس از پذیرش نمایش داده می‌شود.</Text>
-            {order.directRequest ? <Text style={styles.note}>این درخواست طلایی فقط برای شماست. اگر نپذیرید، برای دیگران باز نمی‌شود.</Text> : null}
+            <Text style={styles.title} typographyRole="heading">{text.service}</Text>
+            {order.publicTierBadge ? <Text style={styles.meta} typographyRole="preserve">سطح مشتری: {order.publicTierBadge.label}</Text> : null}
+            {order.publicTierBadge?.summary ? <Text style={styles.note} typographyRole="paragraph">{order.publicTierBadge.summary}</Text> : null}
+            {order.badge ? <Text style={styles.meta} typographyRole="preserve">{order.badge}</Text> : null}
+            <Text style={styles.meta} typographyRole="preserve">محله: {text.district}</Text>
+            <Text style={styles.meta} typographyRole="preserve">{text.time}</Text>
+            {text.minimum ? <Text style={styles.price} typographyRole="preserve">{text.minimum}</Text> : null}
+            <Text style={styles.price} typographyRole="preserve">{text.price}</Text>
+            {order.detailsNote ? <Text style={styles.meta} typographyRole="paragraph">{toPersianDigits(order.detailsNote)}</Text> : null}
+            <Text style={styles.note} typographyRole="paragraph">آدرس دقیق و تماس پس از پذیرش نمایش داده می‌شود.</Text>
+            {order.directRequest ? <Text style={styles.note} typographyRole="paragraph">این درخواست طلایی فقط برای شماست. اگر نپذیرید، برای دیگران باز نمی‌شود.</Text> : null}
             {canAcceptWorkerOrder(order.status) ? (
               <Pressable
                 accessibilityRole="button"
@@ -92,9 +92,9 @@ export function WorkerAvailableOrderDetails({ order, busy, loading, notice, onBa
                 onPress={() => onAccept(order)}
                 style={[styles.acceptButton, busy && styles.disabled]}
               >
-                <Text style={styles.acceptText}>{busy ? 'در حال پذیرش...' : 'پذیرش سفارش'}</Text>
+                <Text style={styles.acceptText} typographyRole="preserve">{busy ? 'در حال پذیرش...' : 'پذیرش سفارش'}</Text>
               </Pressable>
-            ) : <Text style={styles.meta}>{workerStatusLabel(order.status)}</Text>}
+            ) : <Text style={styles.meta} typographyRole="preserve">{workerStatusLabel(order.status)}</Text>}
             {order.directRequest && canAcceptWorkerOrder(order.status) && onDecline ? (
               <Pressable
                 accessibilityRole="button"
@@ -104,11 +104,11 @@ export function WorkerAvailableOrderDetails({ order, busy, loading, notice, onBa
                 onPress={() => onDecline(order)}
                 style={[styles.declineButton, busy && styles.disabled]}
               >
-                <Text style={styles.declineText}>نمی‌پذیرم</Text>
+                <Text style={styles.declineText} typographyRole="preserve">نمی‌پذیرم</Text>
               </Pressable>
             ) : null}
           </View>
-        ) : <Text style={styles.meta}>این سفارش دیگر در فهرست سفارش‌های جدید نیست. به فهرست برگردید.</Text>}
+        ) : <Text style={styles.meta} typographyRole="paragraph">این سفارش دیگر در فهرست سفارش‌های جدید نیست. به فهرست برگردید.</Text>}
       </ScrollView>
     </View>
   );

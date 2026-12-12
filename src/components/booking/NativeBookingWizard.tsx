@@ -114,11 +114,11 @@ function ServiceStartingPrice({ service }: { service: CleaningService }) {
     return () => { active = false; clearTimeout(timer); };
   }, [service.id, service.pricingType, hourly, quantity, sofa, mode, tiered, stairs, stairRates]);
 
-  return <Text style={styles.price}>{label}</Text>;
+  return <Text style={styles.price} typographyRole="preserve">{label}</Text>;
 }
 
 function FieldFeedback({ message }: { message?: string | null }) {
-  return message ? <Text style={styles.fieldFeedback} accessibilityLiveRegion="polite">{message}</Text> : null;
+  return message ? <Text style={styles.fieldFeedback} accessibilityLiveRegion="polite" typographyRole="paragraph">{message}</Text> : null;
 }
 
 const StepHeader = ({ step }: { step: number }) => (
@@ -128,9 +128,9 @@ const StepHeader = ({ step }: { step: number }) => (
       return (
         <View key={label} style={styles.stepItem}>
           <View style={[styles.stepCircle, number <= step && styles.stepCircleActive]}>
-            {number < step ? <Check size={16} color={colors.white} /> : <Text style={[styles.stepNumber, number <= step && styles.stepNumberActive]}>{toPersianDigits(number)}</Text>}
+            {number < step ? <Check size={16} color={colors.white} /> : <Text style={[styles.stepNumber, number <= step && styles.stepNumberActive]} typographyRole="preserve">{toPersianDigits(number)}</Text>}
           </View>
-          <Text style={[styles.stepLabel, number === step && styles.stepLabelActive]}>{label}</Text>
+          <Text style={[styles.stepLabel, number === step && styles.stepLabelActive]} typographyRole="preserve">{label}</Text>
         </View>
       );
     })}
@@ -586,7 +586,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
       >
         <View style={styles.brandRow}>
           <View style={styles.brandIcon}><Sparkles size={22} color={colors.white} /></View>
-          <View><Text style={styles.title}>پاکشو</Text><Text style={styles.subtitle}>رزرو خدمات</Text></View>
+          <View><Text style={[styles.title, { textAlign: 'right' }]} typographyRole="iconHeading">پاکشو</Text><Text style={styles.subtitle} typographyRole="paragraph">رزرو خدمات</Text></View>
           <View style={styles.flex} />
           <Pressable
             onPress={handleClosePress}
@@ -603,7 +603,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
         <StepHeader step={booking.step} />
 
         {booking.step === 1 && <View style={styles.section}>
-          <Text style={styles.heading}>خدمت را انتخاب کنید</Text>
+          <Text style={styles.heading} typographyRole="heading">خدمت را انتخاب کنید</Text>
           {!booking.selectedService && <FieldFeedback message="برای ادامه یکی از خدمات را انتخاب کنید." />}
           <View style={styles.serviceGrid}>
             {SERVICES_CATALOG.filter((service) => service.isVisible && isServiceEnabled(service.id)).map((service) => (
@@ -614,7 +614,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                 onPress={() => selectService(service)}
                 style={[styles.card, booking.selectedService?.id === service.id && styles.cardSelected]}
               >
-                <Text style={styles.cardTitle}>{service.title}</Text>
+                <Text style={styles.cardTitle} typographyRole="heading">{service.title}</Text>
                 <ServiceStartingPrice service={service} />
               </Pressable>
             ))}
@@ -622,20 +622,20 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
         </View>}
 
         {booking.step === 2 && <View style={styles.section}>
-          <Text style={[styles.heading, styles.centeredText]}>تاریخ و ساعت</Text>
-          <Text style={styles.earlyBirdHint}>مبلغ نهایی را سرور از تعرفه شرکت محاسبه می‌کند و قبل از ثبت نشان می‌دهد.</Text>
+          <Text style={[styles.heading, styles.centeredText]} typographyRole="heading">تاریخ و ساعت</Text>
+          <Text style={styles.earlyBirdHint} typographyRole="paragraph">مبلغ نهایی را سرور از تعرفه شرکت محاسبه می‌کند و قبل از ثبت نشان می‌دهد.</Text>
           {offerMode && offerDraft && <View style={styles.optionBlock}>
-            <Text style={styles.label}>ساعت پیشنهادی {offerDraft.workerName}</Text>
-            <Text style={[styles.muted, styles.centeredText]}>{booking.selectedDate?.dayOfWeek} {toPersianDigits(booking.selectedDate?.dayOfMonth ?? '')} {booking.selectedDate?.monthName} · از ساعت {toPersianDigits(booking.selectedTimeSlot?.startTime ?? '')}</Text>
-            <Text style={styles.muted}>زمان و تکرار سفارش در این حالت ثابت است. برای زمان دیگر، سفارش عادی ثبت کنید.</Text>
+            <Text style={styles.label} typographyRole="heading">ساعت پیشنهادی {offerDraft.workerName}</Text>
+            <Text style={[styles.muted, styles.centeredText]} typographyRole="paragraph">{booking.selectedDate?.dayOfWeek} {toPersianDigits(booking.selectedDate?.dayOfMonth ?? '')} {booking.selectedDate?.monthName} · از ساعت {toPersianDigits(booking.selectedTimeSlot?.startTime ?? '')}</Text>
+            <Text style={styles.muted} typographyRole="paragraph">زمان و تکرار سفارش در این حالت ثابت است. برای زمان دیگر، سفارش عادی ثبت کنید.</Text>
           </View>}
           {!offerMode && <>
-          <Text style={styles.label}>تاریخ اعزام</Text>
+          <Text style={styles.label} typographyRole="heading">تاریخ اعزام</Text>
           <FieldFeedback message={timingErrors.date} />
           <ScrollView ref={dateStripRef} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={dateStripScroll.onContentSizeChange} contentContainerStyle={[styles.horizontalList, styles.rtlStrip]}>
-            {rtlOrder(dates).map((date) => <Pressable key={date.dateString} onPress={() => { booking.setSelectedDate(date); booking.setSelectedTimeSlot(null); }} style={[styles.dateCard, booking.selectedDate?.dateString === date.dateString && styles.dateSelected]}><Text style={[styles.dateDay, styles.centeredText]}>{date.dayOfWeek}</Text><Text style={[styles.dateNumber, styles.centeredText]}>{toPersianDigits(date.dayOfMonth)}</Text><Text style={[styles.muted, styles.centeredText]}>{date.monthName}</Text></Pressable>)}
+            {rtlOrder(dates).map((date) => <Pressable key={date.dateString} onPress={() => { booking.setSelectedDate(date); booking.setSelectedTimeSlot(null); }} style={[styles.dateCard, booking.selectedDate?.dateString === date.dateString && styles.dateSelected]}><Text style={[styles.dateDay, styles.centeredText]} typographyRole="preserve">{date.dayOfWeek}</Text><Text style={[styles.dateNumber, styles.centeredText]} typographyRole="preserve">{toPersianDigits(date.dayOfMonth)}</Text><Text style={[styles.muted, styles.centeredText]} typographyRole="paragraph">{date.monthName}</Text></Pressable>)}
           </ScrollView>
-          <Text style={styles.label}>ساعت شروع کار</Text>
+          <Text style={styles.label} typographyRole="heading">ساعت شروع کار</Text>
           <FieldFeedback message={timingErrors.time} />
           <View style={styles.slotGrid}>
             {BOOKING_START_SLOTS.map(slot => {
@@ -649,32 +649,32 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                 onPress={() => booking.setSelectedTimeSlot(slot)}
                 style={[styles.slot, selected && styles.cardSelected, disabled && styles.disabled]}
               >
-                <Text style={styles.slotText}>{toPersianDigits(slot.startTime)}</Text>
+                <Text style={styles.slotText} typographyRole="preserve">{toPersianDigits(slot.startTime)}</Text>
               </Pressable>;
             })}
           </View>
           </>}
-          {booking.selectedService?.pricingType === 'hourly' && <><Text style={styles.label}>مدت زمان</Text><View style={styles.durationGrid}>{(offerMode && offerDraft ? offerDurationChoices(offerDraft.startAt, offerDraft.endAt, offerDraft.minHours) : hourlyDurationChoices(booking.selectedService.id)).map((hours) => <Pressable key={hours} onPress={() => booking.setDurationHours(hours)} style={[styles.durationChoice, booking.durationHours === hours && styles.choiceSelected]}><Text style={booking.durationHours === hours ? styles.choiceTextSelected : styles.choiceText}>{toPersianDigits(hours)} ساعت</Text></Pressable>)}</View></>}
+          {booking.selectedService?.pricingType === 'hourly' && <><Text style={styles.label} typographyRole="heading">مدت زمان</Text><View style={styles.durationGrid}>{(offerMode && offerDraft ? offerDurationChoices(offerDraft.startAt, offerDraft.endAt, offerDraft.minHours) : hourlyDurationChoices(booking.selectedService.id)).map((hours) => <Pressable key={hours} onPress={() => booking.setDurationHours(hours)} style={[styles.durationChoice, booking.durationHours === hours && styles.choiceSelected]}><Text style={booking.durationHours === hours ? styles.choiceTextSelected : styles.choiceText} typographyRole="preserve">{toPersianDigits(hours)} ساعت</Text></Pressable>)}</View></>}
           <FieldFeedback message={timingErrors.duration} />
-          {directDraft && <Text style={styles.muted}>درخواست طلایی برای {directDraft.workerName || 'این متخصص'}. قیمتش جدا از سطح متخصص است و فقط همان متخصص آن را می‌بیند.</Text>}
+          {directDraft && <Text style={styles.muted} typographyRole="paragraph">درخواست طلایی برای {directDraft.workerName || 'این متخصص'}. قیمتش جدا از سطح متخصص است و فقط همان متخصص آن را می‌بیند.</Text>}
           {tierLock && <View style={styles.optionBlock}>
-            <Text style={styles.label}>متخصص طلایی (اختیاری)</Text>
-            <Text style={[styles.muted, styles.centeredText]}>برای کارهای حساس و دقیق می‌توانید متخصص طلایی انتخاب کنید. تعرفهٔ طلایی بالاتر است.</Text>
+            <Text style={styles.label} typographyRole="heading">متخصص طلایی (اختیاری)</Text>
+            <Text style={[styles.muted, styles.centeredText]} typographyRole="paragraph">برای کارهای حساس و دقیق می‌توانید متخصص طلایی انتخاب کنید. تعرفهٔ طلایی بالاتر است.</Text>
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: workerTier === 'gold' }}
               onPress={() => setWorkerTier(workerTier === 'gold' ? 'gray' : 'gold')}
               style={[styles.slot, styles.goldenOption, workerTier === 'gold' && styles.cardSelected]}
             >
-              <Text style={styles.slotText}>{workerTier === 'gold' ? '☑ ' : '☐ '}انتخاب متخصص طلایی</Text>
+              <Text style={styles.slotText} typographyRole="preserve">{workerTier === 'gold' ? '☑ ' : '☐ '}انتخاب متخصص طلایی</Text>
             </Pressable>
-            <Text style={[styles.muted, styles.centeredText]} accessibilityLiveRegion="polite">
+            <Text style={[styles.muted, styles.centeredText]} accessibilityLiveRegion="polite" typographyRole="paragraph">
               {workerTier === 'gold' ? 'تعرفهٔ طلایی' : 'تعرفهٔ عادی'}
               {quoteView.status === 'ready' ? ' · ' + formatServerAmount(quoteView.quote.total, quoteView.quote.currencyUnit) : ''}
             </Text>
           </View>}
           {!offerMode && <>
-          <Text style={styles.label}>تکرار سفارش</Text>
+          <Text style={styles.label} typographyRole="heading">تکرار سفارش</Text>
           <View style={styles.choiceRow}>
             {[
               ['ONE_TIME', 'یک‌باره'],
@@ -687,17 +687,17 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                 onPress={() => booking.setRecurringFrequency(value as typeof booking.recurringFrequency)}
                 style={[styles.choice, booking.recurringFrequency === value && styles.choiceSelected]}
               >
-                <Text style={booking.recurringFrequency === value ? styles.choiceTextSelected : styles.choiceText}>{label}</Text>
+                <Text style={booking.recurringFrequency === value ? styles.choiceTextSelected : styles.choiceText} typographyRole="preserve">{label}</Text>
               </Pressable>
             ))}
           </View>
           {booking.recurringFrequency !== 'ONE_TIME' && (
-            <Text style={styles.recurringHint}>
+            <Text style={styles.recurringHint} typographyRole="paragraph">
               تکرار سفارش همراه درخواست فرستاده می‌شود. مبلغ همین سفارش را فقط سرور محاسبه می‌کند.
             </Text>
           )}
           </>}
-          <Text style={styles.label}>یادداشت سفارش (اختیاری)</Text>
+          <Text style={styles.label} typographyRole="heading">یادداشت سفارش (اختیاری)</Text>
           <TextInput
             multiline
             value={booking.notes}
@@ -712,9 +712,9 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
             : booking.selectedService?.configuration.inputs
           )?.map((input) => (
             <View key={input.id} style={styles.optionBlock}>
-              <Text style={styles.label}>{input.label}</Text>
+              <Text style={styles.label} typographyRole="heading">{input.label}</Text>
               {input.type === 'number' && <TextInput keyboardType="numeric" placeholder={input.id === 'floors' ? 'مثال: ۴' : 'مثال: ۰'} placeholderTextColor="#94a3b8" value={String(booking.serviceOptions[input.id] ?? '')} onChangeText={(value) => { const digits = normalizePersianDigits(value).replace(/\D/g, ''); booking.setServiceOption(input.id, digits ? Number(digits) : ''); }} style={styles.input} />}
-              {input.type === 'select' && <View style={styles.choiceRow}>{input.options?.map((option) => <Pressable key={option} onPress={() => booking.setServiceOption(input.id, option)} style={[styles.choice, booking.serviceOptions[input.id] === option && styles.choiceSelected]}><Text style={booking.serviceOptions[input.id] === option ? styles.choiceTextSelected : styles.choiceText}>{option}</Text></Pressable>)}</View>}
+              {input.type === 'select' && <View style={styles.choiceRow}>{input.options?.map((option) => <Pressable key={option} onPress={() => booking.setServiceOption(input.id, option)} style={[styles.choice, booking.serviceOptions[input.id] === option && styles.choiceSelected]}><Text style={booking.serviceOptions[input.id] === option ? styles.choiceTextSelected : styles.choiceText} typographyRole="preserve">{option}</Text></Pressable>)}</View>}
               {input.type === 'boolean' && (
                 <View style={styles.choiceRow} accessibilityRole="radiogroup" accessibilityLabel={input.label}>
                   {[true, false].map((value) => {
@@ -732,7 +732,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                         onPress={() => booking.setServiceOption(input.id, value)}
                         style={[styles.choice, selected && styles.choiceSelected, disabled && styles.disabled]}
                       >
-                        <Text style={selected ? styles.choiceTextSelected : styles.choiceText}>{label}</Text>
+                        <Text style={selected ? styles.choiceTextSelected : styles.choiceText} typographyRole="preserve">{label}</Text>
                       </Pressable>
                     );
                   })}
@@ -740,9 +740,9 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
               )}
               {input.id === "detergent" && !canBookDetergent ? (
                 <>
-                  <Text style={styles.muted}>پک مواد شوینده فعلاً برای این خدمت قابل سفارش نیست.</Text>
+                  <Text style={styles.muted} typographyRole="paragraph">پک مواد شوینده فعلاً برای این خدمت قابل سفارش نیست.</Text>
                   <Pressable accessibilityRole="button" style={styles.back} onPress={() => void refreshServiceAvailability()}>
-                    <Text style={styles.backText}>بازخوانی وضعیت پک</Text>
+                    <Text style={styles.backText} typographyRole="preserve">بازخوانی وضعیت پک</Text>
                   </Pressable>
                 </>
               ) : null}
@@ -752,10 +752,10 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
         </View>}
 
         {booking.step === 3 && <View style={styles.section}>
-          <Text style={[styles.heading, styles.centeredText]}>آدرس و مشخصات مشتری</Text>
+          <Text style={[styles.heading, styles.centeredText]} typographyRole="heading">آدرس و مشخصات مشتری</Text>
           {savedAddresses.length > 0 ? (
             <View style={styles.savedAddressBlock}>
-              <Text style={styles.label}>آدرس‌های ذخیره‌شده</Text>
+              <Text style={styles.label} typographyRole="heading">آدرس‌های ذخیره‌شده</Text>
               <ScrollView
                 ref={savedAddressStripRef}
                 horizontal
@@ -771,11 +771,11 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                       onPress={() => applySavedAddressToWizard(address)}
                       style={[styles.savedAddressCard, selected && styles.savedAddressCardSelected]}
                     >
-                      <Text style={[styles.savedAddressTitle, selected && styles.savedAddressTitleSelected]}>
+                      <Text style={[styles.savedAddressTitle, selected && styles.savedAddressTitleSelected]} typographyRole="heading">
                         {address.title}
                         {address.isDefault ? ' · پیش‌فرض' : ''}
                       </Text>
-                      <Text style={styles.savedAddressMeta} numberOfLines={2}>
+                      <Text style={styles.savedAddressMeta} numberOfLines={2} typographyRole="paragraph">
                         {address.city ? `${address.city}، ` : ''}{address.district}، {address.fullAddress}
                       </Text>
                     </Pressable>
@@ -784,23 +784,23 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
               </ScrollView>
             </View>
           ) : (
-            <Text style={styles.savedAddressEmpty}>
+            <Text style={styles.savedAddressEmpty} typographyRole="paragraph">
               هنوز آدرس ذخیره‌شده‌ای ندارید. می‌توانید از پروفایل اضافه کنید یا همین‌جا وارد کنید.
             </Text>
           )}
-          <Pressable onPress={useGps} disabled={gpsLoading} accessibilityState={{ disabled: gpsLoading, busy: gpsLoading }} style={styles.gpsButton}><MapPin size={18} color={colors.teal} /><Text style={styles.gpsText}>{gpsLoading ? 'در حال دریافت موقعیت...' : 'استفاده از موقعیت فعلی'}</Text>{gpsLoading && <ActivityIndicator color={colors.teal} />}</Pressable>
+          <Pressable onPress={useGps} disabled={gpsLoading} accessibilityState={{ disabled: gpsLoading, busy: gpsLoading }} style={styles.gpsButton}><MapPin size={18} color={colors.teal} /><Text style={styles.gpsText} typographyRole="preserve">{gpsLoading ? 'در حال دریافت موقعیت...' : 'استفاده از موقعیت فعلی'}</Text>{gpsLoading && <ActivityIndicator color={colors.teal} />}</Pressable>
           {gpsFeedback ? (
-            <Text accessibilityLiveRegion="polite" style={gpsFeedback.tone === 'success' ? styles.successMessage : styles.errorMessage}>{gpsFeedback.message}</Text>
+            <Text accessibilityLiveRegion="polite" style={gpsFeedback.tone === 'success' ? styles.successMessage : styles.errorMessage} typographyRole="paragraph">{gpsFeedback.message}</Text>
           ) : null}
           <Pressable accessibilityRole="button" style={styles.gpsButton} onPress={() => {
             Keyboard.dismiss(); clearGpsFeedback(); setMapOpen(true);
-          }}><MapPin size={18} color={colors.teal} /><Text style={styles.gpsText}>انتخاب روی نقشه</Text></Pressable>
+          }}><MapPin size={18} color={colors.teal} /><Text style={styles.gpsText} typographyRole="preserve">انتخاب روی نقشه</Text></Pressable>
           {normalizeSelectedLocation(booking.addressDetails.coordinates) ? (
-            <Text style={styles.successMessage}>موقعیت انتخاب شده است؛ نشانی متنی را نیز بررسی کنید.</Text>
+            <Text style={styles.successMessage} typographyRole="paragraph">موقعیت انتخاب شده است؛ نشانی متنی را نیز بررسی کنید.</Text>
           ) : null}
           {normalizeSelectedLocation(booking.addressDetails.coordinates) && (
             <View>
-              <Text accessibilityLiveRegion="polite" style={styles.gpsText}>
+              <Text accessibilityLiveRegion="polite" style={styles.gpsText} typographyRole="paragraph">
                 {addressSuggestion.loading ? 'در حال یافتن خیابان نزدیک…' : addressSuggestion.suggestion
                   ? 'نشانی پیشنهادی (تقریبی): ' + addressSuggestion.suggestion.street +
                     (addressSuggestion.suggestion.nearbyArea ? '، نزدیک ' + addressSuggestion.suggestion.nearbyArea : '')
@@ -819,7 +819,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                     { text: 'جایگزینی', onPress: applySuggestion },
                   ]);
                 } else applySuggestion();
-              }}><Text style={styles.gpsText}>{booking.addressDetails.fullAddress.trim() ? 'جایگزینی با خیابان پیشنهادی' : 'استفاده از نام خیابان پیشنهادی'}</Text></Pressable>}
+              }}><Text style={styles.gpsText} typographyRole="preserve">{booking.addressDetails.fullAddress.trim() ? 'جایگزینی با خیابان پیشنهادی' : 'استفاده از نام خیابان پیشنهادی'}</Text></Pressable>}
             </View>
           )}
           {mapOpen && <BookingMapPicker initial={booking.addressDetails.coordinates} onClose={() => setMapOpen(false)} onConfirm={point => {
@@ -834,17 +834,17 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
           }} onSelectDistrict={district => { setSelectedSavedAddressId(null); booking.updateAddressField('district', district); }} />
           <TextInput value={booking.addressDetails.district} onChangeText={district => { setSelectedSavedAddressId(null); booking.updateAddressField('district', district); }} onFocus={scrollFocusedFieldIntoView} placeholder="نام محله" placeholderTextColor="#94a3b8" style={[styles.input, getInputStyle('district')]} />
           <FieldFeedback message={addressErrors.district && 'نام محله را وارد یا انتخاب کنید.'} />
-          <Text style={styles.label}>نشانی دقیق</Text><TextInput multiline value={booking.addressDetails.fullAddress} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('fullAddress', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً خیابان آزادی، کوچه ۵" placeholderTextColor="#94a3b8" style={[styles.input, styles.textArea, getInputStyle('fullAddress')]} />
+          <Text style={styles.label} typographyRole="heading">نشانی دقیق</Text><TextInput multiline value={booking.addressDetails.fullAddress} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('fullAddress', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً خیابان آزادی، کوچه ۵" placeholderTextColor="#94a3b8" style={[styles.input, styles.textArea, getInputStyle('fullAddress')]} />
           <FieldFeedback message={addressErrors.fullAddress} />
           <View style={styles.addressNumbers}>
-            <View style={styles.addressNumberField}><Text style={[styles.inputLabel, styles.centeredText]}>پلاک</Text><TextInput textAlign="center" value={booking.addressDetails.plaque} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('plaque', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۱۲" placeholderTextColor="#94a3b8" keyboardType="number-pad" style={[styles.input, styles.addressNumberInput, getInputStyle('plaque'), shadowSm]} /><FieldFeedback message={addressErrors.plaque} /></View>
-            <View style={styles.addressNumberField}><Text style={[styles.inputLabel, styles.centeredText]}>واحد (اختیاری)</Text><TextInput textAlign="center" value={booking.addressDetails.unit} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('unit', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۳" placeholderTextColor="#94a3b8" keyboardType="number-pad" style={[styles.input, styles.addressNumberInput, getInputStyle('unit'), shadowSm]} /></View>
+            <View style={styles.addressNumberField}><Text style={[styles.inputLabel, styles.centeredText]} typographyRole="heading">پلاک</Text><TextInput textAlign="center" value={booking.addressDetails.plaque} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('plaque', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۱۲" placeholderTextColor="#94a3b8" keyboardType="number-pad" style={[styles.input, styles.addressNumberInput, getInputStyle('plaque'), shadowSm]} /><FieldFeedback message={addressErrors.plaque} /></View>
+            <View style={styles.addressNumberField}><Text style={[styles.inputLabel, styles.centeredText]} typographyRole="heading">واحد (اختیاری)</Text><TextInput textAlign="center" value={booking.addressDetails.unit} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('unit', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۳" placeholderTextColor="#94a3b8" keyboardType="number-pad" style={[styles.input, styles.addressNumberInput, getInputStyle('unit'), shadowSm]} /></View>
           </View>
           <View style={[styles.addressNumberField, { alignSelf: 'center' }]}>
-            <Text style={[styles.inputLabel, styles.centeredText]}>طبقه (اختیاری)</Text>
+            <Text style={[styles.inputLabel, styles.centeredText]} typographyRole="heading">طبقه (اختیاری)</Text>
             <TextInput accessibilityLabel="طبقه (اختیاری)" keyboardType="numeric" textAlign="center" value={booking.addressDetails.floor ?? ''} onChangeText={(value) => { setSelectedSavedAddressId(null); booking.updateAddressField('floor', value); }} onFocus={scrollFocusedFieldIntoView} placeholder="مثلاً ۲" placeholderTextColor="#94a3b8" style={[styles.input, styles.addressNumberInput, shadowSm]} />
           </View>
-          <Text style={[styles.label, styles.centeredText]}>نام مشتری</Text>
+          <Text style={[styles.label, styles.centeredText]} typographyRole="heading">نام مشتری</Text>
           <TextInput
             {...RTL_SINGLE_LINE_INPUT}
             value={booking.addressDetails.recipientName}
@@ -855,7 +855,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
             style={[styles.input, getInputStyle('recipientName'), shadowSm, styles.centeredText]}
           />
           <FieldFeedback message={addressErrors.recipientName} />
-          <Text style={[styles.label, styles.centeredText]}>موبایل مشتری</Text>
+          <Text style={[styles.label, styles.centeredText]} typographyRole="heading">موبایل مشتری</Text>
           <TextInput
             {...RTL_SINGLE_LINE_INPUT}
             value={booking.addressDetails.contactPhone}
@@ -868,48 +868,48 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
           />
           <FieldFeedback message={addressErrors.contactPhone} />
           <Pressable onPress={saveCurrentAddressToProfile} style={styles.saveAddressButton}>
-            <Text style={styles.saveAddressButtonText}>ذخیره این آدرس در پروفایل</Text>
+            <Text style={styles.saveAddressButtonText} typographyRole="preserve">ذخیره این آدرس در پروفایل</Text>
           </Pressable>
-          {addressSaveMessage ? <Text style={styles.saveAddressMessage}>{addressSaveMessage}</Text> : null}
+          {addressSaveMessage ? <Text style={styles.saveAddressMessage} typographyRole="paragraph">{addressSaveMessage}</Text> : null}
         </View>}
 
         {booking.step === 4 && <View style={styles.section}>
-          <Text style={[styles.heading, styles.centeredText]}>بازبینی و ثبت سفارش</Text>
+          <Text style={[styles.heading, styles.centeredText]} typographyRole="heading">بازبینی و ثبت سفارش</Text>
           <View style={styles.summary}>
-            <Text style={styles.summaryTitle}>{booking.selectedService?.title}</Text>
-            {tierLock && workerTier === 'gold' && <Text style={[styles.summaryLine, styles.centeredText]}>متخصص طلایی · تعرفهٔ طلایی</Text>}
-            <Text style={styles.summaryLine}>روز رزرو: {booking.selectedDate?.dayOfWeek} {toPersianDigits(booking.selectedDate?.dayOfMonth ?? '')} {booking.selectedDate?.monthName}</Text>
-            <Text style={styles.summaryLine}>زمان مراجعه: {submittedTimeText(booking.selectedTimeSlot)}</Text>
-            <Text style={styles.summaryLine}>آدرس: {formatSubmittedAddress({ ...booking.addressDetails, plaque: normalizePersianDigits(booking.addressDetails.plaque), unit: normalizePersianDigits(booking.addressDetails.unit) })}</Text>
-            {booking.notes.trim() ? <Text style={styles.summaryLine}>یادداشت سفارش: {booking.notes.trim()}</Text> : null}
-            {review.kind === 'none' && (quoteView.status === 'loading' || quoteView.status === 'idle') ? <Text style={styles.summaryLine}>در حال دریافت قیمت از سرور...</Text> : null}
+            <Text style={styles.summaryTitle} typographyRole="heading">{booking.selectedService?.title}</Text>
+            {tierLock && workerTier === 'gold' && <Text style={[styles.summaryLine, styles.centeredText]} typographyRole="preserve">متخصص طلایی · تعرفهٔ طلایی</Text>}
+            <Text style={styles.summaryLine} typographyRole="preserve">روز رزرو: {booking.selectedDate?.dayOfWeek} {toPersianDigits(booking.selectedDate?.dayOfMonth ?? '')} {booking.selectedDate?.monthName}</Text>
+            <Text style={styles.summaryLine} typographyRole="preserve">زمان مراجعه: {submittedTimeText(booking.selectedTimeSlot)}</Text>
+            <Text style={styles.summaryLine} typographyRole="paragraph">آدرس: {formatSubmittedAddress({ ...booking.addressDetails, plaque: normalizePersianDigits(booking.addressDetails.plaque), unit: normalizePersianDigits(booking.addressDetails.unit) })}</Text>
+            {booking.notes.trim() ? <Text style={styles.summaryLine} typographyRole="paragraph">یادداشت سفارش: {booking.notes.trim()}</Text> : null}
+            {review.kind === 'none' && (quoteView.status === 'loading' || quoteView.status === 'idle') ? <Text style={styles.summaryLine} typographyRole="preserve">در حال دریافت قیمت از سرور...</Text> : null}
             {review.kind === 'recovery' ? (
-              <View style={styles.totalLine}><Text style={styles.totalLabel}>{review.title}</Text><Text style={styles.total}>{formatServerAmount(review.amount, review.currencyUnit)}</Text></View>
+              <View style={styles.totalLine}><Text style={styles.totalLabel} typographyRole="preserve">{review.title}</Text><Text style={styles.total} typographyRole="preserve">{formatServerAmount(review.amount, review.currencyUnit)}</Text></View>
             ) : null}
             {review.kind === 'fresh' ? (
               <>
-                <View style={styles.invoiceLine}><Text style={styles.summaryLine}>مبلغ جزء</Text><Text style={styles.summaryLine}>{formatServerAmount(review.subtotal, review.currencyUnit)}</Text></View>
-                {review.surcharges.map((line) => <View key={line.id} style={styles.invoiceLine}><Text style={styles.summaryLine}>{quoteLineLabel(line.id, 'surcharge', booking.selectedService?.id)}</Text><Text style={styles.summaryLine}>{formatServerAmount(line.amount, review.currencyUnit)}</Text></View>)}
-                {review.discounts.map((line) => <View key={line.id} style={styles.discountLine}><Text style={styles.discountLabel}>{quoteLineLabel(line.id, 'discount')}</Text><Text style={styles.discountAmount}>{`-${formatServerAmount(line.amount, review.currencyUnit)}`}</Text></View>)}
-                {freshQuote?.extraHourlyRate ? <Text style={styles.summaryLine}>هر ساعت اضافه با تأیید شما: {formatServerAmount(freshQuote.extraHourlyRate, freshQuote.currencyUnit)}</Text> : null}
-                <View style={styles.totalLine}><Text style={styles.totalLabel}>مبلغ قابل تأیید</Text><Text style={styles.total}>{formatServerAmount(review.total, review.currencyUnit)}</Text></View>
+                <View style={styles.invoiceLine}><Text style={styles.summaryLine} typographyRole="preserve">مبلغ جزء</Text><Text style={styles.summaryLine} typographyRole="preserve">{formatServerAmount(review.subtotal, review.currencyUnit)}</Text></View>
+                {review.surcharges.map((line) => <View key={line.id} style={styles.invoiceLine}><Text style={styles.summaryLine} typographyRole="preserve">{quoteLineLabel(line.id, 'surcharge', booking.selectedService?.id)}</Text><Text style={styles.summaryLine} typographyRole="preserve">{formatServerAmount(line.amount, review.currencyUnit)}</Text></View>)}
+                {review.discounts.map((line) => <View key={line.id} style={styles.discountLine}><Text style={styles.discountLabel} typographyRole="preserve">{quoteLineLabel(line.id, 'discount')}</Text><Text style={styles.discountAmount} typographyRole="preserve">{`-${formatServerAmount(line.amount, review.currencyUnit)}`}</Text></View>)}
+                {freshQuote?.extraHourlyRate ? <Text style={styles.summaryLine} typographyRole="preserve">هر ساعت اضافه با تأیید شما: {formatServerAmount(freshQuote.extraHourlyRate, freshQuote.currencyUnit)}</Text> : null}
+                <View style={styles.totalLine}><Text style={styles.totalLabel} typographyRole="preserve">مبلغ قابل تأیید</Text><Text style={styles.total} typographyRole="preserve">{formatServerAmount(review.total, review.currencyUnit)}</Text></View>
               </>
             ) : null}
             {review.kind !== 'recovery' && (quoteView.status === 'unavailable' || quoteView.status === 'network') ? (
               <>
-                <Text accessibilityLiveRegion="polite" style={styles.errorMessage}>{quoteView.message}</Text>
+                <Text accessibilityLiveRegion="polite" style={styles.errorMessage} typographyRole="paragraph">{quoteView.message}</Text>
                 {builtSelection?.ok && <Pressable accessibilityRole="button" onPress={refreshQuote} style={styles.back}>
-                  <Text style={styles.gpsText}>دریافت دوبارهٔ قیمت</Text>
+                  <Text style={styles.gpsText} typographyRole="preserve">دریافت دوبارهٔ قیمت</Text>
                 </Pressable>}
               </>
             ) : null}
           </View>
-          <Text style={styles.mockHint}>پرداخت بعد از انجام کار انجام می‌شود. الان فقط درخواست ثبت می‌شود.</Text>
+          <Text style={styles.mockHint} typographyRole="paragraph">پرداخت بعد از انجام کار انجام می‌شود. الان فقط درخواست ثبت می‌شود.</Text>
           {submissionState === 'success' ? (
             <View style={styles.successCard}>
-              <Text style={styles.successTitle}>سفارش ثبت شد</Text>
-              {submissionMessage ? <Text style={styles.successMessage}>{submissionMessage}</Text> : null}
-              <Text style={styles.successHint}>پرداخت بعد از انجام کار است. جزئیات را در فهرست سفارش‌ها ببینید.</Text>
+              <Text style={styles.successTitle} typographyRole="heading">سفارش ثبت شد</Text>
+              {submissionMessage ? <Text style={styles.successMessage} typographyRole="paragraph">{submissionMessage}</Text> : null}
+              <Text style={styles.successHint} typographyRole="paragraph">پرداخت بعد از انجام کار است. جزئیات را در فهرست سفارش‌ها ببینید.</Text>
               <Pressable
                 onPress={() => {
                   const orderId = createdOrderId;
@@ -922,12 +922,12 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                 }}
                 style={styles.successCta}
               >
-                <Text style={styles.successCtaText}>مشاهده سفارش‌ها</Text>
+                <Text style={styles.successCtaText} typographyRole="preserve">مشاهده سفارش‌ها</Text>
               </Pressable>
             </View>
           ) : (
             <>
-              {submissionMessage ? <Text style={styles.errorMessage}>{submissionMessage}</Text> : null}
+              {submissionMessage ? <Text style={styles.errorMessage} typographyRole="paragraph">{submissionMessage}</Text> : null}
               <Pressable
                 disabled={!confirmEnabled}
                 onPress={submitCurrentBooking}
@@ -936,7 +936,7 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
                 style={[styles.primary, styles.confirmButton, !confirmEnabled && styles.disabled]}
               >
                 {submissionState === 'submitting' && <ActivityIndicator color={colors.white} />}
-                <Text style={styles.primaryText}>{submissionState === 'submitting' ? 'در حال ثبت سفارش...' : 'تأیید و ثبت سفارش'}</Text>
+                <Text style={styles.primaryText} typographyRole="preserve">{submissionState === 'submitting' ? 'در حال ثبت سفارش...' : 'تأیید و ثبت سفارش'}</Text>
               </Pressable>
             </>
           )}
@@ -944,8 +944,8 @@ export const NativeBookingWizard = ({ onOrderCreated, onExit }: NativeBookingWiz
 
         {booking.step === 2 && timingHint ? <FieldFeedback message={timingHint} /> : null}
         {booking.step === 3 && !canContinue && addressHint ? <FieldFeedback message={addressHint} /> : null}
-        {booking.step < 4 && <View style={styles.navigation}><Pressable onPress={booking.prevStep} disabled={booking.step === 1} accessibilityRole="button" accessibilityState={{ disabled: booking.step === 1 }} style={[styles.back, booking.step === 1 && styles.backDisabled]}><Text style={styles.backText}>مرحله قبل</Text></Pressable><Pressable onPress={booking.nextStep} accessibilityRole="button" accessibilityState={{ disabled: !canContinue }} disabled={!canContinue} style={[styles.primary, !canContinue && styles.disabled]}><Text style={styles.primaryText}>ادامه</Text></Pressable></View>}
-        {booking.step === 4 && !isSubmitted && <View style={styles.navigation}><Pressable onPress={booking.prevStep} disabled={isSubmitting} accessibilityRole="button" accessibilityState={{ disabled: isSubmitting }} style={[styles.back, isSubmitting && styles.backDisabled]}><Text style={styles.backText}>مرحله قبل</Text></Pressable></View>}
+        {booking.step < 4 && <View style={styles.navigation}><Pressable onPress={booking.prevStep} disabled={booking.step === 1} accessibilityRole="button" accessibilityState={{ disabled: booking.step === 1 }} style={[styles.back, booking.step === 1 && styles.backDisabled]}><Text style={styles.backText} typographyRole="preserve">مرحله قبل</Text></Pressable><Pressable onPress={booking.nextStep} accessibilityRole="button" accessibilityState={{ disabled: !canContinue }} disabled={!canContinue} style={[styles.primary, !canContinue && styles.disabled]}><Text style={styles.primaryText} typographyRole="preserve">ادامه</Text></Pressable></View>}
+        {booking.step === 4 && !isSubmitted && <View style={styles.navigation}><Pressable onPress={booking.prevStep} disabled={isSubmitting} accessibilityRole="button" accessibilityState={{ disabled: isSubmitting }} style={[styles.back, isSubmitting && styles.backDisabled]}><Text style={styles.backText} typographyRole="preserve">مرحله قبل</Text></Pressable></View>}
       </ScrollView>
     </KeyboardAvoidingView>
   );

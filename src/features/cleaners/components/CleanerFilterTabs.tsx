@@ -32,9 +32,9 @@ export const CleanerFilterTabs: React.FC<CleanerFilterTabsProps> = ({
           onPress={() => onTabChange(tab.key)}
           style={[styles.tab, isActive && styles.tabActive]}
         >
-          <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{tab.label}</Text>
+          <Text style={[styles.tabText, isActive && styles.tabTextActive]} typographyRole="preserve">{tab.label}</Text>
           <View style={[styles.countBadge, isActive && styles.countBadgeActive]}>
-            <Text style={[styles.countText, isActive && styles.countTextActive]}>
+            <Text style={[styles.countText, isActive && styles.countTextActive]} typographyRole="preserve">
               {countForTab(tab.key, stats).toLocaleString('fa-IR')}
             </Text>
           </View>

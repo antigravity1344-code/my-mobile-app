@@ -28,20 +28,20 @@ export const WorkerIncomeReportNativePanel: React.FC = () => {
   useEffect(() => { void refresh(); }, [refresh]);
 
   return <View style={styles.container}>
-    <Text style={styles.title}>گزارش ماهانه کارها</Text>
-    <Text style={styles.note}>فقط کارهای پایان‌یافته با مبلغ قطعی این‌جا جمع می‌شوند: مبلغ کار، کمیسیون شرکت و سهم خالص شما. شارژ کیف پول و گردش اعتبار درآمد کاری نیست و در این گزارش نیست.</Text>
-    <Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh} accessibilityRole="button"><Text style={styles.refreshText}>{loading ? 'در حال بارگیری…' : 'بازخوانی گزارش درآمد'}</Text></Pressable>
+    <Text style={styles.title} typographyRole="heading">گزارش ماهانه کارها</Text>
+    <Text style={styles.note} typographyRole="paragraph">فقط کارهای پایان‌یافته با مبلغ قطعی این‌جا جمع می‌شوند: مبلغ کار، کمیسیون شرکت و سهم خالص شما. شارژ کیف پول و گردش اعتبار درآمد کاری نیست و در این گزارش نیست.</Text>
+    <Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh} accessibilityRole="button"><Text style={styles.refreshText} typographyRole="preserve">{loading ? 'در حال بارگیری…' : 'بازخوانی گزارش درآمد'}</Text></Pressable>
     {loading ? <ActivityIndicator accessibilityLabel="در حال بارگیری گزارش درآمد" /> : null}
-    {error ? <View><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh}><Text style={styles.refreshText}>تلاش دوباره</Text></Pressable></View> : null}
+    {error ? <View><Text accessibilityRole="alert" style={styles.error} typographyRole="paragraph">{error}</Text><Pressable onPress={() => void refresh()} disabled={loading} style={styles.refresh}><Text style={styles.refreshText} typographyRole="preserve">تلاش دوباره</Text></Pressable></View> : null}
     {report ? report.months.length ? report.months.map((item) => <View key={`${item.year}-${item.month}`} style={styles.month}>
-      <Text style={styles.section}>{monthTitle(item.year, item.month)}</Text>
+      <Text style={styles.section} typographyRole="heading">{monthTitle(item.year, item.month)}</Text>
       {item.totals.map((total) => <View key={total.currencyUnit} style={styles.card}>
-        <Text style={styles.label}>{toPersianDigits(total.jobCount)} کار قطعی · {displayCurrencyUnit(total.currencyUnit)}</Text>
-        <Text style={styles.meta}>مبلغ کارها: {formatStoredAmount(total.grossAmount, total.currencyUnit)}</Text>
-        <Text style={styles.meta}>کمیسیون: {formatStoredAmount(total.commissionAmount, total.currencyUnit)}</Text>
-        <Text style={styles.meta}>سهم خالص: {formatStoredAmount(total.netAmount, total.currencyUnit)}</Text>
+        <Text style={styles.label} typographyRole="preserve">{toPersianDigits(total.jobCount)} کار قطعی · {displayCurrencyUnit(total.currencyUnit)}</Text>
+        <Text style={styles.meta} typographyRole="preserve">مبلغ کارها: {formatStoredAmount(total.grossAmount, total.currencyUnit)}</Text>
+        <Text style={styles.meta} typographyRole="preserve">کمیسیون: {formatStoredAmount(total.commissionAmount, total.currencyUnit)}</Text>
+        <Text style={styles.meta} typographyRole="preserve">سهم خالص: {formatStoredAmount(total.netAmount, total.currencyUnit)}</Text>
       </View>)}
-    </View>) : <Text style={styles.note}>هنوز کار قطعی‌شده‌ای برای گزارش ماهانه ثبت نشده است.</Text> : null}
+    </View>) : <Text style={styles.note} typographyRole="paragraph">هنوز کار قطعی‌شده‌ای برای گزارش ماهانه ثبت نشده است.</Text> : null}
   </View>;
 };
 

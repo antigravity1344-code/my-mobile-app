@@ -29,29 +29,29 @@ export function CustomerOffersScreen({ onBack, onBook }: { onBack: () => void; o
   }, []);
   useEffect(() => { void load(); return () => { request.current?.abort(); request.current = null; }; }, [load]);
   return <ScrollView contentContainerStyle={styles.content}>
-    <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link}>بازگشت</Text></Pressable>
-    <Text style={styles.title}>درخواست از طرف متخصص</Text>
-    <Text style={styles.note}>متخصصان ساعت‌های آزاد خود را با قیمت مشخص ثبت کرده‌اند. هر کدام را بخواهید رزرو کنید؛ سفارش مستقیماً برای همان متخصص ثبت می‌شود.</Text>
+    <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link} typographyRole="preserve">بازگشت</Text></Pressable>
+    <Text style={styles.title} typographyRole="heading">درخواست از طرف متخصص</Text>
+    <Text style={styles.note} typographyRole="paragraph">متخصصان ساعت‌های آزاد خود را با قیمت مشخص ثبت کرده‌اند. هر کدام را بخواهید رزرو کنید؛ سفارش مستقیماً برای همان متخصص ثبت می‌شود.</Text>
     {phase === 'loading' && <ActivityIndicator color={colors.teal} />}
-    {phase === 'ready' && offers && !offers.length && <Text style={styles.note}>فعلاً هیچ متخصصی پیشنهادی ثبت نکرده است. می‌توانید سفارش عادی ثبت کنید.</Text>}
+    {phase === 'ready' && offers && !offers.length && <Text style={styles.note} typographyRole="paragraph">فعلاً هیچ متخصصی پیشنهادی ثبت نکرده است. می‌توانید سفارش عادی ثبت کنید.</Text>}
     {phase === 'ready' && offers?.map((offer) => {
       const off = percentOff(offer.adjustmentBasisPoints);
       return <View key={offer.id} style={styles.card}>
-        <Text style={styles.heading}>{titleOf(offer.serviceId)}</Text>
-        <Text style={styles.note}>
+        <Text style={styles.heading} typographyRole="heading">{titleOf(offer.serviceId)}</Text>
+        <Text style={styles.note} typographyRole="paragraph">
           {offer.worker.name} · درجه {tierLabel(offer.worker.tierKey)}
           {offer.worker.ratingAverage != null ? ` · ${toPersianDigits(offer.worker.ratingAverage.toFixed(1))} ستاره (${toPersianDigits(offer.worker.ratingCount)})` : ''}
         </Text>
-        <Text style={styles.note}>{formatJalaliDateTime(offer.startAt, { withTime: true })} تا {toPersianDigits((formatJalaliDateTime(offer.endAt, { withTime: true }).split('،').pop() || '').trim())}</Text>
-        {offer.total != null && <Text style={styles.price}>
+        <Text style={styles.note} typographyRole="paragraph">{formatJalaliDateTime(offer.startAt, { withTime: true })} تا {toPersianDigits((formatJalaliDateTime(offer.endAt, { withTime: true }).split('،').pop() || '').trim())}</Text>
+        {offer.total != null && <Text style={styles.price} typographyRole="preserve">
           {formatOfferPrice(offer.total, offer.currencyUnit)}{offer.quantity && offer.quantity > 1 ? ` برای ${toPersianDigits(offer.quantity)} ساعت` : ''}
         </Text>}
-        {off !== 0 && <Text style={off > 0 ? styles.good : styles.note}>{off > 0 ? `${toPersianDigits(off)}٪ ارزان‌تر از تعرفه` : `${toPersianDigits(-off)}٪ بالاتر از تعرفه`}</Text>}
-        <Pressable accessibilityRole="button" onPress={() => onBook(offer)} style={styles.button}><Text style={styles.buttonText}>رزرو این ساعت</Text></Pressable>
+        {off !== 0 && <Text style={off > 0 ? styles.good : styles.note} typographyRole="paragraph">{off > 0 ? `${toPersianDigits(off)}٪ ارزان‌تر از تعرفه` : `${toPersianDigits(-off)}٪ بالاتر از تعرفه`}</Text>}
+        <Pressable accessibilityRole="button" onPress={() => onBook(offer)} style={styles.button}><Text style={styles.buttonText} typographyRole="preserve">رزرو این ساعت</Text></Pressable>
       </View>;
     })}
-    {!!message && <Text accessibilityLiveRegion="polite" style={styles.note}>{message}</Text>}
-    {phase === 'error' && <Pressable accessibilityRole="button" onPress={() => void load()}><Text style={styles.link}>تلاش دوباره</Text></Pressable>}
+    {!!message && <Text accessibilityLiveRegion="polite" style={styles.note} typographyRole="paragraph">{message}</Text>}
+    {phase === 'error' && <Pressable accessibilityRole="button" onPress={() => void load()}><Text style={styles.link} typographyRole="preserve">تلاش دوباره</Text></Pressable>}
   </ScrollView>;
 }
 const styles = StyleSheet.create({

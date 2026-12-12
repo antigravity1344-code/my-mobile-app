@@ -81,11 +81,11 @@ function SectionHeader({ title, count }: { title: string; count?: string }) {
       <View style={styles.sectionHeaderSide}>
         {count ? (
           <View style={styles.countPill}>
-            <Text style={styles.countPillText}>{count}</Text>
+            <Text style={styles.countPillText} typographyRole="preserve">{count}</Text>
           </View>
         ) : null}
       </View>
-      <Text style={[[styles.sectionTitle, styles.centeredTitle], { flex: 1 }]}>{title}</Text>
+      <Text style={[[styles.sectionTitle, styles.centeredTitle], { flex: 1 }]} typographyRole="heading">{title}</Text>
       <View style={styles.sectionHeaderSide} />
     </View>
   );
@@ -142,12 +142,12 @@ export function WorkerHomeScreen({
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
           ) : initial ? (
-            <Text style={styles.avatarLetter}>{initial}</Text>
+            <Text style={styles.avatarLetter} typographyRole="preserve">{initial}</Text>
           ) : (
             <IconTabUser size={20} color={colors.teal} strokeWidth={1.7} />
           )}
         </Pressable>
-        <Text style={styles.wordmark} numberOfLines={1}>پنل متخصصین</Text>
+        <Text style={styles.wordmark} numberOfLines={1} typographyRole="preserve">پنل متخصصین</Text>
         <View style={styles.headerSpacer} />
         <Pressable
           accessibilityRole="button"
@@ -175,7 +175,7 @@ export function WorkerHomeScreen({
           </Svg>
         </View>
         <View style={styles.nameRow}>
-          <Text style={[[styles.welcomeTitle, styles.welcomeTitleInRow], { flex: 1 }]}>{workerGreeting(userName)}</Text>
+          <Text style={[[styles.welcomeTitle, styles.welcomeTitleInRow], { flex: 1 }]} typographyRole="heading">{workerGreeting(userName)}</Text>
           {tierBadge ? (
             <View
               accessible
@@ -190,13 +190,13 @@ export function WorkerHomeScreen({
               ) : (
                 <Medal size={12} color={tierBadge.iconColor} />
               )}
-              <Text style={[styles.tierBadgeText, { color: tierBadge.color }]}>{tierBadge.label}</Text>
+              <Text style={[styles.tierBadgeText, { color: tierBadge.color }]} typographyRole="preserve">{tierBadge.label}</Text>
             </View>
           ) : null}
         </View>
         {tierProgress && tierNext ? (
           <View style={styles.tierProgress} accessible accessibilityLabel={tierProgress}>
-            <Text style={styles.tierProgressText} numberOfLines={2}>{tierProgress}</Text>
+            <Text style={styles.tierProgressText} numberOfLines={2} typographyRole="paragraph">{tierProgress}</Text>
             <View style={styles.tierTrack}>
               <View style={[styles.tierFill, { width: `${Math.round(tierNext.progress * 100)}%` }]} />
             </View>
@@ -205,8 +205,8 @@ export function WorkerHomeScreen({
         <View style={styles.statsRow}>
           {stats.map((s) => (
             <View key={s.label} style={styles.statBox} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
-              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{s.value}</Text>
-              <Text style={styles.statLabel} numberOfLines={2}>{s.label}</Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} typographyRole="preserve">{s.value}</Text>
+              <Text style={styles.statLabel} numberOfLines={2} typographyRole="preserve">{s.label}</Text>
             </View>
           ))}
         </View>
@@ -220,22 +220,22 @@ export function WorkerHomeScreen({
       {!hasLoaded ? (
         <View style={styles.stateCard}>
           <ActivityIndicator color={colors.teal} />
-          <Text style={styles.stateText}>در حال دریافت سفارش‌ها…</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">در حال دریافت سفارش‌ها…</Text>
         </View>
       ) : ordersState.sessionExpired ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>{ordersState.error || 'نشست شما به پایان رسیده است.'}</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">{ordersState.error || 'نشست شما به پایان رسیده است.'}</Text>
         </View>
       ) : failedEmpty ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>دریافت سفارش‌ها انجام نشد.</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">دریافت سفارش‌ها انجام نشد.</Text>
           <Pressable accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-            <Text style={styles.secondaryBtnText}>تلاش دوباره</Text>
+            <Text style={styles.secondaryBtnText} typographyRole="preserve">تلاش دوباره</Text>
           </Pressable>
         </View>
       ) : preview.length === 0 ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>فعلاً سفارش جدیدی نیست.</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">فعلاً سفارش جدیدی نیست.</Text>
         </View>
       ) : (
         <>
@@ -246,7 +246,7 @@ export function WorkerHomeScreen({
           </View>
           {onOpenOrders ? (
             <Pressable accessibilityRole="link" onPress={() => onOpenOrders('available')} style={({ pressed }) => [styles.moreLink, pressed && styles.pressed]}>
-              <Text style={styles.seeAllText}>مشاهدهٔ همه</Text>
+              <Text style={styles.seeAllText} typographyRole="preserve">مشاهدهٔ همه</Text>
             </Pressable>
           ) : null}
         </>
@@ -256,7 +256,7 @@ export function WorkerHomeScreen({
       <SectionHeader title="کار جاری" />
       {!known ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>{WORKER_STAT_PLACEHOLDER}</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">{WORKER_STAT_PLACEHOLDER}</Text>
         </View>
       ) : currentJob ? (
         <View style={styles.card}>
@@ -264,21 +264,21 @@ export function WorkerHomeScreen({
             <View style={styles.serviceIcon}>
               <ServiceIcon category={currentJob.category} />
             </View>
-            <Text style={styles.cardTitle} numberOfLines={2}>{currentJob.serviceTitle}</Text>
+            <Text style={[styles.cardTitle, { textAlign: 'right' }]} numberOfLines={2} typographyRole="iconHeading">{currentJob.serviceTitle}</Text>
             <View style={styles.statusChip}>
-              <Text style={styles.statusChipText}>{workerStatusLabel(currentJob.status)}</Text>
+              <Text style={styles.statusChipText} typographyRole="preserve">{workerStatusLabel(currentJob.status)}</Text>
             </View>
           </View>
           {currentJob.district ? (
             <View style={styles.metaRow}>
               <IconPin />
-              <Text style={styles.metaText}>{currentJob.district}</Text>
+              <Text style={styles.metaText} typographyRole="preserve">{currentJob.district}</Text>
             </View>
           ) : null}
           {workerOrderTimeLabel(currentJob.date, currentJob.rawTime) ? (
             <View style={styles.metaRow}>
               <IconClock />
-              <Text style={styles.metaText}>{workerOrderTimeLabel(currentJob.date, currentJob.rawTime)}</Text>
+              <Text style={styles.metaText} typographyRole="preserve">{workerOrderTimeLabel(currentJob.date, currentJob.rawTime)}</Text>
             </View>
           ) : null}
           <Pressable
@@ -286,12 +286,12 @@ export function WorkerHomeScreen({
             onPress={() => onOpenOrders?.('my_jobs')}
             style={({ pressed }) => [styles.secondaryBtn, styles.fullBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.secondaryBtnText}>مشاهده و مدیریت کار</Text>
+            <Text style={styles.secondaryBtnText} typographyRole="preserve">مشاهده و مدیریت کار</Text>
           </Pressable>
         </View>
       ) : (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>کار جاری ندارید</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">کار جاری ندارید</Text>
         </View>
       )}
 
@@ -310,36 +310,36 @@ export function WorkerHomeScreen({
               <View style={styles.shortcutIcon}>
                 <Icon color={colors.teal} />
               </View>
-              <Text style={styles.shortcutLabel} numberOfLines={2}>{label}</Text>
+              <Text style={styles.shortcutLabel} numberOfLines={2} typographyRole="heading">{label}</Text>
             </Pressable>
           );
         })}
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>درآمد این هفته</Text>
-        <Text style={styles.stateText}>فقط کارهای قطعی‌شده با اسنپ‌شات پایان کار. شارژ کیف پول درآمد کاری نیست.</Text>
+        <Text style={styles.sectionTitle} typographyRole="heading">درآمد این هفته</Text>
+        <Text style={styles.stateText} typographyRole="paragraph">فقط کارهای قطعی‌شده با اسنپ‌شات پایان کار. شارژ کیف پول درآمد کاری نیست.</Text>
         {weeklyIncomeLoading ? (
           <ActivityIndicator color={colors.teal} />
         ) : weeklyIncomeError ? (
-          <Text style={styles.stateText}>{weeklyIncomeError}</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">{weeklyIncomeError}</Text>
         ) : income.available ? (
           <>
-            <Text style={styles.metaText}>{workerWeeklyIncomeWeekLabel(income.report)}</Text>
-            <Text style={styles.metaText}>{workerWeeklyIncomeJobCount(income.report)}</Text>
+            <Text style={styles.metaText} typographyRole="preserve">{workerWeeklyIncomeWeekLabel(income.report)}</Text>
+            <Text style={styles.metaText} typographyRole="preserve">{workerWeeklyIncomeJobCount(income.report)}</Text>
             {income.report.totals.map((total) => (
               <View key={total.currencyUnit} style={styles.incomeRow}>
-                <Text style={styles.priceText}>
+                <Text style={styles.priceText} typographyRole="preserve">
                   {workerWeeklyIncomeNetText(total, (amount, unit) => formatStoredAmount(amount, unit))}
                 </Text>
-                <Text style={styles.metaText}>
+                <Text style={styles.metaText} typographyRole="preserve">
                   مبلغ کارها: {formatStoredAmount(total.grossAmount, total.currencyUnit)} · کمیسیون: {formatStoredAmount(total.commissionAmount, total.currencyUnit)}
                 </Text>
               </View>
             ))}
           </>
         ) : (
-          <Text style={styles.stateText}>گزارش درآمد این هفته دریافت نشد.</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">گزارش درآمد این هفته دریافت نشد.</Text>
         )}
       </View>
     </ScrollView>

@@ -169,21 +169,21 @@ export const CustomerOnboardingModal: React.FC<CustomerOnboardingModalProps> = (
             >
               <View style={styles.header}>
                 <UserCheck size={28} color={colors.teal} />
-                <Text style={styles.title}>تکمیل اطلاعات هویتی مشتری</Text>
+                <Text style={[styles.title, { textAlign: 'right' }]} typographyRole="iconHeading">تکمیل اطلاعات هویتی مشتری</Text>
               </View>
 
-              <Text style={styles.subtitle}>
+              <Text style={styles.subtitle} typographyRole="paragraph">
                 جهت امنیت سفارش‌ها و ارائه خدمات بهتر، لطفاً اطلاعات اولیه خود را وارد کنید.
               </Text>
 
               {errorMsg && (
                 <View style={styles.errorBox}>
-                  <Text style={styles.errorText}>{errorMsg}</Text>
+                  <Text style={styles.errorText} typographyRole="paragraph">{errorMsg}</Text>
                 </View>
               )}
 
               <View onLayout={registerField('name')}>
-                <Text style={styles.label}>نام و نام خانوادگی:</Text>
+                <Text style={styles.label} typographyRole="heading">نام و نام خانوادگی:</Text>
                 <TextInput
                   {...RTL_SINGLE_LINE_INPUT}
                   style={styles.input}
@@ -197,7 +197,7 @@ export const CustomerOnboardingModal: React.FC<CustomerOnboardingModalProps> = (
               </View>
 
               <View onLayout={registerField('nationalId')}>
-                <Text style={styles.label}>کد ملی ۱۰ رقمی:</Text>
+                <Text style={styles.label} typographyRole="heading">کد ملی ۱۰ رقمی:</Text>
                 <TextInput
                   {...RTL_SINGLE_LINE_INPUT}
                   style={[styles.input, styles.centeredNumericInput]}
@@ -213,7 +213,7 @@ export const CustomerOnboardingModal: React.FC<CustomerOnboardingModalProps> = (
               </View>
 
               <View onLayout={registerField('birthDate')}>
-                <Text style={styles.label}>تاریخ تولد:</Text>
+                <Text style={styles.label} typographyRole="heading">تاریخ تولد:</Text>
                 <TextInput
                   {...RTL_SINGLE_LINE_INPUT}
                   style={[styles.input, styles.centeredNumericInput]}
@@ -227,7 +227,7 @@ export const CustomerOnboardingModal: React.FC<CustomerOnboardingModalProps> = (
               </View>
 
               <View onLayout={registerField('address')}>
-                <Text style={styles.label}>آدرس ثبت‌شده برای خدمات:</Text>
+                <Text style={styles.label} typographyRole="heading">آدرس ثبت‌شده برای خدمات:</Text>
                 <View style={styles.inputWrapper}>
                   <MapPin size={18} color="#64748b" />
                   <TextInput
@@ -247,7 +247,7 @@ export const CustomerOnboardingModal: React.FC<CustomerOnboardingModalProps> = (
                 {loading ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.submitBtnText}>ثبت و تایید اطلاعات</Text>
+                  <Text style={styles.submitBtnText} typographyRole="preserve">ثبت و تایید اطلاعات</Text>
                 )}
               </Pressable>
             </ScrollView>

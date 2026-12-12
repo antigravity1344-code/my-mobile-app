@@ -30,30 +30,30 @@ export const CleanerCard: React.FC<CleanerCardProps> = ({ cleaner, onPressDetail
     >
       <View style={styles.topRow}>
         <View style={[styles.avatar, { backgroundColor: cleaner.avatarColor }]}>
-          <Text style={styles.avatarText}>{cleaner.fullName.slice(0, 1)}</Text>
+          <Text style={styles.avatarText} typographyRole="preserve">{cleaner.fullName.slice(0, 1)}</Text>
         </View>
         <View style={styles.titleCol}>
-          <Text style={styles.name}>{cleaner.fullName}</Text>
+          <Text style={styles.name} typographyRole="heading">{cleaner.fullName}</Text>
           <View style={styles.metaRow}>
             <MapPin size={12} color="#64748b" />
-            <Text style={styles.district}>{cleaner.district}</Text>
+            <Text style={styles.district} typographyRole="preserve">{cleaner.district}</Text>
           </View>
         </View>
         <View style={[styles.tierBadge, { backgroundColor: tierColor.bg, borderColor: tierColor.border }]}>
-          <Text style={[styles.tierText, { color: tierColor.text }]}>
+          <Text style={[styles.tierText, { color: tierColor.text }]} typographyRole="preserve">
             {CLEANER_TIER_LABELS[cleaner.tier]}
           </Text>
         </View>
       </View>
 
-      <Text style={styles.bio} numberOfLines={2}>
+      <Text style={styles.bio} numberOfLines={2} typographyRole="paragraph">
         {cleaner.bio}
       </Text>
 
       <View style={styles.specialties}>
         {cleaner.specialties.map((specialty) => (
           <View key={specialty} style={styles.chip}>
-            <Text style={styles.chipText}>{CLEANER_SPECIALTY_LABELS[specialty]}</Text>
+            <Text style={styles.chipText} typographyRole="preserve">{CLEANER_SPECIALTY_LABELS[specialty]}</Text>
           </View>
         ))}
       </View>
@@ -61,12 +61,12 @@ export const CleanerCard: React.FC<CleanerCardProps> = ({ cleaner, onPressDetail
       <View style={styles.footer}>
         <View style={styles.ratingWrap}>
           <Star size={13} color="#f59e0b" />
-          <Text style={styles.rating}>{cleaner.rating.toLocaleString('fa-IR')}</Text>
-          <Text style={styles.jobs}>
+          <Text style={styles.rating} typographyRole="preserve">{cleaner.rating.toLocaleString('fa-IR')}</Text>
+          <Text style={styles.jobs} typographyRole="preserve">
             ({cleaner.completedJobsCount.toLocaleString('fa-IR')} سفارش)
           </Text>
         </View>
-        <Text style={styles.price}>
+        <Text style={styles.price} typographyRole="preserve">
           از {price.finalPrice.toLocaleString('fa-IR')} تومان
         </Text>
       </View>

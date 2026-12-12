@@ -26,17 +26,17 @@ export const PricingTable = ({ visible, onClose, onSelect }: PricingTableProps) 
     <View style={styles.backdrop}>
       <View style={[styles.modal, { paddingBottom: 20 + bottomInset }]}>
         <View style={styles.header}>
-          <Text style={[styles.heading, { flex: 1 }]}>جدول شفاف تعرفه‌ها</Text>
+          <Text style={[styles.heading, { flex: 1 }]} typographyRole="heading">جدول شفاف تعرفه‌ها</Text>
           <Pressable onPress={onClose} accessibilityLabel="بستن جدول تعرفه‌ها"><X size={20} color={colors.muted} /></Pressable>
         </View>
-        <Text style={styles.subtitle}>این فهرست فقط نوع خدمت را انتخاب می‌کند. مبلغ را سرور اعلام می‌کند.</Text>
+        <Text style={styles.subtitle} typographyRole="paragraph">این فهرست فقط نوع خدمت را انتخاب می‌کند. مبلغ را سرور اعلام می‌کند.</Text>
         {SCENARIOS.map((scenario) => {
           const service = SERVICES_CATALOG.find((item) => item.id === scenario.serviceId);
           if (!service) return null;
           return (
             <View key={scenario.title} style={styles.row}>
-              <View style={styles.rowText}><Text style={styles.title}>{scenario.title}</Text><Text style={styles.serverPrice}>قیمت را سرور اعلام می‌کند</Text></View>
-              <Pressable onPress={() => { onClose(); onSelect(service, scenario.options); }} style={styles.button}><Text style={styles.buttonText}>انتخاب و رزرو</Text></Pressable>
+              <View style={styles.rowText}><Text style={styles.title} typographyRole="heading">{scenario.title}</Text><Text style={styles.serverPrice} typographyRole="preserve">قیمت را سرور اعلام می‌کند</Text></View>
+              <Pressable onPress={() => { onClose(); onSelect(service, scenario.options); }} style={styles.button}><Text style={styles.buttonText} typographyRole="preserve">انتخاب و رزرو</Text></Pressable>
             </View>
           );
         })}

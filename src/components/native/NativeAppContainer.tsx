@@ -141,7 +141,7 @@ export const NativeAppContainer: React.FC<NativeAppContainerProps> = ({ initialF
             ) : (
               <User size={13} color="#fff" />
             )}
-            <Text style={styles.roleBadgeText}>
+            <Text style={styles.roleBadgeText} typographyRole="preserve">
               {currentRole === 'WORKER' ? 'پنل کارگر / متخصص' : 'پنل مشتری (رزرو)'}
             </Text>
           </View>
@@ -150,7 +150,7 @@ export const NativeAppContainer: React.FC<NativeAppContainerProps> = ({ initialF
         <View style={styles.bannerActions}>
           <Pressable onPress={() => void handleToggleRole()} style={styles.toggleRoleButton}>
             <ArrowRightLeft size={13} color="#ffffff" />
-            <Text style={styles.toggleRoleText}>خروج و ورود با نقش دیگر</Text>
+            <Text style={styles.toggleRoleText} typographyRole="preserve">خروج و ورود با نقش دیگر</Text>
           </Pressable>
 
           <Pressable onPress={handleLogout} style={styles.logoutIconButton}>
@@ -175,7 +175,7 @@ export const NativeAppContainer: React.FC<NativeAppContainerProps> = ({ initialF
             }}
           />
         ) : (
-          <Text style={{ color: '#fff', textAlign: 'center', marginTop: 24 }}>
+          <Text style={{ color: '#fff', textAlign: 'center', marginTop: 24 }} typographyRole="paragraph">
             برای پنل متخصص دوباره وارد شوید.
           </Text>
         )}

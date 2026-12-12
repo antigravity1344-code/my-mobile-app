@@ -56,21 +56,21 @@ export const EmptyOrdersState: React.FC<EmptyOrdersStateProps> = ({
       <View style={styles.iconCircle}>
         <Calendar size={36} color={colors.teal} />
       </View>
-      <Text style={[styles.title, { alignSelf: 'stretch' }]}>{title}</Text>
-      <Text style={styles.description}>{desc}</Text>
+      <Text style={[styles.title, { alignSelf: 'stretch' }]} typographyRole="heading">{title}</Text>
+      <Text style={styles.description} typographyRole="paragraph">{desc}</Text>
 
       <View style={styles.actions}>
         {isSearching || filterTab !== 'ALL' ? (
           <Pressable onPress={onResetFilters} style={styles.resetButton}>
             <RotateCcw size={16} color={colors.tealDark} />
-            <Text style={styles.resetButtonText}>نمایش همه سفارش‌ها</Text>
+            <Text style={styles.resetButtonText} typographyRole="preserve">نمایش همه سفارش‌ها</Text>
           </Pressable>
         ) : null}
 
         {Boolean(onBookService) && (
           <Pressable onPress={onBookService} style={styles.primaryButton}>
             <Sparkles size={16} color={colors.white} />
-            <Text style={styles.primaryButtonText}>رزرو سرویس جدید</Text>
+            <Text style={styles.primaryButtonText} typographyRole="preserve">رزرو سرویس جدید</Text>
           </Pressable>
         )}
       </View>

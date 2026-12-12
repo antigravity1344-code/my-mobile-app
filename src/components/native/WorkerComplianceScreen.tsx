@@ -162,17 +162,17 @@ export const WorkerComplianceScreen: React.FC<Props> = ({ onReady, onLogout }) =
 
   const button = (label: string, action: () => void, disabled = false) => (
     <Pressable accessibilityRole="button" onPress={action} disabled={disabled || busy} style={[styles.button, (disabled || busy) && styles.buttonDisabled]}>
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{label}</Text>}
+      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText} typographyRole="preserve">{label}</Text>}
     </Pressable>
   );
   const choice = (label: string, selected: boolean, action: () => void) => (
     <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={action} style={[styles.choice, selected && styles.choiceSelected]}>
-      <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{label}</Text>
+      <Text style={[styles.choiceText, selected && styles.choiceTextSelected]} typographyRole="preserve">{label}</Text>
     </Pressable>
   );
 
   if (loading && !compliance) {
-    return <View style={styles.loading}><ActivityIndicator size="large" color={colors.teal} /><Text style={styles.body}>در حال دریافت وضعیت قرارداد و ضمانت…</Text></View>;
+    return <View style={styles.loading}><ActivityIndicator size="large" color={colors.teal} /><Text style={styles.body} typographyRole="paragraph">در حال دریافت وضعیت قرارداد و ضمانت…</Text></View>;
   }
 
   const agreement = compliance?.agreement;
@@ -188,35 +188,35 @@ export const WorkerComplianceScreen: React.FC<Props> = ({ onReady, onLogout }) =
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={onLogout} style={styles.logout}><Text style={styles.logoutText}>خروج از حساب</Text></Pressable>
+        <Pressable onPress={onLogout} style={styles.logout}><Text style={styles.logoutText} typographyRole="preserve">خروج از حساب</Text></Pressable>
         <View style={styles.card}>
           <View style={styles.heading}>
             <ShieldCheck size={25} color={colors.teal} />
-            <Text style={[styles.title, { flex: 1 }]}>تکمیل قرارداد و ضمانت همکاری</Text>
+            <Text style={[[styles.title, { flex: 1 }], { textAlign: 'auto' }]} typographyRole="iconHeading">تکمیل قرارداد و ضمانت همکاری</Text>
           </View>
-          <Text style={styles.body}>مدارک هویتی شما تأیید شده است. برای فعال شدن دریافت سفارش، قرارداد جاری را بپذیرید و ضمانت را طبق یکی از روش‌های زیر تکمیل کنید.</Text>
+          <Text style={styles.body} typographyRole="paragraph">مدارک هویتی شما تأیید شده است. برای فعال شدن دریافت سفارش، قرارداد جاری را بپذیرید و ضمانت را طبق یکی از روش‌های زیر تکمیل کنید.</Text>
 
           {!agreement ? (
             <View style={styles.notice}>
               <Clock size={20} color={colors.amberText} />
-              <Text style={styles.noticeText}>قرارداد همکاری هنوز توسط مدیریت تکمیل و منتشر نشده است. پس از انتشار، همین صفحه را بازخوانی کنید.</Text>
+              <Text style={styles.noticeText} typographyRole="paragraph">قرارداد همکاری هنوز توسط مدیریت تکمیل و منتشر نشده است. پس از انتشار، همین صفحه را بازخوانی کنید.</Text>
             </View>
           ) : !compliance?.agreementMatchesSettings ? (
-            <View style={styles.notice}><Clock size={20} color={colors.amberText} /><Text style={styles.noticeText}>مبلغ ضمانت تغییر کرده است. مدیریت باید نسخه جدید قرارداد را منتشر کند تا بتوانید آن را بپذیرید.</Text></View>
+            <View style={styles.notice}><Clock size={20} color={colors.amberText} /><Text style={styles.noticeText} typographyRole="paragraph">مبلغ ضمانت تغییر کرده است. مدیریت باید نسخه جدید قرارداد را منتشر کند تا بتوانید آن را بپذیرید.</Text></View>
           ) : (
             <>
-              <Text style={styles.sectionTitle}>قرارداد همکاری ـ نسخه {agreement.version}</Text>
-              <ScrollView style={styles.agreementBox} nestedScrollEnabled><Text selectable style={styles.agreementText}>{agreement.content}</Text></ScrollView>
+              <Text style={styles.sectionTitle} typographyRole="heading">قرارداد همکاری ـ نسخه {agreement.version}</Text>
+              <ScrollView style={styles.agreementBox} nestedScrollEnabled><Text selectable style={styles.agreementText} typographyRole="paragraph">{agreement.content}</Text></ScrollView>
               <Pressable onPress={() => void shareAgreement()} style={styles.secondaryButton}>
-                <FileText size={17} color={colors.teal} /><Text style={styles.secondaryText}>دریافت یا اشتراک‌گذاری متن قرارداد</Text>
+                <FileText size={17} color={colors.teal} /><Text style={styles.secondaryText} typographyRole="preserve">دریافت یا اشتراک‌گذاری متن قرارداد</Text>
               </Pressable>
               {compliance?.agreementAccepted ? (
-                <View style={styles.success}><CheckCircle2 size={18} color="#15803d" /><Text style={styles.successText}>پذیرش نسخه جاری قرارداد ثبت شده است.</Text></View>
+                <View style={styles.success}><CheckCircle2 size={18} color="#15803d" /><Text style={styles.successText} typographyRole="preserve">پذیرش نسخه جاری قرارداد ثبت شده است.</Text></View>
               ) : (
                 <>
                   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: acceptedCheck }} onPress={() => setAcceptedCheck(value => !value)} style={styles.checkRow}>
                     <View style={[styles.checkBox, acceptedCheck && styles.checkBoxChecked]}>{acceptedCheck ? <CheckCircle2 size={16} color="#fff" /> : null}</View>
-                    <Text style={styles.body}>متن کامل قرارداد را مطالعه کردم و با آن موافقم.</Text>
+                    <Text style={styles.body} typographyRole="paragraph">متن کامل قرارداد را مطالعه کردم و با آن موافقم.</Text>
                   </Pressable>
                   {button('ثبت پذیرش قرارداد', () => void acceptAgreement(), !acceptedCheck)}
                 </>
@@ -227,23 +227,23 @@ export const WorkerComplianceScreen: React.FC<Props> = ({ onReady, onLogout }) =
           {compliance?.agreementAccepted && (
             <>
               <View style={styles.separator} />
-              <Text style={styles.sectionTitle}>ارائه سفته ضمانت</Text>
-              <Text style={styles.body}>مبلغ ضمانت: {compliance.settings.guaranteeAmount?.toLocaleString('fa-IR')} {compliance.settings.currencyUnit}</Text>
+              <Text style={styles.sectionTitle} typographyRole="heading">ارائه سفته ضمانت</Text>
+              <Text style={styles.body} typographyRole="paragraph">مبلغ ضمانت: {compliance.settings.guaranteeAmount?.toLocaleString('fa-IR')} {compliance.settings.currencyUnit}</Text>
               {guarantee ? (
                 <View style={styles.notice}>
                   <Clock size={19} color={colors.amberText} />
-                  <Text style={styles.noticeText}>{STATUS_TEXT[guarantee.status] || 'وضعیت ضمانت ثبت شده است.'}{guarantee.receiptNumber ? '\nشماره رسید: ' + guarantee.receiptNumber : ''}{guarantee.reviewNote ? '\nتوضیح مدیریت: ' + guarantee.reviewNote : ''}</Text>
+                  <Text style={styles.noticeText} typographyRole="paragraph">{STATUS_TEXT[guarantee.status] || 'وضعیت ضمانت ثبت شده است.'}{guarantee.receiptNumber ? '\nشماره رسید: ' + guarantee.receiptNumber : ''}{guarantee.reviewNote ? '\nتوضیح مدیریت: ' + guarantee.reviewNote : ''}</Text>
                 </View>
               ) : null}
 
               {needsTracking ? (
                 <>
-                  <Text style={styles.fieldLabel}>کد رهگیری پستی اصل سفته</Text>
+                  <Text style={styles.fieldLabel} typographyRole="heading">کد رهگیری پستی اصل سفته</Text>
                   <TextInput value={trackingCode} onChangeText={setTrackingCode} placeholder="کد رهگیری مرسوله" placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="characters" />
                   {button('ثبت کد رهگیری', () => void submitTracking(), trackingCode.trim().length < 5)}
                 </>
               ) : null}
-              {needsOriginal ? <Text style={styles.noticeText}>پس از تأیید اولیه تصویر، اصل سفته را حضوری تحویل دهید. فعال‌سازی فقط پس از ثبت دریافت اصل سفته توسط مدیریت انجام می‌شود.</Text> : null}
+              {needsOriginal ? <Text style={styles.noticeText} typographyRole="paragraph">پس از تأیید اولیه تصویر، اصل سفته را حضوری تحویل دهید. فعال‌سازی فقط پس از ثبت دریافت اصل سفته توسط مدیریت انجام می‌شود.</Text> : null}
 
               {canSubmitGuarantee ? (
                 <>
@@ -253,27 +253,27 @@ export const WorkerComplianceScreen: React.FC<Props> = ({ onReady, onLogout }) =
                   </View>
                   {method === 'PAPER' ? (
                     <>
-                      <Text style={styles.fieldLabel}>روش تحویل اصل سفته</Text>
+                      <Text style={styles.fieldLabel} typographyRole="heading">روش تحویل اصل سفته</Text>
                       <View style={styles.choiceRow}>
                         {choice('ارسال پستی', deliveryMethod === 'POST', () => setDeliveryMethod('POST'))}
                         {choice('تحویل حضوری', deliveryMethod === 'IN_PERSON', () => setDeliveryMethod('IN_PERSON'))}
                       </View>
                       <Pressable onPress={() => void pickPaperImage()} style={styles.uploadButton}>
                         <Upload size={18} color={colors.teal} />
-                        <Text style={styles.secondaryText}>{paperImage ? 'تصویر سفته انتخاب شد' : 'انتخاب تصویر سفته از گالری'}</Text>
+                        <Text style={styles.secondaryText} typographyRole="preserve">{paperImage ? 'تصویر سفته انتخاب شد' : 'انتخاب تصویر سفته از گالری'}</Text>
                       </Pressable>
                       {deliveryMethod === 'POST' ? (
-                        <><Text style={styles.fieldLabel}>کد رهگیری پستی (در صورت آماده بودن)</Text><TextInput value={trackingCode} onChangeText={setTrackingCode} placeholder="می‌توانید بعداً هم ثبت کنید" placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="characters" /></>
-                      ) : <Text style={styles.body}>تصویر فقط برای بررسی اولیه است؛ اصل سفته باید حضوری تحویل شود.</Text>}
+                        <><Text style={styles.fieldLabel} typographyRole="heading">کد رهگیری پستی (در صورت آماده بودن)</Text><TextInput value={trackingCode} onChangeText={setTrackingCode} placeholder="می‌توانید بعداً هم ثبت کنید" placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="characters" /></>
+                      ) : <Text style={styles.body} typographyRole="paragraph">تصویر فقط برای بررسی اولیه است؛ اصل سفته باید حضوری تحویل شود.</Text>}
                       {button('ارسال تصویر سفته برای بررسی اولیه', () => void submitPaper(), !paperImage)}
                     </>
                   ) : (
                     <>
-                      <Text style={styles.fieldLabel}>نام بانک یا سامانه صادرکننده</Text>
+                      <Text style={styles.fieldLabel} typographyRole="heading">نام بانک یا سامانه صادرکننده</Text>
                       <TextInput value={provider} onChangeText={setProvider} placeholder="نام مرجع صادرکننده" placeholderTextColor={colors.muted} style={styles.input} />
-                      <Text style={styles.fieldLabel}>شناسه یکتای سفته الکترونیکی</Text>
+                      <Text style={styles.fieldLabel} typographyRole="heading">شناسه یکتای سفته الکترونیکی</Text>
                       <TextInput value={electronicReference} onChangeText={setElectronicReference} placeholder="شناسه رسمی سفته" placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="characters" />
-                      <Text style={styles.noticeText}>ثبت شناسه به معنی تأیید اصالت نیست؛ مدیریت اطلاعات را در مرجع رسمی بررسی می‌کند.</Text>
+                      <Text style={styles.noticeText} typographyRole="paragraph">ثبت شناسه به معنی تأیید اصالت نیست؛ مدیریت اطلاعات را در مرجع رسمی بررسی می‌کند.</Text>
                       {button('ارسال اطلاعات سفته الکترونیکی', () => void submitElectronic(), provider.trim().length < 2 || electronicReference.trim().length < 4)}
                     </>
                   )}
@@ -281,7 +281,7 @@ export const WorkerComplianceScreen: React.FC<Props> = ({ onReady, onLogout }) =
               ) : null}
             </>
           )}
-          {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+          {error ? <Text accessibilityRole="alert" style={styles.error} typographyRole="paragraph">{error}</Text> : null}
           {button('بازخوانی وضعیت', () => void loadCompliance(), loading)}
         </View>
       </ScrollView>

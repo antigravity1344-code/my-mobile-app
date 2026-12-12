@@ -115,41 +115,41 @@ export function WorkerAddressScreen({ name, avatar, onUpdateUser, onLogout, onOp
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>حساب متخصص</Text>
+        <Text style={styles.title} typographyRole="heading">حساب متخصص</Text>
         <View style={styles.identityRow}>
           <Pressable onPress={() => void pickAvatar()} disabled={avatarUploading || preview} style={styles.avatar}>
             {avatar ? (
               <Image source={{ uri: avatar }} style={styles.avatarImage} />
             ) : (
-              <Text style={styles.avatarLetter}>{(name || '').trim().charAt(0) || '؟'}</Text>
+              <Text style={styles.avatarLetter} typographyRole="preserve">{(name || '').trim().charAt(0) || '؟'}</Text>
             )}
             <View style={styles.avatarBadge}>
               {avatarUploading ? <ActivityIndicator size="small" color="#fff" /> : <Camera size={12} color="#fff" />}
             </View>
           </Pressable>
-          {!!name && <Text style={styles.name}>{name}</Text>}
+          {!!name && <Text style={styles.name} typographyRole="heading">{name}</Text>}
         </View>
-        {!!avatarMessage && <Text style={[styles.description, { textAlign: 'center' }]}>{avatarMessage}</Text>}
+        {!!avatarMessage && <Text style={[styles.description, { textAlign: 'center' }]} typographyRole="paragraph">{avatarMessage}</Text>}
         <Pressable accessibilityRole="button" onPress={onOpenBank} style={styles.card}>
-          <Text style={styles.heading}>شبا و رمز تغییر شبا</Text>
-          <Text style={styles.description}>ثبت شبا و مدیریت رمز مخصوص آن</Text>
+          <Text style={styles.heading} typographyRole="heading">شبا و رمز تغییر شبا</Text>
+          <Text style={styles.description} typographyRole="paragraph">ثبت شبا و مدیریت رمز مخصوص آن</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onOpenOffers} style={styles.card}>
-          <Text style={styles.heading}>درخواست خودم</Text>
-          <Text style={styles.description}>ثبت بازهٔ آزاد با قیمت دلخواه، برای رزرو مشتری</Text>
+          <Text style={styles.heading} typographyRole="heading">درخواست خودم</Text>
+          <Text style={styles.description} typographyRole="paragraph">ثبت بازهٔ آزاد با قیمت دلخواه، برای رزرو مشتری</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onOpenArea} style={styles.card}>
-          <Text style={styles.heading}>محدوده فعالیت</Text>
-          <Text style={styles.description}>انتخاب شهر و محله‌های کاری</Text>
+          <Text style={styles.heading} typographyRole="heading">محدوده فعالیت</Text>
+          <Text style={styles.description} typographyRole="paragraph">انتخاب شهر و محله‌های کاری</Text>
         </Pressable>
         <View style={styles.card}>
-          <Text style={styles.heading}>آدرس محل سکونت</Text>
-          <Text style={styles.description}>آدرس کامل محل سکونت خود را وارد کنید.</Text>
-          {preview && <Text style={styles.description}>این آدرس نمونه است؛ ذخیره در پیش‌نمایش غیرفعال است.</Text>}
+          <Text style={styles.heading} typographyRole="heading">آدرس محل سکونت</Text>
+          <Text style={styles.description} typographyRole="paragraph">آدرس کامل محل سکونت خود را وارد کنید.</Text>
+          {preview && <Text style={styles.description} typographyRole="paragraph">این آدرس نمونه است؛ ذخیره در پیش‌نمایش غیرفعال است.</Text>}
           {state.phase === 'loading' ? (
             <View style={styles.loading}>
               <ActivityIndicator color={colors.teal} />
-              <Text style={styles.description}>در حال دریافت آدرس…</Text>
+              <Text style={styles.description} typographyRole="paragraph">در حال دریافت آدرس…</Text>
             </View>
           ) : state.savedAddress !== null ? (
             <>
@@ -164,7 +164,7 @@ export function WorkerAddressScreen({ name, avatar, onUpdateUser, onLogout, onOp
                 placeholder="آدرس محل سکونت"
                 placeholderTextColor={colors.muted}
               />
-              <Text style={styles.description}>{state.draft.trim().length} / ۳۰۰</Text>
+              <Text style={styles.description} typographyRole="paragraph">{state.draft.trim().length} / ۳۰۰</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !canSave, busy: state.phase === 'saving' }}
@@ -173,24 +173,24 @@ export function WorkerAddressScreen({ name, avatar, onUpdateUser, onLogout, onOp
                 style={[styles.button, !canSave && styles.disabled]}
               >
                 {state.phase === 'saving' ? <ActivityIndicator color={colors.white} /> :
-                  <Text style={styles.buttonText}>ذخیره آدرس</Text>}
+                  <Text style={styles.buttonText} typographyRole="preserve">ذخیره آدرس</Text>}
               </Pressable>
             </>
           ) : null}
           {!!state.message && (
-            <Text accessibilityLiveRegion="polite" style={[styles.message, state.error && styles.error]}>
+            <Text accessibilityLiveRegion="polite" style={[styles.message, state.error && styles.error]} typographyRole="paragraph">
               {state.message}
             </Text>
           )}
           {state.phase === 'loadError' && !state.sessionExpired && (
             <Pressable accessibilityRole="button" onPress={() => void load()} style={styles.button}>
-              <Text style={styles.buttonText}>تلاش دوباره</Text>
+              <Text style={styles.buttonText} typographyRole="preserve">تلاش دوباره</Text>
             </Pressable>
           )}
-          {state.sessionExpired && <Text style={styles.description}>برای ادامه، از حساب خارج شوید و دوباره وارد شوید.</Text>}
+          {state.sessionExpired && <Text style={styles.description} typographyRole="paragraph">برای ادامه، از حساب خارج شوید و دوباره وارد شوید.</Text>}
         </View>
         <Pressable accessibilityRole="button" onPress={onLogout} style={styles.logout}>
-          <Text style={styles.logoutText}>خروج از حساب</Text>
+          <Text style={styles.logoutText} typographyRole="preserve">خروج از حساب</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

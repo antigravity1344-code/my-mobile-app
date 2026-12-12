@@ -1,26 +1,21 @@
 import { useState } from 'react';
-import { Text as NativeText, type TextProps, type TextStyle } from 'react-native';
-import { containsPersianText, getVisibleText, shouldJustifyPersianText } from './typography';
+import { Text as NativeText, StyleSheet, type TextProps } from 'react-native';
+import { containsPersianText, getVisibleText, shouldJustifyPersianText, type TypographyRole } from './typography';
 
-function flattenTextStyle(style: unknown): TextStyle | undefined {
-  if (Array.isArray(style)) {
-    return style.reduce<TextStyle>((result, item) => Object.assign(result, flattenTextStyle(item)), {});
-  }
-  return style && typeof style === 'object' ? style as TextStyle : undefined;
-}
+type AppTextProps = TextProps & { typographyRole: TypographyRole };
 
 /**
  * Shared text primitive for customer and worker screens.
  * Persian copy is justified only after native layout confirms that it spans 3+ lines.
- * Explicit centered and LTR text styles are always preserved.
+ * Headings, icon headings and non-prose data have explicit semantic roles.
  */
-export function AppText({ children, style, onTextLayout, ...rest }: TextProps) {
+export function AppText({ children, style, onTextLayout, typographyRole, ...rest }: AppTextProps) {
   const visibleText = getVisibleText(children);
   const hasPersian = containsPersianText(children);
-  const flattenedStyle = flattenTextStyle(style);
+  const flattenedStyle = StyleSheet.flatten(style);
   const writingDirection = flattenedStyle?.writingDirection;
   const textAlign = flattenedStyle?.textAlign;
-  const shouldMeasure = shouldJustifyPersianText(3, hasPersian, writingDirection, textAlign);
+  const shouldMeasure = shouldJustifyPersianText(3, hasPersian, writingDirection, textAlign, typographyRole);
   const [justifiedText, setJustifiedText] = useState<string | null>(null);
 
   const handleTextLayout: NonNullable<TextProps['onTextLayout']> = event => {
@@ -31,6 +26,7 @@ export function AppText({ children, style, onTextLayout, ...rest }: TextProps) {
       hasPersian,
       writingDirection,
       textAlign,
+      typographyRole,
     );
     setJustifiedText(current => {
       const next = shouldJustify ? visibleText : null;
@@ -38,7 +34,9 @@ export function AppText({ children, style, onTextLayout, ...rest }: TextProps) {
     });
   };
 
-  const resolvedStyle = shouldMeasure && justifiedText === visibleText
+  const resolvedStyle = typographyRole === 'heading'
+    ? [style, { textAlign: 'center' as const }]
+    : shouldMeasure && justifiedText === visibleText
     ? [style, { textAlign: 'justify' as const, writingDirection: 'rtl' as const }]
     : style;
 
