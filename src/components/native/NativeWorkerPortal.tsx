@@ -4,7 +4,6 @@ import { previewActive } from './previewRuntime';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   Pressable,
   StyleSheet,
@@ -13,7 +12,7 @@ import {
   BackHandler,
   Alert,
   TextInput,
-  Keyboard,
+  Keyboard
 } from 'react-native';
 import {
   Briefcase,
@@ -51,6 +50,7 @@ import { WorkerIncomeReportNativePanel } from './WorkerIncomeReportNativePanel';
 import { WorkerWalletNativePanel } from './WorkerWalletNativePanel';
 import { WorkerAvailableOrderCard, WorkerAvailableOrderDetails } from './WorkerAvailableOrder';
 import { installWorkerContentBackNavigation, type WorkerContentBackRef } from './workerBackNavigation';
+import { AppText as Text } from '../../theme/AppText';
 
 export type SpecialistCategory = 'all' | 'cleaner' | 'hourly_laborer' | 'painter' | 'sofa_cleaner';
 
@@ -307,7 +307,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             <Text style={badgeTextStyleFor(tone)}>{workerStatusLabel(order.status)}</Text>
           </View>
           <View style={styles.titleArea}>
-            <Text style={styles.serviceTitle}>{order.serviceTitle}</Text>
+            <Text style={[styles.serviceTitle, { alignSelf: 'stretch' }]}>{order.serviceTitle}</Text>
           </View>
         </View>
 
@@ -582,7 +582,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
           filteredOrders.length === 0 ? (
             listError ? null : <View style={styles.emptyBox}>
               <CheckCircle size={40} color={colors.teal} />
-              <Text style={styles.emptyTitle}>سفارشی برای پذیرش موجود نیست</Text>
+              <Text style={[styles.emptyTitle, { alignSelf: 'stretch' }]}>سفارشی برای پذیرش موجود نیست</Text>
             </View>
           ) : (
             filteredOrders.map(order => (
@@ -593,7 +593,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
           myAcceptedOrders.length === 0 ? (
             listError ? null : <View style={styles.emptyBox}>
               <Briefcase size={40} color={colors.teal} />
-              <Text style={styles.emptyTitle}>هنوز سفارشی نپذیرفته‌اید</Text>
+              <Text style={[styles.emptyTitle, { alignSelf: 'stretch' }]}>هنوز سفارشی نپذیرفته‌اید</Text>
             </View>
           ) : (
             <>
@@ -601,7 +601,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
               {activeJobs.length === 0 && reviewJobs.length === 0 ? (
                 <View style={styles.emptyBox}>
                   <Briefcase size={40} color={colors.teal} />
-                  <Text style={styles.emptyTitle}>کار فعالی ندارید</Text>
+                  <Text style={[styles.emptyTitle, { alignSelf: 'stretch' }]}>کار فعالی ندارید</Text>
                 </View>
               ) : (
                 activeJobs.map(renderJobCard)
@@ -769,7 +769,8 @@ const styles = StyleSheet.create({
     ...type.bold,
     ...fa,
     fontWeight: '400',
-    color: colors.text, fontSize: 17, marginTop: 12, marginBottom: 6
+    color: colors.text, fontSize: 17, marginTop: 12, marginBottom: 6,
+    textAlign: 'center',
   },
   emptyDesc: {
     ...type.regular,
@@ -789,7 +790,7 @@ const styles = StyleSheet.create({
     ...type.bold,
     ...fa,
     fontWeight: '400',
-    fontSize: 14, color: colors.text, textAlign: 'right'
+    fontSize: 14, color: colors.text, textAlign: 'center'
   },
   badgeBox: { backgroundColor: colors.tealSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8
   },

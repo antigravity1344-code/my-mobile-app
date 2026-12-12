@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MapPin } from 'lucide-react-native';
 import { API_BASE_URL, apiFetch } from '../../api/apiClient';
@@ -7,6 +7,7 @@ import type { AddressCoordinates } from '../../types/booking';
 import { canConfirmMapSelection, DEFAULT_MAP_CENTER, mapViewportTiles, MAX_MAP_ZOOM, MIN_MAP_ZOOM,
   moveMapCenter, normalizeSelectedLocation, readBookingMapConfig, tileImageUrl, TILE_SIZE, MIN_CONFIRM_ZOOM,
   type BookingMapConfig } from '../../services/bookingMapModel';
+import { AppText as Text } from '../../theme/AppText';
 
 type Props = {
   initial: AddressCoordinates;
@@ -164,7 +165,7 @@ export function OrderLocationButton({ point }: { point: AddressCoordinates }) {
 const styles = StyleSheet.create({
   screen:{flex:1,padding:16,backgroundColor:'#fff',gap:12},
   header:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10},
-  heading:{flex:1,textAlign:'right',fontSize:18,fontWeight:'bold',color:'#17343b'},
+  heading:{flex:1,textAlign:'center',fontSize:18,fontWeight:'bold',color:'#17343b'},
   text:{fontSize:14,lineHeight:22,color:'#334155',textAlign:'right'},
   map:{flex:1,minHeight:180,overflow:'hidden',backgroundColor:'#e2e8f0',borderRadius:12,...(Platform.OS === 'web' ? { writingDirection:'ltr' as const } : { direction:'ltr' as const })},
   tile:{position:'absolute',width:TILE_SIZE,height:TILE_SIZE},

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerWallet, type WorkerWallet } from '../../features/worker/services/workerFinance';
 import { previewActive } from './previewRuntime';
 import { WORKER_MANUAL_TOPUP_HELP, WORKER_ONLINE_TOPUP_HELP, WORKER_ONLINE_TOPUP_LABEL, WORKER_WALLET_EXPLANATION } from '../../features/worker/services/workerFinanceCopy';
 import { colors } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 export const WorkerWalletNativePanel: React.FC = () => {
   const [wallet, setWallet] = useState<WorkerWallet | null>(null);

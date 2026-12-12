@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, AppState, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SERVICES_CATALOG } from '../../config/servicesData';
 import { isServiceEnabled, isServiceListed, isServiceUnavailable, useServiceAvailability } from '../../config/serviceAvailability';
@@ -30,6 +30,7 @@ import {
   IconTabUser,
 } from './icons/CustomerIcons';
 import { displayServiceTitle } from '../../features/orders/serviceTitleDisplay';
+import { AppText as Text } from '../../theme/AppText';
 
 const STATUS_LABEL: Record<OrderStatus, string> = CUSTOMER_ORDER_STATUS_LABELS;
 
@@ -263,7 +264,7 @@ export function CustomerHomeScreen({
 
       <View style={[styles.section, styles.servicesSection]}>
         <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, styles.servicesTitle]}>خدمات پاکشو</Text>
+          <Text style={[[styles.sectionTitle, styles.servicesTitle], { flex: 1 }]}>خدمات پاکشو</Text>
         </View>
         <View style={styles.serviceGrid}>
           {(() => { const active = SERVICE_SHORTCUTS.filter((item) => isServiceListed(item.serviceId)); const rows: Shortcut[][] = []; for (let i = 0; i < active.length; i += 3) rows.push(active.slice(i, i + 3)); return rows; })().map((row) => (
@@ -652,7 +653,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 21,
     color: colors.text,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   servicesTitle: {
     width: '100%',
@@ -981,7 +982,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.text,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   heroErrorText: {
     ...type.regular,
@@ -1050,7 +1051,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     color: colors.text,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   reorderDate: {
     ...type.regular,
@@ -1082,7 +1083,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
     color: colors.white,
-    textAlign: 'right',
+    textAlign: 'center',
     marginBottom: 8,
   },
   welcomeDesc: {

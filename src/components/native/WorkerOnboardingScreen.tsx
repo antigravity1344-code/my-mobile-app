@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
+  Platform
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ShieldCheck, Clock, CheckCircle2, CreditCard, MapPin, AlertTriangle } from 'lucide-react-native';
@@ -24,6 +23,7 @@ import {
   prepareIdDocumentFromBase64,
   type PreparedIdDoc,
 } from '../../features/worker/prepareIdDocument';
+import { AppText as Text } from '../../theme/AppText';
 
 interface WorkerOnboardingScreenProps {
   user: UserData;
@@ -306,7 +306,7 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
         <View style={styles.formCard}>
           <View style={styles.header}>
             <ShieldCheck size={26} color={colors.teal} style={styles.headerIcon} />
-            <Text style={styles.title}>ثبت‌نام و احراز هویت متخصصین</Text>
+            <Text style={[styles.title, { alignSelf: 'stretch' }]}>ثبت‌نام و احراز هویت متخصصین</Text>
           </View>
           <Text style={styles.subtitle}>
             برای تأیید هویت و فعال شدن حساب، لطفاً اطلاعات زیر را کامل کنید.
@@ -768,6 +768,7 @@ const styles = StyleSheet.create({
     ...fa,
     fontWeight: '400',
     fontSize: 18,
+    alignSelf: 'stretch',
     color: '#0f172a',
     textAlign: 'center',
     marginBottom: 8,
@@ -839,6 +840,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1F2937',
     marginBottom: 4,
+    textAlign: 'center',
   },
   identityDocumentStatusRow: {
     flexDirection: 'row',

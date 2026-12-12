@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { colors, shadowSm } from '../../theme/customerHome';
 import { previewActive, previewScenario, setPreviewScenario, beginMapWorkerPilot, endMapWorkerPilot, type Scenario } from './previewRuntime';
 import { MapWorkerPilot } from './MapWorkerPilot';
 import { BookingMapPicker } from '../booking/BookingMapPicker';
 import { DEFAULT_MAP_CENTER, normalizeSelectedLocation, sameSelectedLocation } from '../../services/bookingMapModel';
 import type { AddressCoordinates } from '../../types/booking';
+import { AppText as Text } from '../../theme/AppText';
 
 const scenarios: Array<[Scenario, string]> = [
   ['PENDING', 'در انتظار'],
@@ -92,7 +93,7 @@ export function RealUiPreview({ role, onExit, renderApp }: {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   toolbar: { paddingTop: 8, paddingHorizontal: 10, paddingBottom: 6, backgroundColor: '#102b43', gap: 7 },
-  title: { color: '#fff', fontWeight: '800', textAlign: 'right', fontSize: 13 },
+  title: { color: '#fff', fontWeight: '800', textAlign: 'center', fontSize: 13 },
   exit: { color: '#f8d78b', textAlign: 'right', textDecorationLine: 'underline', fontSize: 12 },
   pilotWorkerButton: { backgroundColor: "#d8f6f1", padding: 9, borderRadius: 8 },
   pilotWorkerText: { color: "#075e54", textAlign: "center", fontSize: 14, fontWeight: "800" },
@@ -112,6 +113,6 @@ const styles = StyleSheet.create({
 const workerStyles = StyleSheet.create({
   container: { backgroundColor: colors.bg },
   toolbar: { backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.border, ...shadowSm },
-  title: { color: colors.text },
+  title: { color: colors.text , textAlign: 'center'},
   exit: { color: colors.teal },
 });

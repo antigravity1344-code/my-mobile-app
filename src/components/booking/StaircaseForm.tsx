@@ -1,8 +1,9 @@
-import { Pressable, Text, TextInput, View, StyleSheet } from 'react-native';
+import { Pressable, TextInput, View, StyleSheet } from 'react-native';
 import { ADDONS, buildingOptions, calculateStaircase, NUMBER_LABELS, RATE_LABELS, SUPPLIES_NOTE, type Rates } from '../../../server/pricing/staircase';
 import { normalizePersianDigits } from '../../utils/bookingValidation';
 import { colors, fontFamily, ui } from '../../theme';
 import type { BookingTimingErrors } from './bookingTimingValidation';
+import { AppText as Text } from '../../theme/AppText';
 
 type Props = { confirmedTotal?: number; rates: Rates | null; values: Record<string, string | number | boolean>; change: (key: string, value: string | number | boolean) => void; errors?: BookingTimingErrors };
 export function StaircaseForm({ rates, values, change, confirmedTotal, errors }: Props) {
@@ -42,7 +43,7 @@ export function StaircaseForm({ rates, values, change, confirmedTotal, errors }:
   </View>;
 }
 const styles = StyleSheet.create({
-  form: { gap: 10 }, title: { fontFamily: fontFamily.bold, textAlign: 'right', color: colors.text, fontSize: 16 },
+  form: { gap: 10 }, title: { fontFamily: fontFamily.bold, textAlign: 'center', color: colors.text, fontSize: 16 },
   text: { fontFamily: fontFamily.regular, textAlign: 'right', color: colors.text, lineHeight: 23 },
   fieldLabel: { textAlign: 'center' },
   feedback: { fontFamily: fontFamily.regular, color: ui.dangerText, fontSize: 12, marginTop: 4, textAlign: 'right' },

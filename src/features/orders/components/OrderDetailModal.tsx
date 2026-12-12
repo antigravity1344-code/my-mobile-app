@@ -4,11 +4,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   Linking,
   Alert,
-  TextInput,
+  TextInput
 } from 'react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
 import { useSheetKeyboard } from '../../../components/native/useSheetKeyboard';
@@ -40,6 +39,7 @@ import { customerTierLabel } from '../../../utils/pricing';
 import { describeServiceOptions } from '../../../components/native/workerServiceCategory';
 import { toPersianDigits } from '../../../utils/jalaliDateOptions';
 import { displayServiceTitle } from '../serviceTitleDisplay';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface OrderDetailModalProps {
   order: OrderItem | undefined;
@@ -241,10 +241,10 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             </Pressable>
             <View style={styles.headerTitleWrap}>
               <View style={styles.headerTopRow}>
-                <Text style={styles.headerTitle}>جزئیات سفارش</Text>
+                <Text style={[styles.headerTitle, { flex: 1 }]}>جزئیات سفارش</Text>
                 <OrderStatusBadge status={order.status} size="sm" />
               </View>
-              {dateLabel !== '—' ? <Text style={styles.headerSubtitle}>{dateLabel}</Text> : null}
+              {dateLabel !== '—' ? <Text style={[styles.headerSubtitle, { alignSelf: 'stretch' }]}>{dateLabel}</Text> : null}
             </View>
           </View>
 
@@ -684,6 +684,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: '#0f172a',
 
+    textAlign: 'center',
   },
   headerSubtitle: {
     ...type.regular,
@@ -693,6 +694,7 @@ const styles = StyleSheet.create({
     color: '#64748b',
     marginTop: 2,
 
+    textAlign: 'center',
   },
   closeBtn: {
     width: 44,
@@ -736,7 +738,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 15,
     color: colors.tealDark,
-    textAlign: 'right',
+    textAlign: 'center',
 
   },
   serviceSubtitle: {

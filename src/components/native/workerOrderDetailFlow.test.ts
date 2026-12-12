@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppText } from '../../theme/AppText';
 
 // The same lightweight hook harness used by supportLoadOrdering.test.ts.
 const harness = vi.hoisted(() => {
@@ -166,7 +167,7 @@ describe('worker location privacy and exact map input', () => {
       { ...order, id:'QA-ACTIVE', status:'ACCEPTED', orderLocation:point },
       { ...order, id:'QA-HISTORY', status:'COMPLETED', orderLocation:{latitude:35.1,longitude:51.2} },
     ];
-    const tab = nodes(f.render()).find(node => node.type === 'Pressable' && nodes(node.props.children).some(child => child.type === 'Text' && String([child.props.children].flat(Infinity).join('')).includes('کارهای من')));
+    const tab = nodes(f.render()).find(node => node.type === 'Pressable' && nodes(node.props.children).some(child => (child.type === AppText || child.type === 'Text') && String([child.props.children].flat(Infinity).join('')).includes('کارهای من')));
     expect(tab).toBeDefined();
     (tab!.props.onPress as () => void)();
     const maps = nodes(f.render()).filter(node => node.type === ('LocationMap' as unknown));
@@ -185,10 +186,10 @@ it('renders the complete written address only in the active assigned job', () =>
     { ...order, id: 'QA-ADDRESS-ACTIVE', status: 'ACCEPTED', address, district: 'محله آزمایشی' },
     { ...order, id: 'QA-ADDRESS-HISTORY', status: 'COMPLETED', address: historyAddress, district: 'محله آزمایشی' },
   ];
-  const tab = nodes(f.render()).find(node => node.type === 'Pressable' && nodes(node.props.children).some(child => child.type === 'Text' && String([child.props.children].flat(Infinity).join('')).includes('کارهای من')));
+  const tab = nodes(f.render()).find(node => node.type === 'Pressable' && nodes(node.props.children).some(child => (child.type === AppText || child.type === 'Text') && String([child.props.children].flat(Infinity).join('')).includes('کارهای من')));
   expect(tab).toBeDefined();
   (tab!.props.onPress as () => void)();
-  const texts = nodes(f.render()).filter(node => node.type === 'Text').map(node => [node.props.children].flat(Infinity));
+  const texts = nodes(f.render()).filter(node => (node.type === AppText || node.type === 'Text')).map(node => [node.props.children].flat(Infinity));
   expect(texts.some(children => children.includes(address))).toBe(true);
   expect(texts.some(children => children.includes(historyAddress))).toBe(false);
 });

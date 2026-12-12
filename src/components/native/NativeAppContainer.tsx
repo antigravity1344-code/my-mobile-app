@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  Text,
   Pressable,
   StyleSheet,
   SafeAreaView,
-  StatusBar,
+  StatusBar
 } from 'react-native';
 import { User, Briefcase, LogOut, ArrowRightLeft } from 'lucide-react-native';
 import { NativeAuthScreen, UserRole, NativeAuthUser } from './NativeAuthScreen';
@@ -18,6 +17,7 @@ import { attachStoredAuthToken } from '../../api/authToken';
 import { clearCustomerSession, CUSTOMER_TOKEN_KEY, saveCustomerSession } from './customerLoginStorage';
 import { clearWorkerSession, saveWorkerSession, WORKER_TOKEN_KEY } from './workerLoginStorage';
 import { colors } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 const STORAGE_ROLE_KEY = 'PAKSHO_ACTIVE_ROLE';
 const STORAGE_LOGGED_IN_KEY = 'PAKSHO_IS_LOGGED_IN';

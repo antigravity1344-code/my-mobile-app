@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { Phone, Sparkles, ShieldCheck } from 'lucide-react-native';
 import { apiFetch } from '../../api/apiClient';
 import { RTL_SINGLE_LINE_INPUT } from './rtlInput';
 import { type, colors } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 interface UserData {
   id: string;
@@ -108,7 +108,7 @@ export const CustomerAuthScreen: React.FC<CustomerAuthScreenProps> = ({ onLogin 
         <View style={styles.card}>
           <View style={styles.header}>
             <ShieldCheck size={24} color={colors.teal} />
-            <Text style={styles.title}>
+            <Text style={[styles.title, { flex: 1 }]}>
               {step === 1 ? 'ورود به حساب مشتری' : 'تایید شماره همراه'}
             </Text>
           </View>
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     ...type.bold,
     ...fa,
     fontWeight: '400',
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.text,
     fontSize: 24,
   },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     ...type.regular,
     ...fa,
     fontWeight: '400',
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.muted,
     fontSize: 11,
     marginTop: 2,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 17,
     color: '#0f172a',
-    textAlign: 'right',
+    textAlign: 'center',
   },
   subtitle: {
     ...type.regular,

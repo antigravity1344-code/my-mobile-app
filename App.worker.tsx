@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { reloadApp } from './src/components/native/reloadApp';
 import { beginPreview, endPreview, beginPreviewShutdown, previewAvailable } from './src/components/native/previewRuntime';
 import { RealUiPreview } from './src/components/native/RealUiPreview';
@@ -9,6 +9,7 @@ import { ProfileProvider } from './src/features/profile';
 import { CleanersProvider } from './src/features/cleaners';
 import { NativeWorkerApp } from './src/components/native/NativeWorkerApp';
 import { SourceIdentityBadge } from './src/components/native/SourceIdentityBadge';
+import { AppText as Text } from './src/theme/AppText';
 
 function ProductionApp({ onPreviewExit }: { onPreviewExit?: () => void } = {}) {
   return (

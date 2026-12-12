@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
@@ -10,7 +9,7 @@ import {
   KeyboardAvoidingView,
   Keyboard,
   Platform,
-  type LayoutChangeEvent,
+  type LayoutChangeEvent
 } from 'react-native';
 import { UserCheck, MapPin } from 'lucide-react-native';
 import { BottomSheetModal } from './BottomSheetModal';
@@ -18,6 +17,7 @@ import { RTL_SINGLE_LINE_INPUT } from './rtlInput';
 import { type, colors } from '../../theme';
 import { apiFetch } from '../../api/apiClient';
 import type { ApiUser } from '../../api/types';
+import { AppText as Text } from '../../theme/AppText';
 
 interface CustomerOnboardingModalProps {
   visible: boolean;
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 18,
     color: '#0f172a',
-    textAlign: 'right',
+    textAlign: 'center',
     flex: 1,
   },
   subtitle: {

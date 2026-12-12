@@ -1,10 +1,11 @@
 import React from 'react';
-import { Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { colors, radius, shadowCtaBtn, shadowSm, type, ui, TOUCH_MIN } from './index';
+import { AppText as Text } from './AppText';
 
 type Children = { children?: React.ReactNode };
 
-/** Page title block used at the top of inner screens: right-aligned title + optional muted subtitle. */
+/** Page title block used at the top of inner screens: centered title + optional descriptive subtitle. */
 export function ScreenHeader({
   title,
   subtitle,
@@ -12,7 +13,7 @@ export function ScreenHeader({
 }: { title: string; subtitle?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ gap: 4, paddingBottom: 8 }, style]}>
-      <Text style={[type.bold, { fontSize: 22, color: colors.text, textAlign: 'right' }]}>{title}</Text>
+      <Text style={[type.bold, { fontSize: 22, color: colors.text, textAlign: 'center' }]}>{title}</Text>
       {subtitle ? (
         <Text style={[type.regular, { fontSize: 13, color: colors.muted, textAlign: 'right', lineHeight: 22 }]}>
           {subtitle}
@@ -38,7 +39,7 @@ export function Card({ children, style }: Children & { style?: StyleProp<ViewSty
 }
 
 export function SectionTitle({ children, style }: Children & { style?: StyleProp<TextStyle> }) {
-  return <Text style={[type.semibold, { fontSize: 16, color: colors.text, textAlign: 'right' }, style]}>{children}</Text>;
+  return <Text style={[type.semibold, { fontSize: 16, color: colors.text, textAlign: 'center' }, style]}>{children}</Text>;
 }
 
 type ButtonProps = {

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
-  Text,
   Pressable,
   StyleSheet,
   ScrollView,
@@ -11,7 +10,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { HelpCircle, Phone, MessageCircle, ChevronDown, ChevronUp, X, Send } from 'lucide-react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
@@ -23,6 +22,7 @@ import { apiFetch } from '../../../api/apiClient';
 import { formatJalaliDateTime } from '../../../utils/jalaliDisplay';
 import { SUPPORT_FAQ, SUPPORT_HOURS, WORKER_SUPPORT_FAQ, SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL } from '../supportConfig';
 import { SUPPORT_GREETING, supportSenderLine } from '../supportGreeting';
+import { AppText as Text } from '../../../theme/AppText';
 
 export interface SupportUser {
   id: string;
@@ -140,7 +140,7 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
       <ScrollView ref={pageScrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={[styles.hero, workerAppearance && workerStyles.hero]}>
           <HelpCircle size={22} color={workerAppearance ? wc.teal : wc.teal} />
-          <Text style={[styles.heroTitle, workerAppearance && workerStyles.heroTitle]}>پشتیبانی پاکشو</Text>
+          <Text style={[[styles.heroTitle, workerAppearance && workerStyles.heroTitle], { alignSelf: 'stretch' }]}>پشتیبانی پاکشو</Text>
           <Text style={[styles.heroSub, workerAppearance && workerStyles.heroSub]}>{SUPPORT_GREETING}</Text>
           <Text style={[styles.meta, workerAppearance && workerStyles.meta]}>ساعات پاسخگویی: {SUPPORT_HOURS}</Text>
         </View>
@@ -223,7 +223,7 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
         >
           <View style={[styles.modalCard, workerAppearance && workerStyles.modalCard, { paddingBottom: 16 + sheetLayout.contentBottomInset }]}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, workerAppearance && workerStyles.textMain]}>پیام به پشتیبانی</Text>
+              <Text style={[[styles.modalTitle, workerAppearance && workerStyles.textMain], { flex: 1 }]}>پیام به پشتیبانی</Text>
               <Pressable onPress={() => setComposeOpen(false)} style={styles.closeBtn}>
                 <X size={20} color="#64748b" />
               </Pressable>
@@ -266,7 +266,7 @@ export const NativeSupportScreen: React.FC<Props> = ({ user, appearance = 'custo
 const workerStyles = StyleSheet.create({
   root: { backgroundColor: wc.bg },
   hero: { backgroundColor: wc.white, borderRadius: 20, padding: 20, borderColor: wc.border, ...wShadowMd },
-  heroTitle: { color: wc.text },
+  heroTitle: { color: wc.text , textAlign: 'center'},
   heroSub: { color: wc.muted },
   meta: { color: wc.mutedLight },
   textMain: { color: wc.text },
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#f8fafc' },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   hero: { backgroundColor: '#fff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', gap: 6, alignItems: 'flex-end' },
-  heroTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 18, textAlign: 'right' },
+  heroTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 18, textAlign: 'center' },
   heroSub: { ...type.regular, ...fa, fontWeight: '400', color: '#475569', fontSize: 13, textAlign: 'right', lineHeight: 20 },
   meta: { ...type.regular, ...fa, fontWeight: '400', color: '#94a3b8', fontSize: 11, textAlign: 'right' },
   actions: { flexDirection: 'row-reverse', gap: 8 },
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   secondaryBtn: { flex: 1, minHeight: 48, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: wc.tealSoft, borderRadius: 13, paddingVertical: 13 },
   secondaryBtnText: { ...type.bold, ...fa, fontWeight: '400', color: wc.tealDark },
   phoneHint: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#64748b', fontSize: 12 },
-  sectionTitle: { ...type.bold, ...fa, fontWeight: '400', marginTop: 8, textAlign: 'right', color: '#0f172a', fontSize: 15 },
+  sectionTitle: { ...type.bold, ...fa, fontWeight: '400', marginTop: 8, textAlign: 'center', color: '#0f172a', fontSize: 15 },
   faqCard: { backgroundColor: '#fff', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#e2e8f0', gap: 8 },
   faqOpen: { borderColor: wc.teal, backgroundColor: wc.tealSoft },
   faqHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'flex-end' },
   modalCard: { backgroundColor: '#f8fafc', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 10 },
   modalHeader: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
-  modalTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 16, textAlign: 'right' },
+  modalTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 16, textAlign: 'center' },
   closeBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   modalHint: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#64748b', fontSize: 12 },
   input: { ...type.regular, ...fa, fontWeight: '400', backgroundColor: '#fff', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#0f172a', textAlign: 'right' },

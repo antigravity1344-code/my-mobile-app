@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'lucide-react-native';
 import { colors, type } from '../../theme/customerHome';
@@ -12,6 +12,7 @@ import { attachStoredAuthToken } from '../../api/authToken';
 import { appStorage } from '../../utils/storage';
 import { WORKER_TOKEN_KEY, type WorkerSessionUser } from './workerLoginStorage';
 import { resolveAssetBase64 } from '../../utils/imagePickerBase64';
+import { AppText as Text } from '../../theme/AppText';
 
 type Props = {
   name?: string;

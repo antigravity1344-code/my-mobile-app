@@ -1,6 +1,6 @@
 import { colors, fontFamily, ui } from '../../../theme';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Clock,
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react-native';
 import type { OrderStatus } from '../types/order';
 import { CUSTOMER_ORDER_STATUS_LABELS } from '../orderStatusLabels';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface OrderStatusBadgeProps {
   status: OrderStatus;

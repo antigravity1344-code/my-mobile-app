@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { colors, type } from '../../theme/customerHome';
 import { previewActive } from './previewRuntime';
 import { WORKER_BANK_FUTURE_NOTE } from '../../features/worker/services/workerFinanceCopy';
 import { bankDigits, loadBankDetails, normalizeSheba, requestBankOtp, saveBankDetails, saveBankPin, validBankPin, validBankSheba, type BankResult, type BankOtpPurpose } from './workerBankDetails';
+import { AppText as Text } from '../../theme/AppText';
 
 export function WorkerBankDetailsScreen({ onBack, onLogout }: { onBack: () => void; onLogout: () => void }) {
   const [bank, setBank] = useState<Extract<BankResult, { ok: true }> | null>(null);

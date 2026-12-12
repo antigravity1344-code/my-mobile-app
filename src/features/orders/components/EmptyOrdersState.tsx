@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Sparkles, Calendar, RotateCcw } from 'lucide-react-native';
 import type { OrderFilterTab } from '../types/order';
 import { colors, fontFamily, ui, TOUCH_MIN } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface EmptyOrdersStateProps {
   filterTab: OrderFilterTab;
@@ -55,7 +56,7 @@ export const EmptyOrdersState: React.FC<EmptyOrdersStateProps> = ({
       <View style={styles.iconCircle}>
         <Calendar size={36} color={colors.teal} />
       </View>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, { alignSelf: 'stretch' }]}>{title}</Text>
       <Text style={styles.description}>{desc}</Text>
 
       <View style={styles.actions}>

@@ -5,3 +5,4 @@
 - [سیاست انتشار](RELEASE_POLICY.fa.md)
 - [قواعد ایجنت](../AGENTS.md)
 - [وضعیت جاری و دستورهای پروژه](../CLAUDE.md)
+- [استاندارد تایپوگرافی رابط مشتری و متخصص](UI_TYPOGRAPHY_POLICY.fa.md)

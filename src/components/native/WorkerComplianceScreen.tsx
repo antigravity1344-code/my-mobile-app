@@ -1,7 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, Share, StyleSheet, Text, TextInput, View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  TextInput,
+  View
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { CheckCircle2, Clock, FileText, ShieldCheck, Upload } from 'lucide-react-native';
@@ -9,6 +16,7 @@ import { apiFetch } from '../../api/apiClient';
 import { prepareIdDocumentFromBase64, type PreparedIdDoc } from '../../features/worker/prepareIdDocument';
 import { colors, type } from '../../theme';
 import { ui } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 type Guarantee = {
   id: string; method: 'PAPER' | 'ELECTRONIC'; status: string; amount: number; currencyUnit: string;
@@ -184,7 +192,7 @@ export const WorkerComplianceScreen: React.FC<Props> = ({ onReady, onLogout }) =
         <View style={styles.card}>
           <View style={styles.heading}>
             <ShieldCheck size={25} color={colors.teal} />
-            <Text style={styles.title}>تکمیل قرارداد و ضمانت همکاری</Text>
+            <Text style={[styles.title, { flex: 1 }]}>تکمیل قرارداد و ضمانت همکاری</Text>
           </View>
           <Text style={styles.body}>مدارک هویتی شما تأیید شده است. برای فعال شدن دریافت سفارش، قرارداد جاری را بپذیرید و ضمانت را طبق یکی از روش‌های زیر تکمیل کنید.</Text>
 
@@ -290,9 +298,9 @@ const styles = StyleSheet.create({
   logoutText: { ...type.bold, ...fa, color: colors.muted, fontSize: 12 },
   card: { width: '100%', maxWidth: 520, backgroundColor: ui.surface, borderRadius: 22, padding: 18, gap: 14, elevation: 3 },
   heading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9 },
-  title: { ...type.bold, ...fa, color: colors.text, fontSize: 18, flexShrink: 1 },
+  title: { ...type.bold, ...fa, color: colors.text, fontSize: 18, flexShrink: 1 , textAlign: 'center'},
   body: { ...type.regular, ...fa, color: colors.muted, fontSize: 13, lineHeight: 22, textAlign: 'right' },
-  sectionTitle: { ...type.bold, ...fa, color: colors.text, fontSize: 15, textAlign: 'right' },
+  sectionTitle: { ...type.bold, ...fa, color: colors.text, fontSize: 15, textAlign: 'center' },
   agreementBox: { maxHeight: 420, backgroundColor: ui.surfaceMuted, borderColor: ui.inputBorder, borderWidth: 1, borderRadius: 14, padding: 12 },
   agreementText: { ...type.regular, ...fa, color: colors.text, fontSize: 12, lineHeight: 23, textAlign: 'right' },
   secondaryButton: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: ui.tealBorder, borderRadius: 12, padding: 12 },
@@ -309,7 +317,7 @@ const styles = StyleSheet.create({
   choiceSelected: { backgroundColor: ui.successBg, borderColor: colors.teal },
   choiceText: { ...type.regular, ...fa, color: colors.muted, fontSize: 12 },
   choiceTextSelected: { ...type.bold, color: colors.teal },
-  fieldLabel: { ...type.bold, ...fa, color: colors.text, fontSize: 13, textAlign: 'right' },
+  fieldLabel: { ...type.bold, ...fa, color: colors.text, fontSize: 13, textAlign: 'center' },
   input: { ...type.regular, ...fa, minHeight: 46, borderWidth: 1, borderColor: ui.inputBorder, borderRadius: 10, paddingHorizontal: 12, color: colors.text, backgroundColor: ui.inputBg, textAlign: 'right' },
   uploadButton: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: ui.tealBorder, borderRadius: 12, minHeight: 52 },
   notice: { flexDirection: 'row-reverse', alignItems: 'center', gap: 9, padding: 12, borderRadius: 12, backgroundColor: colors.amberBg },

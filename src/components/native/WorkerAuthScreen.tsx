@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { Phone, Briefcase, ShieldCheck } from 'lucide-react-native';
 import { apiFetch } from '../../api/apiClient';
 import { UserData } from '../../types/user';
 import { colors, radius, shadowMd, type } from '../../theme/customerHome';
+import { AppText as Text } from '../../theme/AppText';
 
 interface WorkerAuthScreenProps {
   onLogin: (user: UserData, token: string) => void;
@@ -102,7 +102,7 @@ export const WorkerAuthScreen: React.FC<WorkerAuthScreenProps> = ({ onLogin }) =
         <View style={styles.card}>
           <View style={styles.header}>
             <ShieldCheck size={24} color={colors.teal} />
-            <Text style={[styles.title, fa]}>
+            <Text style={[[styles.title, fa], { flex: 1 }]}>
               {step === 1 ? 'ورود به پنل متخصصین' : 'تایید شماره همراه'}
             </Text>
           </View>
@@ -208,13 +208,13 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     ...type.bold,
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.text,
     fontSize: 24,
   },
   brandSubtitle: {
     ...type.regular,
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.muted,
     fontSize: 11,
     marginTop: 2,

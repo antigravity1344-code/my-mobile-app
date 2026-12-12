@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
 import { Check, X } from 'lucide-react-native';
 import { CANCELLATION_RULES } from '../types/cleaner';
 import { useCleaners } from '../hooks/useCleaners';
+import { AppText as Text } from '../../../theme/AppText';
 
 export const CleanerSignupModal: React.FC = () => {
   const {
@@ -26,7 +27,7 @@ export const CleanerSignupModal: React.FC = () => {
             <Pressable onPress={closeSignup} style={styles.closeBtn}>
               <X size={18} color="#334155" />
             </Pressable>
-            <Text style={styles.headerTitle}>ثبت‌نام نظافتچی</Text>
+            <Text style={[styles.headerTitle, { flex: 1 }]}>ثبت‌نام نظافتچی</Text>
             <View style={styles.closeBtn} />
           </View>
 
@@ -121,6 +122,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: '#0f172a',
+    textAlign: 'center',
   },
   closeBtn: {
     width: 36,
@@ -176,7 +178,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#0f172a',
-    textAlign: 'right',
+    textAlign: 'center',
     marginBottom: 4,
   },
   ruleDescription: {

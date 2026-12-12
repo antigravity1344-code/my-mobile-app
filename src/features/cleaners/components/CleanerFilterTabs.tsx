@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { CleanerMarketplaceStats } from '../utils';
 import { CLEANER_FILTER_TABS, type CleanerFilterTab } from '../utils';
 import { colors } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface CleanerFilterTabsProps {
   activeTab: CleanerFilterTab;

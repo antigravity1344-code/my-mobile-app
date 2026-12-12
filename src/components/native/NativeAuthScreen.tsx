@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { User, Briefcase, Phone, Sparkles, ShieldCheck } from 'lucide-react-native';
 import { apiFetch } from '../../api/apiClient';
 import { colors } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 export type UserRole = 'CUSTOMER' | 'WORKER';
 
@@ -98,7 +98,7 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
         <View style={styles.card}>
           <View style={styles.header}>
             <ShieldCheck size={24} color={colors.teal} />
-            <Text style={styles.title}>{step === 1 ? 'ورود / ثبت‌نام' : 'تایید کد'}</Text>
+            <Text style={[styles.title, { flex: 1 }]}>{step === 1 ? 'ورود / ثبت‌نام' : 'تایید کد'}</Text>
           </View>
 
           {errorMessage ? (
@@ -189,8 +189,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandTitle: { color: colors.text, fontWeight: '900', fontSize: 20, textAlign: 'right' },
-  brandSubtitle: { color: colors.muted, fontSize: 12, textAlign: 'right' },
+  brandTitle: { color: colors.text, fontWeight: '900', fontSize: 20, textAlign: 'center' },
+  brandSubtitle: { color: colors.muted, fontSize: 12, textAlign: 'center' },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: 18,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
-  title: { color: colors.text, fontWeight: '800', fontSize: 16 },
+  title: { color: colors.text, fontWeight: '800', fontSize: 16 , textAlign: 'center'},
   errorBox: { backgroundColor: '#fee2e2', borderRadius: 10, padding: 10 },
   errorText: { color: '#b91c1c', textAlign: 'right', fontSize: 12 },
   hintBox: { backgroundColor: colors.tealSoft, borderRadius: 10, padding: 10 },

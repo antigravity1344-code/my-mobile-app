@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
 import { Ban, Phone, ShieldCheck, Wallet, X } from 'lucide-react-native';
 import type { CleanerProfile } from '../types/cleaner';
@@ -8,6 +8,7 @@ import { calculateTieredPrice } from '../services/cleanerPricing';
 import { isCleanerCancellationAllowed } from '../services/cancellationRules';
 import { CLEANER_SPECIALTY_LABELS, MARKETPLACE_BASE_PRICE } from '../utils';
 import { colors } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface CleanerDetailModalProps {
   cleaner: CleanerProfile | undefined;
@@ -34,7 +35,7 @@ export const CleanerDetailModal: React.FC<CleanerDetailModalProps> = ({
             <Pressable onPress={onClose} style={styles.closeBtn}>
               <X size={18} color="#334155" />
             </Pressable>
-            <Text style={styles.headerTitle}>پروفایل نظافتچی</Text>
+            <Text style={[styles.headerTitle, { flex: 1 }]}>پروفایل نظافتچی</Text>
             <View style={styles.closeBtn} />
           </View>
 
@@ -127,6 +128,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: '#0f172a',
+    textAlign: 'center',
   },
   closeBtn: {
     width: 36,

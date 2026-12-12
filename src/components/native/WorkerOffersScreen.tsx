@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useServiceAvailability } from '../../config/serviceAvailability';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, type } from '../../theme/customerHome';
 import { buildJalaliDateOptions, toPersianDigits } from '../../utils/jalaliDateOptions';
 import { formatJalaliDateTime } from '../../utils/jalaliDisplay';
@@ -12,6 +12,7 @@ import {
 } from './workerOffers';
 import { previewActive } from './previewRuntime';
 import { WorkerCustomerRequests } from '../../features/customerRequests/WorkerCustomerRequests';
+import { AppText as Text } from '../../theme/AppText';
 
 const STATUS_LABEL: Record<WorkerOffer['status'], string> = { OPEN: 'باز', BOOKED: 'رزرو شد', CANCELLED: 'لغو شد' };
 const hourLabel = (hour: number) => toPersianDigits(`${String(hour).padStart(2, '0')}:00`);
@@ -135,7 +136,7 @@ export function WorkerOffersScreen({ onBack }: { onBack: () => void }) {
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 16 }, title: { ...type.bold, fontSize: 22, textAlign: 'center', color: colors.text },
   label: { ...type.semibold, textAlign: 'center', color: colors.text }, note: { ...type.regular, textAlign: 'right', color: colors.muted, lineHeight: 24 },
-  heading: { ...type.semibold, textAlign: 'right', color: colors.text },
+  heading: { ...type.semibold, textAlign: 'center', color: colors.text },
   link: { ...type.medium, textAlign: 'right', color: colors.teal }, row: { flexDirection: 'row-reverse', gap: 8, flexGrow: 1 },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   serviceGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },

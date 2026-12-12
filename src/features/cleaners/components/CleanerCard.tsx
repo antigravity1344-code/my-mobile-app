@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { MapPin, Star } from 'lucide-react-native';
 import type { CleanerProfile } from '../types/cleaner';
 import { CLEANER_TIER_LABELS } from '../types/cleaner';
 import { calculateTieredPrice } from '../services/cleanerPricing';
 import { CLEANER_SPECIALTY_LABELS, MARKETPLACE_BASE_PRICE } from '../utils';
 import { colors } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface CleanerCardProps {
   cleaner: CleanerProfile;

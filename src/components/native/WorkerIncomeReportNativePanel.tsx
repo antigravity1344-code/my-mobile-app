@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerIncomeReport, type WorkerIncomeReport } from '../../features/worker/services/workerFinance';
 import { JALALI_MONTH_NAMES, toPersianDigits } from '../../utils/jalaliDateOptions';
 import { previewActive } from './previewRuntime';
 import { colors } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 function monthTitle(year: number, month: number): string {
   return `${JALALI_MONTH_NAMES[month - 1]} ${toPersianDigits(year)}`;

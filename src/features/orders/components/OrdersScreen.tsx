@@ -4,9 +4,8 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
-  View,
+  View
 } from 'react-native';
 import {
   Search,
@@ -30,6 +29,7 @@ import { OrderRatingModal } from './OrderRatingModal';
 import { formatStoredAmount } from '../services/money';
 import { RTL_SINGLE_LINE_INPUT } from '../../../components/native/rtlInput';
 import { type, colors } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface OrdersScreenProps {
   onNavigateToBooking?: () => void;
@@ -150,7 +150,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
               <PackageCheck size={16} color={colors.teal} />
             </View>
             <Text style={styles.statNumber}>{formatOrderAmount(stats.totalCount)}</Text>
-            <Text style={styles.statTitle}>کل سفارش‌ها</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>کل سفارش‌ها</Text>
           </View>
 
           <View style={[styles.statCard, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
@@ -160,7 +160,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
             <Text style={[styles.statNumber, { color: '#b45309' }]}>
               {formatOrderAmount(stats.activeCount)}
             </Text>
-            <Text style={styles.statTitle}>جاری و فعال</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>جاری و فعال</Text>
           </View>
 
           <View style={[styles.statCard, { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' }]}>
@@ -170,7 +170,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
             <Text style={[styles.statNumber, { color: '#047857' }]}>
               {formatOrderAmount(stats.completedCount)}
             </Text>
-            <Text style={styles.statTitle}>تکمیل‌شده</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>تکمیل‌شده</Text>
           </View>
 
           <View style={[styles.statCard, { backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }]}>
@@ -185,7 +185,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
             >
               {stats.spentMixed ? 'واحدها متفاوت‌اند' : formatStoredAmount(stats.totalSpent, stats.spentCurrencyUnit)}
             </Text>
-            <Text style={styles.statTitle}>مجموع خرید</Text>
+            <Text style={[styles.statTitle, { alignSelf: 'stretch' }]}>مجموع خرید</Text>
           </View>
         </View>
 
@@ -219,7 +219,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onNavigateToBooking,
         {/* Sort Chips Bar */}
         {showSortMenu && (
           <View style={styles.sortChipsWrap}>
-            <Text style={styles.sortTitle}>مرتب‌سازی:</Text>
+            <Text style={[styles.sortTitle, { flex: 1 }]}>مرتب‌سازی:</Text>
             {SORT_OPTIONS.map((opt) => (
               <Pressable
                 key={opt.key}
@@ -356,6 +356,7 @@ const styles = StyleSheet.create({
     ...fa,
     fontWeight: '400',
     fontSize: 20,
+    alignSelf: 'stretch',
     color: '#0f172a',
     textAlign: 'center',
   },
@@ -487,6 +488,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 11,
     color: '#475569',
+    textAlign: 'center',
   },
   sortChip: {
     minHeight: 44,

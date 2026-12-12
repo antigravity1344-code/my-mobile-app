@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { defaultCityForBlankAddress, loadServiceAreaCatalog, type CityAddress, type ServiceAreaCatalog, type ServiceCity } from '../../api/serviceAreas';
 import { colors, type } from '../../theme/customerHome';
+import { AppText as Text } from '../../theme/AppText';
 
 type Props = { value: CityAddress; onSelectCity: (city: ServiceCity) => void; onSelectDistrict: (name: string) => void };
 /** Shared by web and native address forms; old addresses never acquire a guessed city. */

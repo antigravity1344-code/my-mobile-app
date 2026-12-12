@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useServiceAvailability } from '../../config/serviceAvailability';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerWallet, type WorkerWallet } from '../../features/worker/services/workerFinance';
 import { WORKER_MANUAL_TOPUP_HELP, WORKER_ONLINE_TOPUP_HELP } from '../../features/worker/services/workerFinanceCopy';
@@ -32,6 +32,7 @@ import {
   saveWorkerSkills,
   workerSkillsReducer,
 } from './workerSkills';
+import { AppText as Text } from '../../theme/AppText';
 
 const fa = { writingDirection: 'rtl' as const, includeFontPadding: false };
 
@@ -223,7 +224,7 @@ function LedgerBlock({ title, rows, empty }: { title: string; rows: WorkerLedger
       {rows.length === 0 ? <Text style={styles.meta}>{empty}</Text> : rows.map((item) => (
         <View key={item.id} style={styles.ledgerItem}>
           <View style={styles.jobRow}>
-            <Text style={styles.jobTitle}>{item.title}</Text>
+            <Text style={[styles.jobTitle, { flex: 1 }]}>{item.title}</Text>
             <Text style={styles.amount}>{formatStoredAmount(item.amount, item.currencyUnit)}</Text>
           </View>
           <Text style={styles.meta}>{new Date(item.createdAt).toLocaleString('fa-IR')}</Text>
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   sectionTitle: { ...type.bold, ...fa, fontSize: 15, lineHeight: 22, color: colors.text, textAlign: 'center' },
   jobRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   jobText: { flex: 1, gap: 2 },
-  jobTitle: { ...type.semibold, ...fa, fontSize: 14, lineHeight: 22, color: colors.text, textAlign: 'right' },
+  jobTitle: { ...type.semibold, ...fa, fontSize: 14, lineHeight: 22, color: colors.text, textAlign: 'center' },
   meta: { ...type.regular, ...fa, fontSize: 13, lineHeight: 20, color: colors.muted, textAlign: 'right' },
   amount: { ...type.bold, ...fa, fontSize: 14, lineHeight: 22, color: colors.text, textAlign: 'left' },
   statusChip: { borderRadius: 999, backgroundColor: colors.amberBg, paddingHorizontal: 10, paddingVertical: 3, maxWidth: '42%' },

@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
-import { I18nManager, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { I18nManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { OrderFilterTab, OrderStats } from '../types/order';
 import { colors, fontFamily, ui, TOUCH_MIN } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface OrderFilterTabsProps {
   activeTab: OrderFilterTab;

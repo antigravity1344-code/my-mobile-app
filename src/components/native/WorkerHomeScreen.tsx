@@ -1,4 +1,4 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colors, radius, shadowMd, shadowSm, space, type } from '../../theme/customerHome';
 import {
@@ -37,6 +37,7 @@ import type { WorkerWeeklyIncomeReport } from '../../features/worker/services/wo
 import { workerTierBadge, workerTierProgressText, type WorkerTierKey, type WorkerTierNext } from './workerTier';
 import { workerRatingText, type WorkerRating } from './workerRating';
 import { WORKER_HOME_CARD_KEYS, WORKER_HOME_CARD_LABEL, type WorkerHomeCardKey } from './workerHomeCards';
+import { AppText as Text } from '../../theme/AppText';
 
 export type WorkerHomeOrdersTab = 'available' | 'my_jobs';
 
@@ -84,7 +85,7 @@ function SectionHeader({ title, count }: { title: string; count?: string }) {
           </View>
         ) : null}
       </View>
-      <Text style={[styles.sectionTitle, styles.centeredTitle]}>{title}</Text>
+      <Text style={[[styles.sectionTitle, styles.centeredTitle], { flex: 1 }]}>{title}</Text>
       <View style={styles.sectionHeaderSide} />
     </View>
   );
@@ -174,7 +175,7 @@ export function WorkerHomeScreen({
           </Svg>
         </View>
         <View style={styles.nameRow}>
-          <Text style={[styles.welcomeTitle, styles.welcomeTitleInRow]}>{workerGreeting(userName)}</Text>
+          <Text style={[[styles.welcomeTitle, styles.welcomeTitleInRow], { flex: 1 }]}>{workerGreeting(userName)}</Text>
           {tierBadge ? (
             <View
               accessible
@@ -399,7 +400,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 10 },
   sectionHeaderSide: { flex: 1, alignItems: 'flex-start' },
   centeredTitle: { textAlign: 'center', flexShrink: 1 },
-  sectionTitle: { ...type.bold, ...fa, fontSize: 16, lineHeight: 24, color: colors.text, textAlign: 'right' },
+  sectionTitle: { ...type.bold, ...fa, fontSize: 16, lineHeight: 24, color: colors.text, textAlign: 'center' },
   countPill: { minWidth: 26, height: 22, borderRadius: 11, backgroundColor: colors.teal, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' },
   countPillText: { ...type.bold, ...fa, fontSize: 12, lineHeight: 16, color: colors.white },
   seeAllText: { ...type.semibold, ...fa, fontSize: 13, lineHeight: 20, color: colors.teal, textAlign: 'center' },
@@ -410,7 +411,7 @@ const styles = StyleSheet.create({
   },
   cardTop: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   serviceIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.tealSoft, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { ...type.bold, ...fa, flex: 1, fontSize: 15, lineHeight: 22, color: colors.text, textAlign: 'right' },
+  cardTitle: { ...type.bold, ...fa, flex: 1, fontSize: 15, lineHeight: 22, color: colors.text, textAlign: 'center' },
   orderPreview: { gap: 8, marginBottom: 12 },
   statusChip: { borderRadius: 999, backgroundColor: colors.amberBg, paddingHorizontal: 10, paddingVertical: 3, maxWidth: '45%' },
   statusChipText: { ...type.semibold, ...fa, fontSize: 12, lineHeight: 18, color: colors.amberText, textAlign: 'center' },

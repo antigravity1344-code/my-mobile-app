@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, type } from '../../theme/customerHome';
 import { SERVICES_CATALOG } from '../../config/servicesData';
 import { toPersianDigits } from '../../utils/jalaliDateOptions';
@@ -7,6 +7,7 @@ import { formatJalaliDateTime } from '../../utils/jalaliDisplay';
 import { loadCustomerOffers } from './customerOffers';
 import { offerDurationChoices } from './offerBookingDraft';
 import { formatOfferPrice, tierLabel, type CustomerOffer } from './customerOffersModel';
+import { AppText as Text } from '../../theme/AppText';
 
 const titleOf = (serviceId: string) => SERVICES_CATALOG.find((service) => service.id === serviceId)?.title || serviceId;
 const percentOff = (bp: number) => Math.round((10000 - bp) / 100);
@@ -54,8 +55,8 @@ export function CustomerOffersScreen({ onBack, onBook }: { onBack: () => void; o
   </ScrollView>;
 }
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 14 }, title: { ...type.bold, fontSize: 22, textAlign: 'right', color: colors.text },
-  note: { ...type.regular, textAlign: 'right', color: colors.muted, lineHeight: 24 }, heading: { ...type.semibold, textAlign: 'right', color: colors.text },
+  content: { padding: 20, gap: 14 }, title: { ...type.bold, fontSize: 22, textAlign: 'center', color: colors.text },
+  note: { ...type.regular, textAlign: 'right', color: colors.muted, lineHeight: 24 }, heading: { ...type.semibold, textAlign: 'center', color: colors.text },
   link: { ...type.medium, textAlign: 'right', color: colors.teal }, price: { ...type.bold, fontSize: 18, textAlign: 'right', color: colors.text },
   good: { ...type.medium, textAlign: 'right', color: colors.teal },
   card: { padding: 14, gap: 6, borderWidth: 1, borderColor: colors.mutedLight, borderRadius: 12 },

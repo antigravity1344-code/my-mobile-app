@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, shadowSm, type } from '../../theme/customerHome';
 import { toPersianDigits } from '../../utils/jalaliDateOptions';
 import { formatStoredAmount } from '../../features/orders/services/money';
@@ -7,6 +7,7 @@ import { workerTierBadge } from './workerTier';
 import { workerPriceLine } from './workerHomeModel';
 import { canAcceptWorkerOrder, workerStatusLabel } from './workerOrderStatus';
 import type { NativeOrder } from './workerOrderMapper';
+import { AppText as Text } from '../../theme/AppText';
 
 function availableOrderText(order: NativeOrder) {
   const formatAmount = (amount: number) => formatStoredAmount(amount, order.currencyUnit);
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 10, gap: 4, ...shadowSm },
   pressed: { backgroundColor: colors.tealSoft },
   summaryRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12 },
-  summaryTitle: { ...type.bold, ...fa, flex: 3, fontSize: 14, lineHeight: 20, color: colors.text },
+  summaryTitle: { ...type.bold, ...fa, flex: 3, fontSize: 14, lineHeight: 20, color: colors.text , textAlign: 'center'},
   summaryDistrict: { ...type.regular, ...fa, flex: 2, fontSize: 12, lineHeight: 20, color: colors.muted },
   summaryTier: { ...type.semibold, ...fa, alignSelf: 'flex-end', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, fontSize: 12 },
   summaryTime: { ...type.regular, ...fa, fontSize: 12, lineHeight: 18, color: colors.muted },

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ServiceAreaCatalog } from '../../api/serviceAreas';
 import { colors, type } from '../../theme/customerHome';
 import { loadWorkerServiceArea, saveWorkerServiceArea, validAreaSelection, type WorkerServiceArea } from './workerServiceArea';
 import { previewActive } from './previewRuntime';
+import { AppText as Text } from '../../theme/AppText';
 
 export function WorkerServiceAreaScreen({ onBack }: { onBack: () => void }) {
   const [catalog, setCatalog] = useState<ServiceAreaCatalog | null>(null);

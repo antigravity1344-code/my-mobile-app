@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import {
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
-  ScrollView,
+  ScrollView
 } from 'react-native';
 import { Star, X, Check, Award, User } from 'lucide-react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
@@ -14,6 +13,7 @@ import { customerTierLabel } from '../../../utils/pricing';
 import { toPersianDigits } from '../../../utils/jalaliDateOptions';
 import { initialRatingDraft } from './ratingDraft';
 import { colors, fontFamily, ui, TOUCH_MIN } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface OrderRatingModalProps {
   order: OrderItem | undefined;
@@ -89,8 +89,8 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
               <X size={20} color={colors.muted} />
             </Pressable>
             <View style={styles.headerTitleWrap}>
-              <Text style={styles.headerTitle}>ثبت نظر و امتیاز</Text>
-              <Text style={styles.headerSubtitle}>{order.serviceTitle}</Text>
+              <Text style={[styles.headerTitle, { alignSelf: 'stretch' }]}>ثبت نظر و امتیاز</Text>
+              <Text style={[styles.headerSubtitle, { alignSelf: 'stretch' }]}>{order.serviceTitle}</Text>
             </View>
           </View>
 
@@ -117,7 +117,7 @@ export const OrderRatingModal: React.FC<OrderRatingModalProps> = ({
               <View style={styles.reciprocalRatingBox}>
                 <Award size={18} color={colors.teal} />
                 <View style={styles.reciprocalTextWrap}>
-                  <Text style={styles.reciprocalTitle}>امتیاز متخصص به شما به عنوان مشتری:</Text>
+                  <Text style={[styles.reciprocalTitle, { alignSelf: 'stretch' }]}>امتیاز متخصص به شما به عنوان مشتری:</Text>
                   <Text style={styles.reciprocalScore}>
                     {toPersianDigits(order.ratings.cleanerRating)} از ۵ ستاره • سطح مشتری: {customerTierLabel(order.customerTier) || '—'}
                   </Text>
@@ -247,12 +247,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: fontFamily.bold,
     color: colors.text,
+    textAlign: 'center',
   },
   headerSubtitle: {
     fontFamily: fontFamily.regular,
     fontSize: 12,
     color: colors.muted,
     marginTop: 2,
+    textAlign: 'center',
   },
   closeBtn: {
     minHeight: TOUCH_MIN,
@@ -332,6 +334,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.tealDark,
     fontFamily: fontFamily.semibold,
+    textAlign: 'center',
   },
   reciprocalScore: {
     fontSize: 12,

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { apiFetch } from '../../api/apiClient';
 import { type, colors } from '../../theme';
 import { formatJalaliDateTime } from '../../utils/jalaliDisplay';
 import { CUSTOMER_ORDER_STATUS_LABELS } from '../orders/orderStatusLabels';
 import { notificationOrderTarget } from './notificationsUnread';
+import { AppText as Text } from '../../theme/AppText';
 
 type AppNotification = {
   id: string;
@@ -119,7 +120,7 @@ const fa = {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 32 },
-  title: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'right', color: '#0f172a', fontSize: 18 },
+  title: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'center', color: '#0f172a', fontSize: 18 },
   hint: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#64748b', fontSize: 12 },
   loading: { alignItems: 'flex-end', gap: 8 },
   errorBox: { backgroundColor: '#fee2e2', padding: 10, borderRadius: 10, gap: 8 },
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
   empty: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#64748b' },
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#e2e8f0', gap: 6 },
   unread: { borderColor: colors.teal, backgroundColor: colors.tealSoft },
-  cardTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'right', color: '#0f172a' },
+  cardTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'center', color: '#0f172a' },
   body: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#475569', fontSize: 13, lineHeight: 20 },
   meta: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#94a3b8', fontSize: 11 },
 });

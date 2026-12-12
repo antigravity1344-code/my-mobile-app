@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View, Pressable } from 'react-native';
+import { StyleSheet, View, Pressable } from 'react-native';
 import {
   Calendar,
   Clock,
@@ -17,6 +17,7 @@ import { toPersianDigits } from '../../../utils/jalaliDateOptions';
 import { orderAmountLabel } from '../orderStatusLabels';
 import { displayServiceTitle } from '../serviceTitleDisplay';
 import { colors, fontFamily, ui, TOUCH_MIN } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface OrderCardProps {
   order: OrderItem;
@@ -66,9 +67,9 @@ export const OrderCard: React.FC<OrderCardProps> = ({
 
       {/* Service Title */}
       <View style={styles.serviceRow}>
-        <Text style={styles.serviceTitle}>{displayServiceTitle(order.serviceTitle)}</Text>
+        <Text style={[styles.serviceTitle, { alignSelf: 'stretch' }]}>{displayServiceTitle(order.serviceTitle)}</Text>
         {Boolean(order.serviceSubtitle) && (
-          <Text style={styles.serviceSubtitle}>{order.serviceSubtitle}</Text>
+          <Text style={[styles.serviceSubtitle, { alignSelf: 'stretch' }]}>{order.serviceSubtitle}</Text>
         )}
       </View>
 

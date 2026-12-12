@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { apiFetch } from '../../../api/apiClient';
 import { attachStoredAuthToken } from '../../../api/authToken';
 import { CUSTOMER_TOKEN_KEY } from '../../../components/native/customerLoginStorage';
@@ -8,6 +8,7 @@ import { previewActive } from '../../../components/native/previewRuntime';
 import { appStorage } from '../../../utils/storage';
 import { formatStoredAmount } from '../services/money';
 import { customerTrialPayment, taftanTrialPaymentAllowed, type TrialStart } from '../services/customerTrialPayment';
+import { AppText as Text } from '../../../theme/AppText';
 
 export function shouldShowOrderTrialPayment(orderId: string): boolean {
   return taftanTrialPaymentAllowed({
@@ -86,7 +87,7 @@ export function OrderTrialPayment({ orderId }: { orderId: string }) {
 
 const styles = StyleSheet.create({
   panel: { padding: 12, marginTop: 12, borderWidth: 1, borderColor: '#B9CFCC', borderRadius: 10, gap: 7, backgroundColor: '#F3FAF9' },
-  heading: { color: '#124B46', fontWeight: '700', textAlign: 'right' },
+  heading: { color: '#124B46', fontWeight: '700', textAlign: 'center' },
   panelTitle: { textAlign: 'center' },
   text: { color: '#234744', textAlign: 'right' },
   button: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: '#DDEFEA', borderRadius: 8 },

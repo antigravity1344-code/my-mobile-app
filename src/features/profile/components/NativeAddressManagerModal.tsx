@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
-  Platform,
+  Platform
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
@@ -19,6 +18,7 @@ import { type, colors } from '../../../theme';
 import type { SavedAddress } from '../types/profile';
 import { AddressCityPicker } from '../../../components/booking/AddressCityPicker';
 import { addressCityFields, type CityAddress } from '../../../api/serviceAreas';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface Props {
   visible: boolean;
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'flex-end' },
   card: { maxHeight: '92%', backgroundColor: '#f8fafc', borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   header: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
-  headerTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 16, textAlign: 'right', flex: 1 },
+  headerTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 16, textAlign: 'center', flex: 1 },
   closeBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   body: { padding: 16, gap: 12 },
   field: { gap: 6 },

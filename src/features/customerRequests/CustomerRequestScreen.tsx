@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SERVICES_CATALOG } from '../../config/servicesData';
 import { isServiceEnabled } from '../../config/serviceAvailability';
 import { colors } from '../../theme/customerHome';
@@ -14,6 +14,7 @@ import {
 } from './customerRequestPayload';
 
 import { createCustomerRequestSubmissionGate, customerRequestAddressTone } from './customerRequestFeedback';
+import { AppText as Text } from '../../theme/AppText';
 
 const GENDERS: Array<{ value: CustomerRequestGender; label: string }> = [
   { value: 'NO_PREFERENCE', label: 'فرقی ندارد' },
@@ -197,9 +198,9 @@ function Chip({ selected, label, onPress, equal = false }: { selected: boolean; 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, backgroundColor: colors.bg },
   link: { color: colors.teal, fontWeight: '600', textAlign: 'right' },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'right' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
   body: { color: colors.muted, textAlign: 'right', lineHeight: 22 },
-  listHeading: { textAlign: 'right' },
+  listHeading: { textAlign: 'center' },
   label: { fontWeight: '700', color: colors.text, textAlign: 'center', marginTop: 8 },
   chips: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   serviceGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },

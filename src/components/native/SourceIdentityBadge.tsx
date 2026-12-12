@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as Updates from 'expo-updates';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { describeSourceIdentity } from '../../config/buildIdentity';
+import { AppText as Text } from '../../theme/AppText';
 
 type IdentityRole = 'customer' | 'worker' | 'web-dashboard' | 'generic-app';
 type IdentityMode = 'select' | 'real' | 'preview' | 'dashboard' | 'simulator';
