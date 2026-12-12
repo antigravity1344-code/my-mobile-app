@@ -4,6 +4,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 permissions:
   contents: read
 jobs:
@@ -49,4 +50,69 @@ jobs:
           if runtime and not any(p.startswith('docs/') and p.endswith('.md') for p in changed):
               sys.exit('Runtime change requires a related documentation update.')
           print('Governance references and change documentation check passed.')
+          PY
+      - name: Validate independent diagnosis report
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          fields = (
+              'change-kind', 'environment-evidence', 'version-evidence', 'api-evidence',
+              'reproduction-evidence', 'root-cause-evidence', 'failed-attempts',
+              'escalation', 'escalation-evidence', 'test-evidence', 'independent-review',
+              'review-evidence', 'owner-acceptance', 'owner-evidence'
+          )
+          def validate(body):
+              body = re.sub(r'<!--.*?-->', '', body or '', flags=re.S)
+              found = {}
+              errors = []
+              for line in body.splitlines():
+                  m = re.fullmatch(r'([a-z-]+):\s*(.*?)\s*', line.strip())
+                  if m and m[1] in fields:
+                      if m[1] in found:
+                          errors.append('Duplicate field: ' + m[1])
+                      found[m[1]] = m[2]
+              for key in fields:
+                  value = found.get(key, '')
+                  if not value or value.lower() in ('todo','tbd','n/a','na','none','-','pending evidence'):
+                      errors.append('Missing evidence or value: ' + key)
+                  elif key.endswith('-evidence') and len(value) < 12:
+                      errors.append('Explain evidence or reason: ' + key)
+              kind = found.get('change-kind')
+              if kind not in ('fix','feature','governance','docs','maintenance'):
+                  errors.append('Invalid change-kind')
+              count = found.get('failed-attempts', '')
+              if not re.fullmatch(r'[0-9]{1,6}', count):
+                  errors.append('failed-attempts must be a nonnegative integer')
+              elif int(count) >= 2:
+                  if found.get('escalation') != 'supervisor-authorized':
+                      errors.append('Two or more failures require documented supervisor authorization')
+              elif found.get('escalation') != 'not-required':
+                  errors.append('With fewer than two failures, escalation must be not-required')
+              if found.get('independent-review') != 'verified':
+                  errors.append('Independent review must be verified before merge')
+              if found.get('owner-acceptance') not in ('not-applicable','approved'):
+                  errors.append('Required owner acceptance must not be pending')
+              return errors
+          valid = dict.fromkeys(fields, 'Sanitized evidence reference and explanation')
+          valid.update({'change-kind':'fix','failed-attempts':'0','escalation':'not-required',
+                        'independent-review':'verified','owner-acceptance':'not-applicable'})
+          def body_of(values):
+              return '\n'.join(k+': '+v for k,v in values.items())
+          assert not validate(body_of(valid))
+          assert validate('')
+          assert validate(body_of(dict(valid, **{'failed-attempts':'2'})))
+          assert not validate(body_of(dict(valid, **{'failed-attempts':'2','escalation':'supervisor-authorized'})))
+          assert validate(body_of(dict(valid, **{'independent-review':'pending'})))
+          assert validate(body_of(dict(valid, **{'owner-acceptance':'pending'})))
+          assert validate(body_of(dict(valid, **{'root-cause-evidence':'TODO'})))
+          assert validate(body_of(valid)+'\nfailed-attempts: 0')
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
+              event = json.load(f)
+          errors = validate(event.get('pull_request', {}).get('body'))
+          for error in errors:
+              print('::error::' + error)
+          if errors:
+              sys.exit(1)
+          print('Report structure passed; independent human/agent review and evidence truth still require verification.')
           PY
