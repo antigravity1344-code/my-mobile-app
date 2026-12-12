@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadowNav, type } from '../../theme/customerHome';
 import {
@@ -8,6 +8,7 @@ import {
   IconTabOrders,
   IconTabUser,
 } from './icons/CustomerIcons';
+import { AppText as Text } from '../../theme/AppText';
 
 export type CustomerTab = 'home' | 'wizard' | 'orders' | 'support' | 'profile';
 
@@ -58,7 +59,7 @@ export function CustomerTabBar({ active, onChange }: Props) {
               <View style={[styles.iconWrap, selected && styles.iconWrapActive]}>
                 <TabIcon tab={tab.key} color={color} active={selected} />
               </View>
-              <Text style={[styles.label, selected ? styles.labelActive : styles.labelIdle]}>{tab.label}</Text>
+              <Text style={[styles.label, selected ? styles.labelActive : styles.labelIdle]} typographyRole="preserve">{tab.label}</Text>
             </Pressable>
           );
         })}

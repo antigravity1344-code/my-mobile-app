@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { User, Briefcase, Phone, Sparkles, ShieldCheck } from 'lucide-react-native';
 import { apiFetch } from '../../api/apiClient';
 import { colors } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 export type UserRole = 'CUSTOMER' | 'WORKER';
 
@@ -90,38 +90,38 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
             <Sparkles size={26} color="#fff" />
           </View>
           <View>
-            <Text style={styles.brandTitle}>پاکشو</Text>
-            <Text style={styles.brandSubtitle}>ورود واقعی به سرور (شبیه‌ساز وب)</Text>
+            <Text style={[styles.brandTitle, { textAlign: 'right' }]} typographyRole="iconHeading">پاکشو</Text>
+            <Text style={[styles.brandSubtitle, { textAlign: 'right' }]} typographyRole="iconHeading">ورود واقعی به سرور (شبیه‌ساز وب)</Text>
           </View>
         </View>
 
         <View style={styles.card}>
           <View style={styles.header}>
             <ShieldCheck size={24} color={colors.teal} />
-            <Text style={styles.title}>{step === 1 ? 'ورود / ثبت‌نام' : 'تایید کد'}</Text>
+            <Text style={[[styles.title, { flex: 1 }], { textAlign: 'auto' }]} typographyRole="iconHeading">{step === 1 ? 'ورود / ثبت‌نام' : 'تایید کد'}</Text>
           </View>
 
           {errorMessage ? (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text style={styles.errorText} typographyRole="paragraph">{errorMessage}</Text>
             </View>
           ) : null}
           {infoMessage && !errorMessage ? (
             <View style={styles.hintBox}>
-              <Text style={styles.hintText}>{infoMessage}</Text>
+              <Text style={styles.hintText} typographyRole="paragraph">{infoMessage}</Text>
             </View>
           ) : null}
 
           {step === 1 ? (
             <>
-              <Text style={styles.inputLabel}>نقش</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">نقش</Text>
               <View style={styles.roleRow}>
                 <Pressable
                   onPress={() => setSelectedRole('CUSTOMER')}
                   style={[styles.roleChip, selectedRole === 'CUSTOMER' && styles.roleChipActive]}
                 >
                   <User size={14} color={selectedRole === 'CUSTOMER' ? '#fff' : '#64748b'} />
-                  <Text style={[styles.roleChipText, selectedRole === 'CUSTOMER' && styles.roleChipTextActive]}>
+                  <Text style={[styles.roleChipText, selectedRole === 'CUSTOMER' && styles.roleChipTextActive]} typographyRole="preserve">
                     مشتری
                   </Text>
                 </Pressable>
@@ -130,12 +130,12 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
                   style={[styles.roleChip, selectedRole === 'WORKER' && styles.roleChipActive]}
                 >
                   <Briefcase size={14} color={selectedRole === 'WORKER' ? '#fff' : '#64748b'} />
-                  <Text style={[styles.roleChipText, selectedRole === 'WORKER' && styles.roleChipTextActive]}>
+                  <Text style={[styles.roleChipText, selectedRole === 'WORKER' && styles.roleChipTextActive]} typographyRole="preserve">
                     متخصص
                   </Text>
                 </Pressable>
               </View>
-              <Text style={styles.inputLabel}>شماره همراه</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">شماره همراه</Text>
               <View style={styles.inputWrapper}>
                 <Phone size={18} color="#64748b" />
                 <TextInput
@@ -148,12 +148,12 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
                 />
               </View>
               <Pressable onPress={() => void handleNext()} disabled={loading} style={styles.submitButton}>
-                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>ارسال کد</Text>}
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText} typographyRole="preserve">ارسال کد</Text>}
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.inputLabel}>کد ۴ رقمی</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">کد ۴ رقمی</Text>
               <TextInput
                 style={[styles.input, styles.otpInput]}
                 value={otpCode}
@@ -164,10 +164,10 @@ export const NativeAuthScreen: React.FC<NativeAuthScreenProps> = ({ onLogin }) =
                 placeholderTextColor="#94a3b8"
               />
               <Pressable onPress={() => void handleVerify()} disabled={loading} style={styles.submitButton}>
-                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>تایید و ورود</Text>}
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText} typographyRole="preserve">تایید و ورود</Text>}
               </Pressable>
               <Pressable onPress={() => setStep(1)} style={styles.backButton}>
-                <Text style={styles.backButtonText}>تغییر شماره</Text>
+                <Text style={styles.backButtonText} typographyRole="preserve">تغییر شماره</Text>
               </Pressable>
             </>
           )}
@@ -189,8 +189,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandTitle: { color: colors.text, fontWeight: '900', fontSize: 20, textAlign: 'right' },
-  brandSubtitle: { color: colors.muted, fontSize: 12, textAlign: 'right' },
+  brandTitle: { color: colors.text, fontWeight: '900', fontSize: 20, textAlign: 'center' },
+  brandSubtitle: { color: colors.muted, fontSize: 12, textAlign: 'center' },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: 18,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
-  title: { color: colors.text, fontWeight: '800', fontSize: 16 },
+  title: { color: colors.text, fontWeight: '800', fontSize: 16 , textAlign: 'center'},
   errorBox: { backgroundColor: '#fee2e2', borderRadius: 10, padding: 10 },
   errorText: { color: '#b91c1c', textAlign: 'right', fontSize: 12 },
   hintBox: { backgroundColor: colors.tealSoft, borderRadius: 10, padding: 10 },

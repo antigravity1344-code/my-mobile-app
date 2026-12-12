@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { reloadApp } from './src/components/native/reloadApp';
 import { beginPreview, endPreview, beginPreviewShutdown, previewAvailable } from './src/components/native/previewRuntime';
 import { RealUiPreview } from './src/components/native/RealUiPreview';
@@ -9,6 +9,7 @@ import { ProfileProvider } from './src/features/profile';
 import { CleanersProvider } from './src/features/cleaners';
 import { NativeWorkerApp } from './src/components/native/NativeWorkerApp';
 import { SourceIdentityBadge } from './src/components/native/SourceIdentityBadge';
+import { AppText as Text } from './src/theme/AppText';
 
 function ProductionApp({ onPreviewExit }: { onPreviewExit?: () => void } = {}) {
   return (
@@ -35,13 +36,13 @@ export default function App() {
     if (mode === 'real') return <ProductionApp />;
     return (
       <View style={previewStyle.container}>
-        <Text style={previewStyle.title}>پاکشو — متخصص</Text>
-        <Text style={previewStyle.note}>نسخه توسعه | حالت پیش‌نمایش کاملاً آزمایشی</Text>
+        <Text style={previewStyle.title} typographyRole="heading">پاکشو — متخصص</Text>
+        <Text style={previewStyle.note} typographyRole="paragraph">نسخه توسعه | حالت پیش‌نمایش کاملاً آزمایشی</Text>
         <Pressable style={previewStyle.button} onPress={() => { beginPreview('worker'); setMode('preview'); }}>
-          <Text style={previewStyle.buttonText}>ورود به پیش‌نمایش بدون پیامک</Text>
+          <Text style={previewStyle.buttonText} typographyRole="preserve">ورود به پیش‌نمایش بدون پیامک</Text>
         </Pressable>
         <Pressable style={previewStyle.button} onPress={() => { endPreview(); setMode('real'); }}>
-          <Text style={previewStyle.buttonText}>ورود واقعی با پیامک</Text>
+          <Text style={previewStyle.buttonText} typographyRole="preserve">ورود واقعی با پیامک</Text>
         </Pressable>
       </View>
     );

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as Updates from 'expo-updates';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { describeSourceIdentity } from '../../config/buildIdentity';
+import { AppText as Text } from '../../theme/AppText';
 
 type IdentityRole = 'customer' | 'worker' | 'web-dashboard' | 'generic-app';
 type IdentityMode = 'select' | 'real' | 'preview' | 'dashboard' | 'simulator';
@@ -21,9 +22,9 @@ export function SourceIdentityBadge({ role, mode }: { role: IdentityRole; mode: 
   return (
     <View style={[styles.container, { paddingBottom: 6 + (initialWindowMetrics?.insets.bottom || 0) }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="جزئیات نسخه اجرا" onPress={() => setExpanded(!expanded)}>
-        <Text style={styles.label}>نسخه اجرا: {roleLabel} · {modeLabel} · {identity.shortCommit} · {identity.state}</Text>
+        <Text style={styles.label} typographyRole="preserve">نسخه اجرا: {roleLabel} · {modeLabel} · {identity.shortCommit} · {identity.state}</Text>
       </Pressable>
-      {expanded ? <Text selectable style={styles.details}>{identity.details}\n{updateDetails}</Text> : null}
+      {expanded ? <Text selectable style={styles.details} typographyRole="preserve">{identity.details}\n{updateDetails}</Text> : null}
     </View>
   );
 }

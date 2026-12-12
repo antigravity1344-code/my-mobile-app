@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { colors, type } from '../../theme/customerHome';
 import { previewActive } from './previewRuntime';
 import { WORKER_BANK_FUTURE_NOTE } from '../../features/worker/services/workerFinanceCopy';
 import { bankDigits, loadBankDetails, normalizeSheba, requestBankOtp, saveBankDetails, saveBankPin, validBankPin, validBankSheba, type BankResult, type BankOtpPurpose } from './workerBankDetails';
+import { AppText as Text } from '../../theme/AppText';
 
 export function WorkerBankDetailsScreen({ onBack, onLogout }: { onBack: () => void; onLogout: () => void }) {
   const [bank, setBank] = useState<Extract<BankResult, { ok: true }> | null>(null);
@@ -60,47 +61,47 @@ export function WorkerBankDetailsScreen({ onBack, onLogout }: { onBack: () => vo
     if (request.current !== controller || controller.signal.aborted) return;
     request.current = null; setBusy(false); setMessage(result.message); setError(!result.ok);
   };
-  const button = (label: string, onPress: () => void, disabled: boolean) => <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, disabled && styles.disabled]}><Text style={styles.buttonText}>{label}</Text></Pressable>;
+  const button = (label: string, onPress: () => void, disabled: boolean) => <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, disabled && styles.disabled]}><Text style={styles.buttonText} typographyRole="preserve">{label}</Text></Pressable>;
   const secretInput = (label: string, value: string, update: (value: string) => void, maxLength = 6) => (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={styles.fieldLabel} typographyRole="heading">{label}</Text>
       <TextInput accessibilityLabel={label} value={value} onChangeText={value => update(bankDigits(value))} editable={enabled} keyboardType="number-pad" secureTextEntry autoCorrect={false} maxLength={maxLength} style={styles.input} />
     </View>
   );
 
   return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link}>بازگشت به حساب متخصص</Text></Pressable>
-      <Text style={styles.title}>شبا و رمز تغییر شبا</Text>
-      <Text style={styles.description}>{WORKER_BANK_FUTURE_NOTE}</Text>
-      {preview ? <Text style={styles.description}>مشاهده و ذخیره اطلاعات بانکی واقعی در پیش‌نمایش غیرفعال است.</Text> : <>
+      <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link} typographyRole="preserve">بازگشت به حساب متخصص</Text></Pressable>
+      <Text style={styles.title} typographyRole="heading">شبا و رمز تغییر شبا</Text>
+      <Text style={styles.description} typographyRole="paragraph">{WORKER_BANK_FUTURE_NOTE}</Text>
+      {preview ? <Text style={styles.description} typographyRole="paragraph">مشاهده و ذخیره اطلاعات بانکی واقعی در پیش‌نمایش غیرفعال است.</Text> : <>
         {busy && <ActivityIndicator accessibilityLabel="در حال ارتباط با سرور" color={colors.teal} />}
-        {!!message && <Text accessibilityLiveRegion="polite" style={[styles.description, error && styles.error]}>{message}</Text>}
+        {!!message && <Text accessibilityLiveRegion="polite" style={[styles.description, error && styles.error]} typographyRole="paragraph">{message}</Text>}
         {button('بازخوانی اطلاعات بانکی', () => void load(), busy)}
-        {sessionExpired && <>{button('خروج و ورود دوباره', onLogout, busy)}<Text style={styles.error}>برای ادامه از حساب خارج شوید و دوباره وارد شوید.</Text></>}
+        {sessionExpired && <>{button('خروج و ورود دوباره', onLogout, busy)}<Text style={styles.error} typographyRole="paragraph">برای ادامه از حساب خارج شوید و دوباره وارد شوید.</Text></>}
         {bank && <>
           <View style={styles.card}>
-            <Text style={styles.heading}>شبای ثبت‌شده</Text>
-            <Text selectable style={styles.mask}>{bank.bankDetails.bankShebaMasked || 'شبای قابل نمایش ثبت نشده است.'}</Text>
-            {locked && <Text style={styles.error}>تغییرات تا ساعت {new Date(bank.bankDetails.lockedUntil!).toLocaleTimeString('fa-IR')} قفل است. پس از این زمان بازخوانی کنید.</Text>}
+            <Text style={styles.heading} typographyRole="heading">شبای ثبت‌شده</Text>
+            <Text selectable style={styles.mask} typographyRole="preserve">{bank.bankDetails.bankShebaMasked || 'شبای قابل نمایش ثبت نشده است.'}</Text>
+            {locked && <Text style={styles.error} typographyRole="paragraph">تغییرات تا ساعت {new Date(bank.bankDetails.lockedUntil!).toLocaleTimeString('fa-IR')} قفل است. پس از این زمان بازخوانی کنید.</Text>}
           </View>
           <View style={styles.card}>
-            <Text style={styles.heading}>{bank.bankDetails.hasPin ? 'تغییر رمز' : 'تعیین رمز اولیه'}</Text>
-            {bank.bankDetails.pinTemporary && <Text style={styles.description}>رمز موقت را در «رمز فعلی» وارد و رمز شخصی تازه تعیین کنید. تا این تغییر، ویرایش شبا غیرفعال است. اعتبار رمز موقت تا ساعت {new Date(bank.bankDetails.temporaryExpiresAt!).toLocaleTimeString('fa-IR')} است.</Text>}
-            <Text style={styles.description}>رمز شش‌رقمی مخصوص تغییر شباست. پس از پنج تلاش اشتباه، تغییرات برای پانزده دقیقه قفل می‌شود.</Text>
+            <Text style={styles.heading} typographyRole="heading">{bank.bankDetails.hasPin ? 'تغییر رمز' : 'تعیین رمز اولیه'}</Text>
+            {bank.bankDetails.pinTemporary && <Text style={styles.description} typographyRole="paragraph">رمز موقت را در «رمز فعلی» وارد و رمز شخصی تازه تعیین کنید. تا این تغییر، ویرایش شبا غیرفعال است. اعتبار رمز موقت تا ساعت {new Date(bank.bankDetails.temporaryExpiresAt!).toLocaleTimeString('fa-IR')} است.</Text>}
+            <Text style={styles.description} typographyRole="paragraph">رمز شش‌رقمی مخصوص تغییر شباست. پس از پنج تلاش اشتباه، تغییرات برای پانزده دقیقه قفل می‌شود.</Text>
             {bank.bankDetails.hasPin && secretInput('رمز فعلی', currentPin, setCurrentPin)}
             {secretInput('رمز شش‌رقمی جدید', newPin, setNewPin)}
             {secretInput('تکرار رمز جدید', repeatPin, setRepeatPin)}
             {bank.otpRequired && <>{button('ارسال کد تأیید تغییر رمز', () => void sendOtp('bank-pin'), !enabled)}{secretInput('کد پیامکی تغییر رمز', pinOtp, setPinOtp, 4)}</>}
             {button('ذخیره رمز', () => void runSave('pin'), !enabled || !validBankPin(newPin) || newPin !== repeatPin || (bank.bankDetails.hasPin && !validBankPin(currentPin)) || (bank.otpRequired && !/^\d{4}$/.test(pinOtp)))}
-            <Text style={styles.description}>رمز را فراموش کرده‌اید؟ با پشتیبانی تماس بگیرید. بازنشانی فقط پس از تطبیق مدارک هویتی توسط مدیر و ثبت دلیل انجام می‌شود؛ پیامک به‌تنهایی رمز را بازنشانی نمی‌کند.</Text>
+            <Text style={styles.description} typographyRole="paragraph">رمز را فراموش کرده‌اید؟ با پشتیبانی تماس بگیرید. بازنشانی فقط پس از تطبیق مدارک هویتی توسط مدیر و ثبت دلیل انجام می‌شود؛ پیامک به‌تنهایی رمز را بازنشانی نمی‌کند.</Text>
           </View>
           <View style={styles.card}>
-            <Text style={styles.heading}>تغییر شماره شبا</Text>
-            {!bank.bankDetails.hasPin && <Text style={styles.description}>ابتدا رمز تغییر شبا را تعیین کنید.</Text>}
+            <Text style={styles.heading} typographyRole="heading">تغییر شماره شبا</Text>
+            {!bank.bankDetails.hasPin && <Text style={styles.description} typographyRole="paragraph">ابتدا رمز تغییر شبا را تعیین کنید.</Text>}
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>شماره شبای جدید</Text>
-              <TextInput accessibilityLabel="شماره شبای جدید" placeholder="IR و ۲۴ رقم" placeholderTextColor={colors.muted} value={bankSheba} onChangeText={value => setBankSheba(normalizeSheba(value))} editable={enabled && bank.bankDetails.hasPin} autoCapitalize="characters" autoCorrect={false} maxLength={26} style={styles.input} />
+              <Text style={styles.fieldLabel} typographyRole="heading">شماره شبای جدید</Text>
+              <TextInput accessibilityLabel="شماره شبای جدید" placeholder="IR و ۲۴ رقم" placeholderTextColor={colors.muted} value={bankSheba} onChangeText={value => setBankSheba(normalizeSheba(value))} editable={enabled && bank.bankDetails.hasPin} autoCapitalize="characters" autoCorrect={false} maxLength={26} style={[styles.input, styles.shebaInput]} />
             </View>
             {secretInput('رمز تغییر شبا', pin, setPin)}
             {bank.otpRequired && <>{button('ارسال کد تأیید تغییر شبا', () => void sendOtp('bank-details'), !enabled || !bank.bankDetails.hasPin)}{secretInput('کد پیامکی تغییر شبا', bankOtp, setBankOtp, 4)}</>}
@@ -121,6 +122,7 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   fieldLabel: { ...type.semibold, color: colors.text, textAlign: 'center' },
   input: { ...type.regular, borderWidth: 1, borderColor: colors.muted, borderRadius: 10, padding: 12, color: colors.text, textAlign: 'right' },
+  shebaInput: { textAlign: 'left', writingDirection: 'ltr' },
   mask: { ...type.regular, color: colors.text, textAlign: 'center' },
   button: { padding: 12, borderRadius: 10, backgroundColor: colors.teal, alignItems: 'center' },
   buttonText: { ...type.bold, color: colors.white }, disabled: { opacity: 0.45 }, error: { color: '#b91c1c' },

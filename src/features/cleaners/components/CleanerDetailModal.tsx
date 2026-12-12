@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
 import { Ban, Phone, ShieldCheck, Wallet, X } from 'lucide-react-native';
 import type { CleanerProfile } from '../types/cleaner';
@@ -8,6 +8,7 @@ import { calculateTieredPrice } from '../services/cleanerPricing';
 import { isCleanerCancellationAllowed } from '../services/cancellationRules';
 import { CLEANER_SPECIALTY_LABELS, MARKETPLACE_BASE_PRICE } from '../utils';
 import { colors } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface CleanerDetailModalProps {
   cleaner: CleanerProfile | undefined;
@@ -34,46 +35,46 @@ export const CleanerDetailModal: React.FC<CleanerDetailModalProps> = ({
             <Pressable onPress={onClose} style={styles.closeBtn}>
               <X size={18} color="#334155" />
             </Pressable>
-            <Text style={styles.headerTitle}>پروفایل نظافتچی</Text>
+            <Text style={[styles.headerTitle, { flex: 1 }]} typographyRole="heading">پروفایل نظافتچی</Text>
             <View style={styles.closeBtn} />
           </View>
 
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             <View style={[styles.avatar, { backgroundColor: cleaner.avatarColor }]}>
-              <Text style={styles.avatarText}>{cleaner.fullName.slice(0, 1)}</Text>
+              <Text style={styles.avatarText} typographyRole="preserve">{cleaner.fullName.slice(0, 1)}</Text>
             </View>
-            <Text style={styles.name}>{cleaner.fullName}</Text>
-            <Text style={styles.tier}>{CLEANER_TIER_LABELS[cleaner.tier]} • {cleaner.district}</Text>
-            <Text style={styles.bio}>{cleaner.bio}</Text>
+            <Text style={styles.name} typographyRole="heading">{cleaner.fullName}</Text>
+            <Text style={styles.tier} typographyRole="preserve">{CLEANER_TIER_LABELS[cleaner.tier]} • {cleaner.district}</Text>
+            <Text style={styles.bio} typographyRole="paragraph">{cleaner.bio}</Text>
 
             <View style={styles.specialties}>
               {cleaner.specialties.map((specialty) => (
                 <View key={specialty} style={styles.chip}>
-                  <Text style={styles.chipText}>{CLEANER_SPECIALTY_LABELS[specialty]}</Text>
+                  <Text style={styles.chipText} typographyRole="preserve">{CLEANER_SPECIALTY_LABELS[specialty]}</Text>
                 </View>
               ))}
             </View>
 
             <View style={styles.priceCard}>
-              <Text style={styles.priceLabel}>تعرفه سطح نسبت به معمولی</Text>
-              <Text style={styles.priceValue}>
+              <Text style={styles.priceLabel} typographyRole="preserve">تعرفه سطح نسبت به معمولی</Text>
+              <Text style={styles.priceValue} typographyRole="preserve">
                 {price.finalPrice.toLocaleString('fa-IR')} تومان
               </Text>
-              <Text style={styles.priceHint}>
+              <Text style={styles.priceHint} typographyRole="paragraph">
                 افزایش {Math.round(price.upliftRate * 100).toLocaleString('fa-IR')}٪ • تسویه متخصص پس از تعیین سیاست مالی
               </Text>
             </View>
 
             <View style={styles.ruleCard}>
               <ShieldCheck size={16} color="#059669" />
-              <Text style={styles.ruleText}>
+              <Text style={styles.ruleText} typographyRole="paragraph">
                 بازارگاه آزاد است و انتخاب این متخصص بدون پیش‌پرداخت یا بیعانه انجام می‌شود.
               </Text>
             </View>
 
             <View style={styles.ruleCard}>
               <Ban size={16} color="#dc2626" />
-              <Text style={styles.ruleText}>
+              <Text style={styles.ruleText} typographyRole="paragraph">
                 {cleanerCanCancel
                   ? 'لغو توسط نظافتچی فعال است.'
                   : 'دکمه لغو برای نظافتچی وجود ندارد. در ضرورت، مشتری یا مدیر اقدام می‌کند.'}
@@ -82,7 +83,7 @@ export const CleanerDetailModal: React.FC<CleanerDetailModalProps> = ({
 
             <View style={styles.ruleCard}>
               <Wallet size={16} color={colors.teal} />
-              <Text style={styles.ruleText}>
+              <Text style={styles.ruleText} typographyRole="paragraph">
                 جبران خسارت زمان از دست‌رفته از صندوق مدیریت پرداخت می‌شود، نه از مشتری مستقیم.
               </Text>
             </View>
@@ -92,7 +93,7 @@ export const CleanerDetailModal: React.FC<CleanerDetailModalProps> = ({
               style={styles.callBtn}
             >
               <Phone size={16} color="#fff" />
-              <Text style={styles.callBtnText}>تماس با متخصص</Text>
+              <Text style={styles.callBtnText} typographyRole="preserve">تماس با متخصص</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -127,6 +128,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: '#0f172a',
+    textAlign: 'center',
   },
   closeBtn: {
     width: 36,

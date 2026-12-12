@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Sparkles, Calendar, RotateCcw } from 'lucide-react-native';
 import type { OrderFilterTab } from '../types/order';
 import { colors, fontFamily, ui, TOUCH_MIN } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface EmptyOrdersStateProps {
   filterTab: OrderFilterTab;
@@ -55,21 +56,21 @@ export const EmptyOrdersState: React.FC<EmptyOrdersStateProps> = ({
       <View style={styles.iconCircle}>
         <Calendar size={36} color={colors.teal} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.description}>{desc}</Text>
+      <Text style={[styles.title, { alignSelf: 'stretch' }]} typographyRole="heading">{title}</Text>
+      <Text style={styles.description} typographyRole="paragraph">{desc}</Text>
 
       <View style={styles.actions}>
         {isSearching || filterTab !== 'ALL' ? (
           <Pressable onPress={onResetFilters} style={styles.resetButton}>
             <RotateCcw size={16} color={colors.tealDark} />
-            <Text style={styles.resetButtonText}>نمایش همه سفارش‌ها</Text>
+            <Text style={styles.resetButtonText} typographyRole="preserve">نمایش همه سفارش‌ها</Text>
           </Pressable>
         ) : null}
 
         {Boolean(onBookService) && (
           <Pressable onPress={onBookService} style={styles.primaryButton}>
             <Sparkles size={16} color={colors.white} />
-            <Text style={styles.primaryButtonText}>رزرو سرویس جدید</Text>
+            <Text style={styles.primaryButtonText} typographyRole="preserve">رزرو سرویس جدید</Text>
           </Pressable>
         )}
       </View>

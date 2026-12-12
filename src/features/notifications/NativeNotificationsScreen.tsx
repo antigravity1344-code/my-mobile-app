@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { apiFetch } from '../../api/apiClient';
 import { type, colors } from '../../theme';
 import { formatJalaliDateTime } from '../../utils/jalaliDisplay';
 import { CUSTOMER_ORDER_STATUS_LABELS } from '../orders/orderStatusLabels';
 import { notificationOrderTarget } from './notificationsUnread';
+import { AppText as Text } from '../../theme/AppText';
 
 type AppNotification = {
   id: string;
@@ -75,28 +76,28 @@ export const NativeNotificationsScreen: React.FC<NativeNotificationsScreenProps>
 
   return (
     <ScrollView style={workerAppearance && workerStyles.root} contentContainerStyle={[styles.content, workerAppearance && workerStyles.content]}>
-      <Text style={[styles.title, workerAppearance && workerStyles.title]}>اعلان‌های سفارش</Text>
-      <Text style={[styles.hint, workerAppearance && workerStyles.hint]}>اعلان‌های مربوط به سفارش‌های شما اینجا نمایش داده می‌شود.</Text>
+      <Text style={[styles.title, workerAppearance && workerStyles.title]} typographyRole="heading">اعلان‌های سفارش</Text>
+      <Text style={[styles.hint, workerAppearance && workerStyles.hint]} typographyRole="paragraph">اعلان‌های مربوط به سفارش‌های شما اینجا نمایش داده می‌شود.</Text>
       {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color="#0f766e" />
-          <Text style={[styles.hint, workerAppearance && workerStyles.hint]}>در حال دریافت اعلان‌ها...</Text>
+          <Text style={[styles.hint, workerAppearance && workerStyles.hint]} typographyRole="paragraph">در حال دریافت اعلان‌ها...</Text>
         </View>
       ) : null}
       {error && !loading ? (
         <View style={styles.errorBox}>
-          <Text style={styles.error}>{error}</Text>
+          <Text style={styles.error} typographyRole="paragraph">{error}</Text>
           <Pressable onPress={() => void load()} style={styles.retry} accessibilityRole="button">
-            <Text style={styles.retryText}>تلاش دوباره</Text>
+            <Text style={styles.retryText} typographyRole="preserve">تلاش دوباره</Text>
           </Pressable>
         </View>
       ) : null}
-      {!loading && !error && items.length === 0 ? <Text style={[styles.empty, workerAppearance && workerStyles.empty]}>هنوز اعلانی ندارید.</Text> : null}
+      {!loading && !error && items.length === 0 ? <Text style={[styles.empty, workerAppearance && workerStyles.empty]} typographyRole="paragraph">هنوز اعلانی ندارید.</Text> : null}
       {items.map((item) => (
         <Pressable key={item.id} onPress={() => void openNotification(item)} style={[styles.card, workerAppearance && workerStyles.card, !item.readAt && styles.unread]}>
-          <Text style={styles.cardTitle}>{formatNotificationText(item.title)}</Text>
-          <Text style={styles.body}>{formatNotificationText(item.body)}</Text>
-          <Text style={styles.meta}>{formatJalaliDateTime(item.createdAt, { withTime: true })}</Text>
+          <Text style={styles.cardTitle} typographyRole="heading">{formatNotificationText(item.title)}</Text>
+          <Text style={styles.body} typographyRole="paragraph">{formatNotificationText(item.body)}</Text>
+          <Text style={styles.meta} typographyRole="preserve">{formatJalaliDateTime(item.createdAt, { withTime: true })}</Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -119,7 +120,7 @@ const fa = {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 32 },
-  title: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'right', color: '#0f172a', fontSize: 18 },
+  title: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'center', color: '#0f172a', fontSize: 18 },
   hint: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#64748b', fontSize: 12 },
   loading: { alignItems: 'flex-end', gap: 8 },
   errorBox: { backgroundColor: '#fee2e2', padding: 10, borderRadius: 10, gap: 8 },
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
   empty: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#64748b' },
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#e2e8f0', gap: 6 },
   unread: { borderColor: colors.teal, backgroundColor: colors.tealSoft },
-  cardTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'right', color: '#0f172a' },
+  cardTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'center', color: '#0f172a' },
   body: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#475569', fontSize: 13, lineHeight: 20 },
   meta: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#94a3b8', fontSize: 11 },
 });

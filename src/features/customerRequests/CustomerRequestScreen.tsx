@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SERVICES_CATALOG } from '../../config/servicesData';
 import { isServiceEnabled } from '../../config/serviceAvailability';
 import { colors } from '../../theme/customerHome';
@@ -14,6 +14,7 @@ import {
 } from './customerRequestPayload';
 
 import { createCustomerRequestSubmissionGate, customerRequestAddressTone } from './customerRequestFeedback';
+import { AppText as Text } from '../../theme/AppText';
 
 const GENDERS: Array<{ value: CustomerRequestGender; label: string }> = [
   { value: 'NO_PREFERENCE', label: 'فرقی ندارد' },
@@ -110,75 +111,75 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link}>بازگشت</Text></Pressable>
-      <Text style={styles.title}>درخواست خودم</Text>
-      <Text style={styles.body}>{serviceTitle}. زمان و درصد قیمت را انتخاب کنید؛ قیمت فقط در بازه‌ی مجاز پذیرفته می‌شود.</Text>
+      <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link} typographyRole="preserve">بازگشت</Text></Pressable>
+      <Text style={styles.title} typographyRole="heading">درخواست خودم</Text>
+      <Text style={styles.body} typographyRole="paragraph">{serviceTitle}. زمان و درصد قیمت را انتخاب کنید؛ قیمت فقط در بازه‌ی مجاز پذیرفته می‌شود.</Text>
 
-      <Text style={styles.label}>خدمت</Text>
+      <Text style={styles.label} typographyRole="heading">خدمت</Text>
       <View style={styles.serviceGrid}>
         {services.map((service) => (
           <Chip key={service.id} equal selected={serviceId === service.id} label={service.title} onPress={() => setServiceId(service.id)} />
         ))}
       </View>
 
-      <Text style={styles.label}>روز</Text>
+      <Text style={styles.label} typographyRole="heading">روز</Text>
       <View style={styles.serviceGrid}>
         {days.map((day, index) => (
           <Chip key={day.dateString} equal selected={dayIndex === index} label={`${day.dayOfWeek} ${toPersianDigits(day.dayOfMonth)} ${day.monthName}`} onPress={() => setDayIndex(index)} />
         ))}
       </View>
 
-      <Text style={styles.label}>ساعت شروع</Text>
+      <Text style={styles.label} typographyRole="heading">ساعت شروع</Text>
       <View style={styles.chips}>
         {HOURS_OF_DAY.map((value) => (
           <Chip key={value} selected={hour === value} label={toPersianDigits(`${String(value).padStart(2, '0')}:00`)} onPress={() => setHour(value)} />
         ))}
       </View>
 
-      <Text style={styles.label}>مدت کار (ساعت)</Text>
+      <Text style={styles.label} typographyRole="heading">مدت کار (ساعت)</Text>
       <View style={styles.chips}>
         {customerRequestHoursFor(serviceId).map((value) => (
           <Chip key={value} selected={selectedHours === value} label={toPersianDigits(value)} onPress={() => setHours(value)} />
         ))}
       </View>
 
-      <Text style={styles.label}>درصد قیمت نسبت به تعرفه</Text>
+      <Text style={styles.label} typographyRole="heading">درصد قیمت نسبت به تعرفه</Text>
       <View style={styles.chips}>
         {percentChoices.map((value) => (
           <Chip key={value} selected={percent === value} label={`${toPersianDigits(value)}٪`} onPress={() => setPercent(value)} />
         ))}
       </View>
 
-      <Text style={styles.label}>ترجیح جنسیت متخصص</Text>
+      <Text style={styles.label} typographyRole="heading">ترجیح جنسیت متخصص</Text>
       <View style={styles.chips}>
         {GENDERS.map((item) => (
           <Chip key={item.value} selected={gender === item.value} label={item.label} onPress={() => setGender(item.value)} />
         ))}
       </View>
 
-      <Text style={styles.label}>آدرس خدمت</Text>
+      <Text style={styles.label} typographyRole="heading">آدرس خدمت</Text>
       <TextInput value={address} onChangeText={setAddress} onBlur={() => setAddressTouched(true)} placeholder="شهر، محله، خیابان و پلاک" style={[styles.input, tone === 'error' && styles.addressError, tone === 'entered' && styles.addressEntered]} editable={!submitted} multiline />
-      {tone === 'error' ? <Text style={styles.addressErrorText}>آدرس خدمت را وارد کنید.</Text> : null}
-      {tone === 'entered' ? <Text style={styles.addressEnteredText}>آدرس وارد شد. جزئیات را بررسی کنید.</Text> : null}
+      {tone === 'error' ? <Text style={styles.addressErrorText} typographyRole="paragraph">آدرس خدمت را وارد کنید.</Text> : null}
+      {tone === 'entered' ? <Text style={styles.addressEnteredText} typographyRole="paragraph">آدرس وارد شد. جزئیات را بررسی کنید.</Text> : null}
 
-      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={styles.message} typographyRole="paragraph">{message}</Text> : null}
       {submitted ? (
         <Pressable accessibilityRole="button" onPress={newRequest} style={styles.submit}>
-          <Text style={styles.submitText}>شروع درخواست جدید</Text>
+          <Text style={styles.submitText} typographyRole="preserve">شروع درخواست جدید</Text>
         </Pressable>
       ) : (
         <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={[styles.submit, busy && styles.disabled]}>
-          <Text style={styles.submitText}>{busy ? 'در حال ثبت…' : 'ثبت درخواست'}</Text>
+          <Text style={styles.submitText} typographyRole="preserve">{busy ? 'در حال ثبت…' : 'ثبت درخواست'}</Text>
         </Pressable>
       )}
 
-      <Text style={[styles.label, styles.listHeading]}>درخواست‌های من</Text>
-      {requests.length === 0 ? <Text style={styles.body}>هنوز درخواستی ثبت نکرده‌اید.</Text> : null}
+      <Text style={[styles.label, styles.listHeading]} typographyRole="heading">درخواست‌های من</Text>
+      {requests.length === 0 ? <Text style={styles.body} typographyRole="paragraph">هنوز درخواستی ثبت نکرده‌اید.</Text> : null}
       {requests.map((request) => (
         <View key={request.id} style={styles.card}>
-          <Text style={styles.body}>{STATUS_LABEL[request.status]} · {toPersianDigits(Math.round(request.adjustmentBasisPoints / 100))}٪</Text>
+          <Text style={styles.body} typographyRole="paragraph">{STATUS_LABEL[request.status]} · {toPersianDigits(Math.round(request.adjustmentBasisPoints / 100))}٪</Text>
           {request.status === 'OPEN' ? (
-            <Pressable accessibilityRole="button" onPress={() => void cancel(request.id)}><Text style={styles.link}>لغو درخواست</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => void cancel(request.id)}><Text style={styles.link} typographyRole="preserve">لغو درخواست</Text></Pressable>
           ) : null}
         </View>
       ))}
@@ -189,7 +190,7 @@ export function CustomerRequestScreen({ onBack }: { onBack: () => void }) {
 function Chip({ selected, label, onPress, equal = false }: { selected: boolean; label: string; onPress: () => void; equal?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.chip, equal && styles.chipEqual, selected && styles.chipSelected]}>
-      <Text numberOfLines={equal ? 2 : undefined} style={[styles.chipText, equal && styles.chipTextEqual, selected && styles.chipTextSelected]}>{label}</Text>
+      <Text numberOfLines={equal ? 2 : undefined} style={[styles.chipText, equal && styles.chipTextEqual, selected && styles.chipTextSelected]} typographyRole="preserve">{label}</Text>
     </Pressable>
   );
 }
@@ -197,9 +198,9 @@ function Chip({ selected, label, onPress, equal = false }: { selected: boolean; 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, backgroundColor: colors.bg },
   link: { color: colors.teal, fontWeight: '600', textAlign: 'right' },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'right' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
   body: { color: colors.muted, textAlign: 'right', lineHeight: 22 },
-  listHeading: { textAlign: 'right' },
+  listHeading: { textAlign: 'center' },
   label: { fontWeight: '700', color: colors.text, textAlign: 'center', marginTop: 8 },
   chips: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   serviceGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },

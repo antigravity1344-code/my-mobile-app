@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { apiFetch } from '../../api/apiClient';
 import { attachStoredAuthToken } from '../../api/authToken';
 import { SERVICES_CATALOG } from '../../config/servicesData';
@@ -7,6 +7,7 @@ import { colors } from '../../theme/customerHome';
 import { WORKER_TOKEN_KEY } from '../../components/native/workerLoginStorage';
 import { appStorage } from '../../utils/storage';
 import { toPersianDigits, buildJalaliDateOptions } from '../../utils/jalaliDateOptions';
+import { AppText as Text } from '../../theme/AppText';
 
 export type WorkerCustomerRequest = {
   id: string;
@@ -90,16 +91,16 @@ export function WorkerCustomerRequests() {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.title}>درخواست از طرف مشتری</Text>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-      {requests.length === 0 ? <Text style={styles.note}>فعلاً درخواست بازی برای شما نیست.</Text> : null}
+      <Text style={styles.title} typographyRole="heading">درخواست از طرف مشتری</Text>
+      {message ? <Text style={styles.message} typographyRole="paragraph">{message}</Text> : null}
+      {requests.length === 0 ? <Text style={styles.note} typographyRole="paragraph">فعلاً درخواست بازی برای شما نیست.</Text> : null}
       {requests.map((request) => (
         <View key={request.id} style={styles.card}>
-          <Text style={styles.cardTitle}>{titleOf(request.serviceId)}</Text>
-          <Text style={styles.note}>{windowLabel(request.startAt, request.endAt)}</Text>
-          <Text style={styles.note}>{GENDER_LABEL[request.genderPreference] ?? 'بدون ترجیح'}{request.total != null ? ` · ${toPersianDigits(request.total)} تومان` : ''}</Text>
+          <Text style={styles.cardTitle} typographyRole="heading">{titleOf(request.serviceId)}</Text>
+          <Text style={styles.note} typographyRole="paragraph">{windowLabel(request.startAt, request.endAt)}</Text>
+          <Text style={styles.note} typographyRole="paragraph">{GENDER_LABEL[request.genderPreference] ?? 'بدون ترجیح'}{request.total != null ? ` · ${toPersianDigits(request.total)} تومان` : ''}</Text>
           <Pressable accessibilityRole="button" disabled={busyId === request.id} onPress={() => void accept(request.id)} style={[styles.accept, busyId === request.id && styles.disabled]}>
-            <Text style={styles.acceptText}>{busyId === request.id ? 'در حال پذیرش…' : 'پذیرش درخواست'}</Text>
+            <Text style={styles.acceptText} typographyRole="preserve">{busyId === request.id ? 'در حال پذیرش…' : 'پذیرش درخواست'}</Text>
           </Pressable>
         </View>
       ))}
@@ -109,11 +110,11 @@ export function WorkerCustomerRequests() {
 
 const styles = StyleSheet.create({
   section: { gap: 10, marginBottom: 12 },
-  title: { fontWeight: '700', color: colors.text, textAlign: 'right', fontSize: 16 },
+  title: { fontWeight: '700', color: colors.text, textAlign: 'center', fontSize: 16 },
   note: { color: colors.muted, textAlign: 'right', lineHeight: 22 },
   message: { color: colors.teal, textAlign: 'right' },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12, gap: 6, backgroundColor: colors.white },
-  cardTitle: { fontWeight: '700', color: colors.text, textAlign: 'right' },
+  cardTitle: { fontWeight: '700', color: colors.text, textAlign: 'center' },
   accept: { backgroundColor: colors.teal, borderRadius: 14, padding: 12, alignItems: 'center', marginTop: 4 },
   acceptText: { color: colors.white, fontWeight: '700' },
   disabled: { opacity: 0.6 },

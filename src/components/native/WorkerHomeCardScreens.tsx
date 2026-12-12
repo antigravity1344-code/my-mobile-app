@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useServiceAvailability } from '../../config/serviceAvailability';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { displayCurrencyUnit, formatStoredAmount } from '../../features/orders/services/money';
 import { loadWorkerWallet, type WorkerWallet } from '../../features/worker/services/workerFinance';
 import { WORKER_MANUAL_TOPUP_HELP, WORKER_ONLINE_TOPUP_HELP } from '../../features/worker/services/workerFinanceCopy';
@@ -32,6 +32,7 @@ import {
   saveWorkerSkills,
   workerSkillsReducer,
 } from './workerSkills';
+import { AppText as Text } from '../../theme/AppText';
 
 const fa = { writingDirection: 'rtl' as const, includeFontPadding: false };
 
@@ -46,9 +47,9 @@ function CardScreen({ title, onBack, children }: CardScreenProps) {
     <View style={styles.screen}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>بازگشت</Text>
+          <Text style={styles.backText} typographyRole="preserve">بازگشت</Text>
         </Pressable>
-        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        <Text style={styles.title} numberOfLines={1} typographyRole="heading">{title}</Text>
         <View style={styles.headerSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -61,10 +62,10 @@ function CardScreen({ title, onBack, children }: CardScreenProps) {
 function StateBlock({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <View style={styles.stateCard}>
-      <Text style={styles.stateText}>{text}</Text>
+      <Text style={styles.stateText} typographyRole="paragraph">{text}</Text>
       {onRetry ? (
         <Pressable accessibilityRole="button" onPress={onRetry} style={styles.secondaryBtn}>
-          <Text style={styles.secondaryBtnText}>تلاش دوباره</Text>
+          <Text style={styles.secondaryBtnText} typographyRole="preserve">تلاش دوباره</Text>
         </Pressable>
       ) : null}
     </View>
@@ -84,7 +85,7 @@ export function WorkerCalendarScreen({
   const days = workerCalendarDays(mine);
   return (
     <CardScreen title={WORKER_HOME_CARD_LABEL.calendar} onBack={onBack}>
-      <Text style={styles.note}>رزروها و نوبت‌های کاری ثبت‌شده به تفکیک روز و وضعیت. برنامهٔ آزاد جداگانه‌ای وجود ندارد.</Text>
+      <Text style={styles.note} typographyRole="paragraph">رزروها و نوبت‌های کاری ثبت‌شده به تفکیک روز و وضعیت. برنامهٔ آزاد جداگانه‌ای وجود ندارد.</Text>
       <View style={styles.weekRow}>
         {week.map((day) => (
           <View
@@ -93,9 +94,9 @@ export function WorkerCalendarScreen({
             accessible
             accessibilityLabel={`${day.weekday} ${day.dayNumber}، ${toPersianDigits(day.jobCount)} کار`}
           >
-            <Text style={[styles.weekLabel, day.isToday && styles.weekTodayText]}>{day.weekday}</Text>
-            <Text style={[styles.weekDay, day.isToday && styles.weekTodayText]}>{day.dayNumber}</Text>
-            <Text style={[styles.weekCount, day.isToday && styles.weekTodayText]}>
+            <Text style={[styles.weekLabel, day.isToday && styles.weekTodayText]} typographyRole="preserve">{day.weekday}</Text>
+            <Text style={[styles.weekDay, day.isToday && styles.weekTodayText]} typographyRole="preserve">{day.dayNumber}</Text>
+            <Text style={[styles.weekCount, day.isToday && styles.weekTodayText]} typographyRole="preserve">
               {day.jobCount > 0 ? toPersianDigits(day.jobCount) : '·'}
             </Text>
           </View>
@@ -108,15 +109,15 @@ export function WorkerCalendarScreen({
       ) : (
         days.map((group) => (
           <View key={group.key} style={styles.card}>
-            <Text style={styles.sectionTitle}>{group.title}</Text>
+            <Text style={styles.sectionTitle} typographyRole="heading">{group.title}</Text>
             {group.jobs.map((job) => (
               <View key={job.id} style={styles.jobRow}>
                 <View style={styles.jobText}>
-                  <Text style={styles.jobTitle}>{job.title}</Text>
-                  {job.timeLabel ? <Text style={styles.meta}>{job.timeLabel}</Text> : null}
+                  <Text style={styles.jobTitle} typographyRole="heading">{job.title}</Text>
+                  {job.timeLabel ? <Text style={styles.meta} typographyRole="preserve">{job.timeLabel}</Text> : null}
                 </View>
                 <View style={[styles.statusChip, job.tone === 'cancelled' && styles.statusChipCancel, job.tone === 'completed' && styles.statusChipDone]}>
-                  <Text style={styles.statusChipText}>{job.statusLabel}</Text>
+                  <Text style={styles.statusChipText} typographyRole="preserve">{job.statusLabel}</Text>
                 </View>
               </View>
             ))}
@@ -170,12 +171,12 @@ export function WorkerServicesScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <CardScreen title={WORKER_HOME_CARD_LABEL.services} onBack={onBack}>
-      <Text style={styles.note}>{WORKER_SERVICES_NOTE}</Text>
-      {preview ? <Text style={styles.note}>در پیش‌نمایش ذخیره انجام نمی‌شود.</Text> : null}
+      <Text style={styles.note} typographyRole="paragraph">{WORKER_SERVICES_NOTE}</Text>
+      {preview ? <Text style={styles.note} typographyRole="paragraph">در پیش‌نمایش ذخیره انجام نمی‌شود.</Text> : null}
       {state.phase === 'loading' ? (
         <View style={styles.stateCard}>
           <ActivityIndicator color={colors.teal} />
-          <Text style={styles.stateText}>در حال دریافت خدمات…</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">در حال دریافت خدمات…</Text>
         </View>
       ) : state.phase === 'loadError' ? (
         <StateBlock text={state.message || 'دریافت خدمات انجام نشد.'} onRetry={state.sessionExpired ? undefined : () => void load()} />
@@ -191,18 +192,18 @@ export function WorkerServicesScreen({ onBack }: { onBack: () => void }) {
             style={({ pressed }) => [styles.card, styles.serviceRow, pressed && styles.pressed]}
           >
             <View style={styles.jobText}>
-              <Text style={styles.jobTitle}>{row.title}</Text>
-              {row.badge ? <Text style={styles.meta}>{row.badge}</Text> : null}
-              {!row.known ? <Text style={styles.meta}>مهارت ثبت‌شده خارج از کاتالوگ جاری</Text> : null}
+              <Text style={styles.jobTitle} typographyRole="heading">{row.title}</Text>
+              {row.badge ? <Text style={styles.meta} typographyRole="preserve">{row.badge}</Text> : null}
+              {!row.known ? <Text style={styles.meta} typographyRole="preserve">مهارت ثبت‌شده خارج از کاتالوگ جاری</Text> : null}
             </View>
             <View style={[styles.statusChip, row.active ? styles.statusChipDone : styles.statusChipIdle]}>
-              <Text style={styles.statusChipText}>{row.active ? 'فعال' : 'غیرفعال'}</Text>
+              <Text style={styles.statusChipText} typographyRole="preserve">{row.active ? 'فعال' : 'غیرفعال'}</Text>
             </View>
           </Pressable>
         ))
       )}
-      {state.sessionExpired ? <Text style={styles.error}>برای ادامه دوباره وارد شوید.</Text> : null}
-      {state.message ? <Text style={[styles.note, state.error && styles.error]}>{state.message}</Text> : null}
+      {state.sessionExpired ? <Text style={styles.error} typographyRole="paragraph">برای ادامه دوباره وارد شوید.</Text> : null}
+      {state.message ? <Text style={[styles.note, state.error && styles.error]} typographyRole="paragraph">{state.message}</Text> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: !canEdit || !dirty || state.phase === 'saving', busy: state.phase === 'saving' }}
@@ -210,7 +211,7 @@ export function WorkerServicesScreen({ onBack }: { onBack: () => void }) {
         onPress={() => void save()}
         style={[styles.primaryBtn, (!canEdit || !dirty) && styles.disabled]}
       >
-        {state.phase === 'saving' ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryBtnText}>ذخیره فهرست خدمات</Text>}
+        {state.phase === 'saving' ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryBtnText} typographyRole="preserve">ذخیره فهرست خدمات</Text>}
       </Pressable>
     </CardScreen>
   );
@@ -219,27 +220,27 @@ export function WorkerServicesScreen({ onBack }: { onBack: () => void }) {
 function LedgerBlock({ title, rows, empty }: { title: string; rows: WorkerLedgerRow[]; empty: string }) {
   return (
     <View style={styles.card}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {rows.length === 0 ? <Text style={styles.meta}>{empty}</Text> : rows.map((item) => (
+      <Text style={styles.sectionTitle} typographyRole="heading">{title}</Text>
+      {rows.length === 0 ? <Text style={styles.meta} typographyRole="preserve">{empty}</Text> : rows.map((item) => (
         <View key={item.id} style={styles.ledgerItem}>
           <View style={styles.jobRow}>
-            <Text style={styles.jobTitle}>{item.title}</Text>
-            <Text style={styles.amount}>{formatStoredAmount(item.amount, item.currencyUnit)}</Text>
+            <Text style={[styles.jobTitle, { flex: 1 }]} typographyRole="heading">{item.title}</Text>
+            <Text style={styles.amount} typographyRole="preserve">{formatStoredAmount(item.amount, item.currencyUnit)}</Text>
           </View>
-          <Text style={styles.meta}>{new Date(item.createdAt).toLocaleString('fa-IR')}</Text>
+          <Text style={styles.meta} typographyRole="preserve">{new Date(item.createdAt).toLocaleString('fa-IR')}</Text>
           {item.kind === 'commission' && item.grossAmount !== null ? (
-            <Text style={styles.meta}>مبلغ کار: {formatStoredAmount(item.grossAmount, item.currencyUnit)}</Text>
+            <Text style={styles.meta} typographyRole="preserve">مبلغ کار: {formatStoredAmount(item.grossAmount, item.currencyUnit)}</Text>
           ) : null}
           {item.kind === 'commission' && item.commissionAmount !== null ? (
-            <Text style={styles.meta}>کمیسیون: {formatStoredAmount(item.commissionAmount, item.currencyUnit)}</Text>
+            <Text style={styles.meta} typographyRole="preserve">کمیسیون: {formatStoredAmount(item.commissionAmount, item.currencyUnit)}</Text>
           ) : null}
           {item.kind === 'commission' && item.netAmount !== null ? (
-            <Text style={styles.meta}>سهم خالص کار: {formatStoredAmount(item.netAmount, item.currencyUnit)}</Text>
+            <Text style={styles.meta} typographyRole="preserve">سهم خالص کار: {formatStoredAmount(item.netAmount, item.currencyUnit)}</Text>
           ) : null}
           {item.kind === 'commission' && item.ratePercent !== null ? (
-            <Text style={styles.meta}>درصد کمیسیون: {toPersianDigits(item.ratePercent)}٪</Text>
+            <Text style={styles.meta} typographyRole="preserve">درصد کمیسیون: {toPersianDigits(item.ratePercent)}٪</Text>
           ) : null}
-          {item.kind === 'topup' ? <Text style={styles.meta}>شارژ اعتبار؛ درآمد کاری نیست.</Text> : null}
+          {item.kind === 'topup' ? <Text style={styles.meta} typographyRole="preserve">شارژ اعتبار؛ درآمد کاری نیست.</Text> : null}
         </View>
       ))}
     </View>
@@ -266,35 +267,35 @@ export function WorkerTransactionsScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <CardScreen title={WORKER_HOME_CARD_LABEL.transactions} onBack={onBack}>
-      <Text style={styles.note}>{WORKER_TRANSACTIONS_NOTE}</Text>
-      <Text style={styles.note}>{WORKER_MANUAL_TOPUP_HELP}</Text>
-      <Text style={styles.note}>{WORKER_ONLINE_TOPUP_HELP}</Text>
+      <Text style={styles.note} typographyRole="paragraph">{WORKER_TRANSACTIONS_NOTE}</Text>
+      <Text style={styles.note} typographyRole="paragraph">{WORKER_MANUAL_TOPUP_HELP}</Text>
+      <Text style={styles.note} typographyRole="paragraph">{WORKER_ONLINE_TOPUP_HELP}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="بازخوانی کیف پول"
         accessibilityState={{ disabled: loading }} disabled={loading}
         onPress={() => void refresh()} style={styles.secondaryBtn}>
-        <Text style={styles.secondaryBtnText}>{loading ? 'در حال بارگیری…' : 'بازخوانی کیف پول'}</Text>
+        <Text style={styles.secondaryBtnText} typographyRole="preserve">{loading ? 'در حال بارگیری…' : 'بازخوانی کیف پول'}</Text>
       </Pressable>
       {loading ? (
         <View style={styles.stateCard}>
           <ActivityIndicator color={colors.teal} />
-          <Text style={styles.stateText}>در حال دریافت گردش مالی…</Text>
+          <Text style={styles.stateText} typographyRole="paragraph">در حال دریافت گردش مالی…</Text>
         </View>
       ) : error ? (
         <StateBlock text={error} onRetry={() => void refresh()} />
       ) : wallet ? (
         <>
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>مانده اعتبار کمیسیون</Text>
+            <Text style={styles.sectionTitle} typographyRole="heading">مانده اعتبار کمیسیون</Text>
             {wallet.balances.length === 0 ? (
-              <Text style={styles.meta}>مانده‌ای ثبت نشده است.</Text>
+              <Text style={styles.meta} typographyRole="preserve">مانده‌ای ثبت نشده است.</Text>
             ) : wallet.balances.map((item, index) => (
               <View key={`${item.currencyUnit}-${index}`} style={styles.jobRow}>
-                <Text style={styles.meta}>{displayCurrencyUnit(item.currencyUnit)}</Text>
-                <Text style={styles.amount}>{formatStoredAmount(item.balance, item.currencyUnit)}</Text>
+                <Text style={styles.meta} typographyRole="preserve">{displayCurrencyUnit(item.currencyUnit)}</Text>
+                <Text style={styles.amount} typographyRole="preserve">{formatStoredAmount(item.balance, item.currencyUnit)}</Text>
               </View>
             ))}
             {!wallet.canAcceptNewOrders ? (
-              <Text style={styles.error}>به‌دلیل مانده منفی، پذیرش سفارش جدید ممکن نیست.</Text>
+              <Text style={styles.error} typographyRole="paragraph">به‌دلیل مانده منفی، پذیرش سفارش جدید ممکن نیست.</Text>
             ) : null}
           </View>
           <LedgerBlock title="کمیسیون کارها" rows={workerLedgerWorkRows(rows)} empty="کسر کمیسیونی ثبت نشده است." />
@@ -317,14 +318,14 @@ export function WorkerFeedbacksScreen({
   const stats = workerFeedbackStats(rating);
   return (
     <CardScreen title={WORKER_HOME_CARD_LABEL.feedbacks} onBack={onBack}>
-      <Text style={styles.note}>{WORKER_FEEDBACK_PRIVACY_NOTE}</Text>
+      <Text style={styles.note} typographyRole="paragraph">{WORKER_FEEDBACK_PRIVACY_NOTE}</Text>
       <View style={styles.card} accessible accessibilityLabel={`امتیاز آماری: ${stats.headline}`}>
-        <Text style={styles.sectionTitle}>امتیاز آماری</Text>
-        <Text style={styles.statValue}>{stats.headline}</Text>
+        <Text style={styles.sectionTitle} typographyRole="heading">امتیاز آماری</Text>
+        <Text style={styles.statValue} typographyRole="preserve">{stats.headline}</Text>
         {workerFeedbackEmpty(stats) ? (
-          <Text style={styles.meta}>هنوز امتیاز ثبت‌شده‌ای نیست.</Text>
+          <Text style={styles.meta} typographyRole="preserve">هنوز امتیاز ثبت‌شده‌ای نیست.</Text>
         ) : (
-          <Text style={styles.meta}>
+          <Text style={styles.meta} typographyRole="preserve">
             میانگین {toPersianDigits((stats.average ?? 0).toFixed(1)).replace('.', '٫')} از ۵، از {toPersianDigits(stats.count)} ارزیابی
           </Text>
         )}
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   sectionTitle: { ...type.bold, ...fa, fontSize: 15, lineHeight: 22, color: colors.text, textAlign: 'center' },
   jobRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   jobText: { flex: 1, gap: 2 },
-  jobTitle: { ...type.semibold, ...fa, fontSize: 14, lineHeight: 22, color: colors.text, textAlign: 'right' },
+  jobTitle: { ...type.semibold, ...fa, fontSize: 14, lineHeight: 22, color: colors.text, textAlign: 'center' },
   meta: { ...type.regular, ...fa, fontSize: 13, lineHeight: 20, color: colors.muted, textAlign: 'right' },
   amount: { ...type.bold, ...fa, fontSize: 14, lineHeight: 22, color: colors.text, textAlign: 'left' },
   statusChip: { borderRadius: 999, backgroundColor: colors.amberBg, paddingHorizontal: 10, paddingVertical: 3, maxWidth: '42%' },

@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { Phone, Briefcase, ShieldCheck } from 'lucide-react-native';
 import { apiFetch } from '../../api/apiClient';
 import { UserData } from '../../types/user';
 import { colors, radius, shadowMd, type } from '../../theme/customerHome';
+import { AppText as Text } from '../../theme/AppText';
 
 interface WorkerAuthScreenProps {
   onLogin: (user: UserData, token: string) => void;
@@ -93,8 +93,8 @@ export const WorkerAuthScreen: React.FC<WorkerAuthScreenProps> = ({ onLogin }) =
             <Briefcase size={26} color={colors.white} />
           </View>
           <View>
-            <Text style={[styles.brandTitle, fa]}>پاکشوی متخصصین</Text>
-            <Text style={[styles.brandSubtitle, fa]}>سامانه همکاران و متخصصین نظافت</Text>
+            <Text style={[[styles.brandTitle, fa], { textAlign: 'right' }]} typographyRole="iconHeading">پاکشوی متخصصین</Text>
+            <Text style={[[styles.brandSubtitle, fa], { textAlign: 'right' }]} typographyRole="iconHeading">سامانه همکاران و متخصصین نظافت</Text>
           </View>
         </View>
 
@@ -102,11 +102,11 @@ export const WorkerAuthScreen: React.FC<WorkerAuthScreenProps> = ({ onLogin }) =
         <View style={styles.card}>
           <View style={styles.header}>
             <ShieldCheck size={24} color={colors.teal} />
-            <Text style={[styles.title, fa]}>
+            <Text style={[[[styles.title, fa], { flex: 1 }], { textAlign: 'center' }]} typographyRole="iconHeading">
               {step === 1 ? 'ورود به پنل متخصصین' : 'تایید شماره همراه'}
             </Text>
           </View>
-          <Text style={[styles.subtitle, fa]}>
+          <Text style={[styles.subtitle, fa]} typographyRole="paragraph">
             {step === 1
               ? 'شماره تماس خود را جهت ورود به پنل متخصص وارد کنید.'
               : `کد تایید پیامک‌شده به شماره ${phoneNumber} را وارد کنید:`}
@@ -114,18 +114,18 @@ export const WorkerAuthScreen: React.FC<WorkerAuthScreenProps> = ({ onLogin }) =
 
           {errorMessage && (
             <View style={styles.errorBox}>
-              <Text style={[styles.errorText, fa]}>{errorMessage}</Text>
+              <Text style={[styles.errorText, fa]} typographyRole="paragraph">{errorMessage}</Text>
             </View>
           )}
           {infoMessage && !errorMessage ? (
             <View style={styles.hintBox}>
-              <Text style={[styles.hintText, fa]}>{infoMessage}</Text>
+              <Text style={[styles.hintText, fa]} typographyRole="paragraph">{infoMessage}</Text>
             </View>
           ) : null}
 
           {step === 1 ? (
             <>
-              <Text style={[styles.inputLabel, fa]}>شماره همراه متخصص:</Text>
+              <Text style={[styles.inputLabel, fa]} typographyRole="heading">شماره همراه متخصص:</Text>
               <View style={styles.inputWrapper}>
                 <Phone size={18} color={colors.muted} />
                 <TextInput
@@ -143,13 +143,13 @@ export const WorkerAuthScreen: React.FC<WorkerAuthScreenProps> = ({ onLogin }) =
                 {loading ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={[styles.submitButtonText, fa]}>ارسال کد تایید پیامکی ←</Text>
+                  <Text style={[styles.submitButtonText, fa]} typographyRole="preserve">ارسال کد تایید پیامکی ←</Text>
                 )}
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={[styles.inputLabel, fa]}>کد تایید ۴ رقمی:</Text>
+              <Text style={[styles.inputLabel, fa]} typographyRole="heading">کد تایید ۴ رقمی:</Text>
               <TextInput
                 style={[styles.input, styles.otpInput]}
                 value={otpCode}
@@ -164,12 +164,12 @@ export const WorkerAuthScreen: React.FC<WorkerAuthScreenProps> = ({ onLogin }) =
                 {loading ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={[styles.submitButtonText, fa]}>تایید نهایی و ورود به پنل متخصص</Text>
+                  <Text style={[styles.submitButtonText, fa]} typographyRole="preserve">تایید نهایی و ورود به پنل متخصص</Text>
                 )}
               </Pressable>
 
               <Pressable onPress={() => setStep(1)} style={styles.backButton}>
-                <Text style={[styles.backButtonText, fa]}>← تغییر شماره همراه</Text>
+                <Text style={[styles.backButtonText, fa]} typographyRole="preserve">← تغییر شماره همراه</Text>
               </Pressable>
             </>
           )}
@@ -208,13 +208,13 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     ...type.bold,
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.text,
     fontSize: 24,
   },
   brandSubtitle: {
     ...type.regular,
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.muted,
     fontSize: 11,
     marginTop: 2,
