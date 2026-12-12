@@ -2,17 +2,25 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { mkdtempSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { createWorkerCompliance } = require('./workerCompliance');
 
-function fixture() {
-  const database = new DatabaseSync(':memory:');
+function fixture(filename = ':memory:') {
+  const database = new DatabaseSync(filename);
   const transaction = fn => {
     database.exec('BEGIN IMMEDIATE');
     try { const result = fn(); database.exec('COMMIT'); return result; }
     catch (error) { database.exec('ROLLBACK'); throw error; }
   };
-  return { database, compliance: createWorkerCompliance({ database, transaction }) };
+  try {
+    return { database, compliance: createWorkerCompliance({ database, transaction }) };
+  } catch (error) {
+    database.close();
+    throw error;
+  }
 }
 
 function completeDraft(compliance) {
@@ -82,6 +90,65 @@ test('contract acceptance is tied to exact published version and hash; publishin
     assert.equal(accept(compliance, 'worker-1', first).code, 'stale');
     assert.equal(accept(compliance, 'worker-1', next.current).code, 'ok');
   } finally { database.close(); }
+});
+
+test('reopening persistent storage preserves published agreements, acceptances, and audit history', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'paksho-worker-contract-restart-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const filename = join(directory, 'contracts.sqlite');
+  const workerId = 'worker-restart';
+  const snapshot = ({ database, compliance }) => ({
+    admin: compliance.readAgreementAdmin(),
+    archived: compliance.getAgreementVersion(1),
+    worker: compliance.workerView(workerId),
+    acceptances: database.prepare('SELECT * FROM worker_agreement_acceptances WHERE workerId=? ORDER BY version').all(workerId),
+    audit: compliance.auditForWorker(workerId),
+  });
+
+  const firstRun = fixture(filename);
+  let beforeRestart;
+  try {
+    const { compliance } = firstRun;
+    const first = configureAndPublish(compliance);
+    assert.equal(compliance.enrollWorker(workerId, 'admin').code, 'ok');
+    assert.equal(accept(compliance, workerId, first).code, 'ok');
+
+    const draft = compliance.saveDraft({
+      expectedRevision: 0,
+      content: compliance.readAgreementAdmin().templateForNext,
+    }, 'admin');
+    assert.equal(draft.code, 'ok');
+    const second = compliance.publishDraft({
+      expectedRevision: draft.draft.revision,
+      legalReviewed: true,
+      ownerApproved: true,
+      approvalNote: 'Test approval of second agreement.',
+    }, 'admin');
+    assert.equal(second.code, 'ok');
+    assert.equal(accept(compliance, workerId, second.current).code, 'ok');
+
+    beforeRestart = snapshot(firstRun);
+    assert.equal(beforeRestart.admin.draft, null);
+    assert.equal(beforeRestart.admin.current.version, 2);
+    assert.equal(beforeRestart.archived.status, 'ARCHIVED');
+    assert.equal(beforeRestart.worker.agreementAccepted, true);
+    assert.deepEqual(beforeRestart.acceptances.map(row => row.version), [1, 2]);
+  } finally {
+    firstRun.database.close();
+  }
+
+  const restarted = fixture(filename);
+  try {
+    assert.deepEqual(snapshot(restarted), beforeRestart);
+    const next = restarted.compliance.saveDraft({
+      expectedRevision: 0,
+      content: beforeRestart.admin.templateForNext,
+    }, 'admin');
+    assert.equal(next.code, 'ok');
+    assert.equal(next.draft.version, 3);
+  } finally {
+    restarted.database.close();
+  }
 });
 
 test('paper guarantee requires current accepted contract, preliminary image approval and actual receipt before order eligibility', () => {
