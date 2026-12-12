@@ -6,7 +6,7 @@ import { describeSourceIdentity } from '../../config/buildIdentity';
 import { AppText as Text } from '../../theme/AppText';
 
 type IdentityRole = 'customer' | 'worker' | 'web-dashboard' | 'generic-app';
-type IdentityMode = 'select' | 'real' | 'preview' | 'dashboard' | 'simulator';
+type IdentityMode = 'select' | 'real' | 'preview' | 'dashboard' | 'simulator' | 'isolated-test';
 
 export function SourceIdentityBadge({ role, mode }: { role: IdentityRole; mode: IdentityMode }) {
   const [expanded, setExpanded] = useState(false);
@@ -18,7 +18,7 @@ export function SourceIdentityBadge({ role, mode }: { role: IdentityRole; mode: 
       `کانال: ${Updates.channel || 'بدون کانال'}\n` +
       `آخرین به‌روزرسانی: ${Updates.createdAt ? Updates.createdAt.toLocaleString('fa-IR') : 'نسخهٔ داخل APK'}`;
   const roleLabel = { customer: 'مشتری', worker: 'متخصص', 'web-dashboard': 'وب', 'generic-app': 'اپ عمومی' }[role];
-  const modeLabel = { select: 'انتخاب ورود', real: 'واقعی', preview: 'پیش‌نمایش', dashboard: 'داشبورد', simulator: 'شبیه‌ساز' }[mode];
+  const modeLabel = { select: 'انتخاب ورود', real: 'واقعی', preview: 'پیش‌نمایش', dashboard: 'داشبورد', simulator: 'شبیه‌ساز', 'isolated-test': 'آزمون ایزوله' }[mode];
   return (
     <View style={[styles.container, { paddingBottom: 6 + (initialWindowMetrics?.insets.bottom || 0) }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="جزئیات نسخه اجرا" onPress={() => setExpanded(!expanded)}>

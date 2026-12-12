@@ -28,7 +28,8 @@ function ProductionApp() {
 /** Preview mounts the real UI behind isolated storage/network. Reload clears the sandbox before real login. */
 export default function App() {
   const [mode, setMode] = useState<'select' | 'real' | 'preview'>('select');
-  const canPreview = previewAvailable();
+  const isolatedTest = process.env.EXPO_PUBLIC_PAKSHO_ISOLATED_TEST === '1';
+  const canPreview = !isolatedTest && previewAvailable();
   const renderContent = () => {
     if (!canPreview) return <ProductionApp />;
     if (mode === 'preview') return <RealUiPreview role="customer" onExit={() => { beginPreviewShutdown(); reloadApp(); }} renderApp={(revision) => <ProductionApp key={revision} />} />;
@@ -49,7 +50,7 @@ export default function App() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>{renderContent()}</View>
-      <SourceIdentityBadge role="customer" mode={canPreview ? mode : 'real'} />
+      <SourceIdentityBadge role="customer" mode={isolatedTest ? 'isolated-test' : canPreview ? mode : 'real'} />
     </View>
   );
 }

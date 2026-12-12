@@ -1,14 +1,17 @@
 {
   "expo": {
-    "name": "پاکشو - متخصصین",
+    "name": "Paksho Worker QA 3 OTA",
     "slug": "paksho-worker",
-    "version": "1.1.0",
-    "runtimeVersion": "1.1.0",
+    "version": "1.1.0-qa.3",
+    "runtimeVersion": "1.1.0-isolated-ota-20261213",
     "updates": {
       "url": "https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "isolated-ota-20261213"
+      }
     },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -25,14 +28,15 @@
       "adaptiveIcon": {
         "backgroundColor": "#0f172a"
       },
-      "package": "com.paksho.worker",
+      "package": "com.paksho.worker.isolatedrelease",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "READ_MEDIA_IMAGES",
         "READ_EXTERNAL_STORAGE",
         "CAMERA"
-      ]
+      ],
+      "versionCode": 3
     },
     "plugins": [
       [

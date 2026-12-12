@@ -1,14 +1,17 @@
 {
   "expo": {
-    "name": "پاکشو - مشتریان",
+    "name": "Paksho Customer QA 3 OTA",
     "slug": "paksho-customer",
-    "version": "1.1.0",
-    "runtimeVersion": "1.1.0",
+    "version": "1.1.0-qa.3",
+    "runtimeVersion": "1.1.0-isolated-ota-20261213",
     "updates": {
       "url": "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "isolated-ota-20261213"
+      }
     },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -25,11 +28,12 @@
       "adaptiveIcon": {
         "backgroundColor": "#0f172a"
       },
-      "package": "com.paksho.customer",
+      "package": "com.paksho.customer.isolatedrelease",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "versionCode": 3
     },
     "web": {
       "bundler": "metro"
