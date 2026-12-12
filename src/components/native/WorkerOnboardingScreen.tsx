@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     color: '#64748b',
     fontSize: 11,
-    textAlign: 'right',
+    textAlign: 'justify',
     marginBottom: 14,
     lineHeight: 18,
 
