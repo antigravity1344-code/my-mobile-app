@@ -100,7 +100,7 @@ export function WorkerBankDetailsScreen({ onBack, onLogout }: { onBack: () => vo
             {!bank.bankDetails.hasPin && <Text style={styles.description}>ابتدا رمز تغییر شبا را تعیین کنید.</Text>}
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>شماره شبای جدید</Text>
-              <TextInput accessibilityLabel="شماره شبای جدید" placeholder="IR و ۲۴ رقم" placeholderTextColor={colors.muted} value={bankSheba} onChangeText={value => setBankSheba(normalizeSheba(value))} editable={enabled && bank.bankDetails.hasPin} autoCapitalize="characters" autoCorrect={false} maxLength={26} style={styles.input} />
+              <TextInput accessibilityLabel="شماره شبای جدید" placeholder="IR و ۲۴ رقم" placeholderTextColor={colors.muted} value={bankSheba} onChangeText={value => setBankSheba(normalizeSheba(value))} editable={enabled && bank.bankDetails.hasPin} autoCapitalize="characters" autoCorrect={false} maxLength={26} style={[styles.input, styles.shebaInput]} />
             </View>
             {secretInput('رمز تغییر شبا', pin, setPin)}
             {bank.otpRequired && <>{button('ارسال کد تأیید تغییر شبا', () => void sendOtp('bank-details'), !enabled || !bank.bankDetails.hasPin)}{secretInput('کد پیامکی تغییر شبا', bankOtp, setBankOtp, 4)}</>}
@@ -121,6 +121,7 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   fieldLabel: { ...type.semibold, color: colors.text, textAlign: 'center' },
   input: { ...type.regular, borderWidth: 1, borderColor: colors.muted, borderRadius: 10, padding: 12, color: colors.text, textAlign: 'right' },
+  shebaInput: { textAlign: 'left', writingDirection: 'ltr' },
   mask: { ...type.regular, color: colors.text, textAlign: 'center' },
   button: { padding: 12, borderRadius: 10, backgroundColor: colors.teal, alignItems: 'center' },
   buttonText: { ...type.bold, color: colors.white }, disabled: { opacity: 0.45 }, error: { color: '#b91c1c' },
