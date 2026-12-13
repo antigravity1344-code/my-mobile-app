@@ -389,6 +389,9 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               placeholderTextColor="#94a3b8"
               returnKeyType="next"
             />
+            <Text style={styles.docHint} typographyRole="paragraph">
+              فقط رقم‌ها را وارد کنید؛ اسلش به‌صورت خودکار اضافه می‌شود.
+            </Text>
           </View>
 
           {DOCUMENTS.map(({ kind, label }) => (
