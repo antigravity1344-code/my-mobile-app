@@ -188,3 +188,21 @@ test('guarantee submissions cannot be duplicated while an application is pending
     assert.equal(Object.hasOwn(compliance.listGuarantees()[0], 'documentId'), false);
   } finally { database.close(); }
 });
+
+test('restart after publishing preserves the contract and acceptance', () => {
+  const { database, compliance } = fixture();
+  try {
+    const published = configureAndPublish(compliance);
+    compliance.enrollWorker('restart-test-worker', 'test-admin');
+    assert.equal(accept(compliance, 'restart-test-worker', published).code, 'ok');
+    const transaction = fn => {
+      database.exec('BEGIN IMMEDIATE');
+      try { const result = fn(); database.exec('COMMIT'); return result; }
+      catch (error) { database.exec('ROLLBACK'); throw error; }
+    };
+    const restarted = createWorkerCompliance({ database, transaction });
+    assert.equal(restarted.readAgreementAdmin().current.contentHash, published.contentHash);
+    assert.equal(restarted.readAgreementAdmin().draft, null);
+    assert.equal(restarted.workerView('restart-test-worker').agreementAccepted, true);
+  } finally { database.close(); }
+});
