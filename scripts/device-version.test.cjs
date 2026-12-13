@@ -105,3 +105,36 @@ test('isolated worker requires its dedicated package, OTA channel, and local API
   assert.throws(() => verifyDevice(stage, 'worker', serial, manifest, { ...apk, channel: 'staging' }, execute), /OTA channel/);
   assert.throws(() => verifyDevice(stage, 'worker', serial, { ...manifest, serverEnvironment: record.serverEnvironment }, apk, execute), /Isolated API/);
 });
+
+test('isolated customer requires its own package and the same release safeguards', () => {
+  const stage = 'release-isolated';
+  const role = 'customer';
+  const apk = { ...artifact, packageId: 'com.paksho.customer.isolatedrelease', channel: 'isolated-ota-20261213' };
+  const manifest = { ...record, ...apk, stage, role, serverEnvironment: 'http://127.0.0.1:4000/api' };
+  const matching = device({ foreground: apk.packageId });
+  const result = verifyDevice(stage, role, serial, manifest, apk, matching.execute);
+  assert.equal(result.installedApkVerified, true);
+  assert.equal(result.foregroundVerified, true);
+  assert.ok(matching.calls.some(args => args.includes(apk.packageId)));
+
+  for (const [invalidRecord, invalidApk, error] of [
+    [manifest, { ...apk, packageId: 'com.paksho.worker.isolatedrelease' }, /Package does not match/],
+    [manifest, { ...apk, packageId: 'com.paksho.customer' }, /Package does not match/],
+    [manifest, { ...apk, channel: 'production' }, /OTA channel/],
+    [manifest, { ...apk, debuggable: true }, /Release mode/],
+    [{ ...manifest, serverEnvironment: 'https://pakshu.ir/api' }, apk, /Isolated API/],
+    [{ ...manifest, signerSha256: 'd'.repeat(64) }, apk, /signerSha256/],
+    [{ ...manifest, apkSha256: 'd'.repeat(64) }, apk, /apkSha256/],
+    [{ ...manifest, versionCode: '999' }, apk, /versionCode/],
+    [{ ...manifest, role: 'worker' }, apk, /different stage or role/],
+  ]) {
+    const invalid = device({ foreground: apk.packageId });
+    assert.throws(() => verifyDevice(stage, role, serial, invalidRecord, invalidApk, invalid.execute), error);
+    assert.deepEqual(invalid.calls, []);
+  }
+
+  const wrongInstalled = device({ foreground: apk.packageId, hash: 'd'.repeat(64) });
+  assert.throws(() => verifyDevice(stage, role, serial, manifest, apk, wrongInstalled.execute), /does not match the built artifact/);
+  const wrongForeground = device({ foreground: 'com.paksho.worker.isolatedrelease' });
+  assert.throws(() => verifyDevice(stage, role, serial, manifest, apk, wrongForeground.execute), /not the active/);
+});

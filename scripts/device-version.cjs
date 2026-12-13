@@ -9,7 +9,7 @@ const { deviceApkPath, installedHash, packageFromBadging } = require('./verified
 const packages = {
   development: { customer: 'com.paksho.dev', worker: 'com.paksho.worker.dev' },
   'release-taftan': { customer: 'com.paksho.customer.taftan', worker: 'com.paksho.worker.taftan' },
-  'release-isolated': { worker: 'com.paksho.worker.isolatedrelease' },
+  'release-isolated': { customer: 'com.paksho.customer.isolatedrelease', worker: 'com.paksho.worker.isolatedrelease' },
   'release-staging': { customer: 'com.paksho.customer', worker: 'com.paksho.worker' },
   'release-production': { customer: 'com.paksho.customer', worker: 'com.paksho.worker' },
 };
