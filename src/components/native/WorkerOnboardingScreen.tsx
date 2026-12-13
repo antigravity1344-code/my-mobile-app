@@ -384,7 +384,6 @@ export const WorkerOnboardingScreen: React.FC<WorkerOnboardingScreenProps> = ({
               value={birthDate}
               onChangeText={(value) => setBirthDate(formatBirthDateInput(value))}
               onFocus={() => scrollFieldIntoView('birthDate')}
-              keyboardType="number-pad"
               placeholder="۱۳۶۸/۰۵/۱۲"
               placeholderTextColor="#94a3b8"
               returnKeyType="next"
