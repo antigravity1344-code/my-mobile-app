@@ -9,6 +9,7 @@ const { deviceApkPath, installedHash, packageFromBadging } = require('./verified
 const packages = {
   development: { customer: 'com.paksho.dev', worker: 'com.paksho.worker.dev' },
   'release-taftan': { customer: 'com.paksho.customer.taftan', worker: 'com.paksho.worker.taftan' },
+  'release-isolated': { worker: 'com.paksho.worker.isolatedrelease' },
   'release-staging': { customer: 'com.paksho.customer', worker: 'com.paksho.worker' },
   'release-production': { customer: 'com.paksho.customer', worker: 'com.paksho.worker' },
 };
@@ -30,7 +31,7 @@ function apkInfo(apk, tools) {
   const signers = [...certs.matchAll(/^Signer #\d+ certificate SHA-256 digest:\s*([a-f0-9]{64})\s*$/gmi)];
   requireMatch(signers.length === 1, 'Expected one verifiable APK signer.');
   const manifest = run(tools.aapt, ['dump', 'xmltree', apk, 'AndroidManifest.xml']);
-  const channels = [...manifest.matchAll(/expo-channel-name[^\r\n]*?\b(staging|production)\b/g)];
+  const channels = [...manifest.matchAll(/expo-channel-name[^\r\n]*?\b(isolated-ota-20261213|staging|production)\b/g)];
   return {
     packageId: packageFromBadging(badging), versionCode: version[1], versionName: version[2],
     signerSha256: signers[0][1].toLowerCase(),
@@ -46,7 +47,8 @@ function checkStage(stage, role, artifact) {
   if (stage === 'development') {
     requireMatch(artifact.debuggable && artifact.channel !== 'production', 'Expected the isolated development app.');
   } else {
-    requireMatch(!artifact.debuggable && artifact.channel === (stage === 'release-production' ? 'production' : 'staging'), 'Release mode or OTA channel does not match.');
+    const releaseChannels = { 'release-isolated': 'isolated-ota-20261213', 'release-production': 'production' };
+    requireMatch(!artifact.debuggable && artifact.channel === (releaseChannels[stage] || 'staging'), 'Release mode or OTA channel does not match.');
   }
 }
 
@@ -58,6 +60,9 @@ function expectedRecord(stage, role, record, artifact) {
     requireMatch(record[key] === artifact[key], 'Archive mismatch: ' + key);
   }
   requireMatch(typeof record.serverEnvironment === 'string' && record.serverEnvironment.trim(), 'Missing server environment.');
+  if (stage === 'release-isolated') {
+    requireMatch(record.serverEnvironment === 'http://127.0.0.1:4000/api', 'Isolated API is not the approved target.');
+  }
   if (stage === 'release-production') {
     requireMatch(record.serverEnvironment === 'https://pakshu.ir/api', 'Production API is not the approved target.');
   }

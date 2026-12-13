@@ -94,3 +94,14 @@ for (const [label, reference, error] of [
     assert.deepEqual(calls, []);
   });
 }
+
+test('isolated worker requires its dedicated package, OTA channel, and local API', () => {
+  const stage = 'release-isolated';
+  const apk = { ...artifact, packageId: 'com.paksho.worker.isolatedrelease', channel: 'isolated-ota-20261213' };
+  const manifest = { ...record, ...apk, stage, serverEnvironment: 'http://127.0.0.1:4000/api' };
+  const { execute } = device({ foreground: apk.packageId });
+  assert.equal(verifyDevice(stage, 'worker', serial, manifest, apk, execute).foregroundVerified, true);
+  assert.throws(() => verifyDevice(stage, 'worker', serial, manifest, artifact, execute), /Package does not match/);
+  assert.throws(() => verifyDevice(stage, 'worker', serial, manifest, { ...apk, channel: 'staging' }, execute), /OTA channel/);
+  assert.throws(() => verifyDevice(stage, 'worker', serial, { ...manifest, serverEnvironment: record.serverEnvironment }, apk, execute), /Isolated API/);
+});
