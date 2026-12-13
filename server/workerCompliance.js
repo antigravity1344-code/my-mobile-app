@@ -285,7 +285,7 @@ function createWorkerCompliance({ database, transaction }) {
     )
     BEGIN SELECT RAISE(ABORT, 'published agreement version is immutable'); END;`);
 
-  if (!database.prepare("SELECT version FROM worker_agreement_versions WHERE status='DRAFT'").get()) {
+  if (!database.prepare('SELECT version FROM worker_agreement_versions LIMIT 1').get()) {
     const time = nowIso();
     database.prepare(`INSERT INTO worker_agreement_versions
       (version,revision,status,templateContent,createdAt,updatedAt)
