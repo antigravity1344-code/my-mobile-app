@@ -7,3 +7,12 @@
 - در هر ساخت/خروجی OTA، PAKSHO_APP_VARIANT و EXPO_PUBLIC_APP_FLAVOR باید هر دو customer یا هر دو worker باشند؛ EXPO_PUBLIC_PAKSHO_ISOLATED_TEST=1 و EXPO_PUBLIC_API_URL=http://127.0.0.1:4000/api. app.config.js در صورت عدم تطابق متوقف می‌شود. ورودی OTA index.isolated.ts، ورودی APK همان entry اختصاصی هر نقش است.
 - هیچ ادعای موفقیت OTA تا دریافت و مشاهدهٔ updateId روی گوشی وجود ندارد. فایل‌های قبلی و داده‌ها حفظ می‌شوند. پذیرش Release و انتشار عمومی در این مرحله انجام نمی‌شود.
 - مرجع قبلی: https://github.com/antigravity1344-code/my-mobile-app/pull/56#issuecomment-7661469753
+
+## ثبت رخداد تعرفه — ۱۳ دسامبر ۲۰۲۶
+
+- آزمون سفارش مشتری در staging ایزوله دوباره پیام «تعرفه این خدمت هنوز تعیین نشده است» را نشان داد؛ بنابراین اشکال واقعی و قابل تکرار است.
+- علت: APK و OTA کد اپ را منتقل می‌کنند، اما تعرفهٔ عددی در بک‌اند و خارج از APK نگهداری می‌شود. بک‌اند علاوه بر `PAKSHO_TARIFF_FILE` به فایل زنجیرهٔ انتشار `tariff.json.publication.jsonl` نیز نیاز دارد؛ انتقال فقط JSON باعث رد شدن تعرفه با وضعیت `TARIFF_INVALID` می‌شد.
+- منبع فعال سرور اصلی با احتیاط فقط خوانده شد: `/var/lib/paksho/tariff.json` و فایل همراه آن؛ revision=5 و SHA-256 فایل تعرفه `eea8bfbda40217c1262f5e680288f61981c53927517f1651c0f6481f77188217`.
+- برای staging فقط، دو فایل در `C:\PKOTA\staging-data\` قرار گرفتند: `tariff.rev5.json` و `tariff.rev5.json.publication.jsonl`. فایل SQLite تست قبل از راه‌اندازی مجدد در `C:\PKOTA\staging-data\sqlite-backup\` نگه‌داری شد؛ production تغییر نکرد.
+- پس از بارگذاری کامل زنجیره، `GET /api/services/enabled` با HTTP 200 هفت قاعدهٔ قیمت‌گذاری را برگرداند و quote ناشناس برای `office_company_cleaning` با quantity=1 موفق شد: total=280000، tariffVersionId=`market-rates-2026-11-19`.
+- راه‌اندازی مجدد بک‌اند staging نشست ورود ذخیره‌شدهٔ گوشی را منقضی کرد؛ این اثر محیط تست است و برای ادامهٔ آزمون UI باید در همان اپ ایزوله دوباره وارد شد. تا پیش از آن، صحت لایهٔ تعرفه با API تأیید شده است.
