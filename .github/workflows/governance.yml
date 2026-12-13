@@ -31,6 +31,12 @@ jobs:
                   sys.exit('Required governance document missing: ' + path)
               if path != policy and 'PROJECT_GOVERNANCE.fa.md' not in pathlib.Path(path).read_text(encoding='utf-8'):
                   sys.exit('Governance reference missing: ' + path)
+          for path in ['RELEASE_REGISTRY.md', 'docs/release-registry/qa3-customer.json', 'docs/release-registry/qa3-worker.json', 'FINAL_RELEASE_CHECKLIST.md']:
+              if not pathlib.Path(path).is_file():
+                  sys.exit('Required release identity record missing: ' + path)
+          for path in ['AGENTS.md', 'docs/README.md', 'docs/RELEASE_POLICY.fa.md', 'docs/PROJECT_GOVERNANCE.fa.md']:
+              if 'RELEASE_REGISTRY.md' not in pathlib.Path(path).read_text(encoding='utf-8'):
+                  sys.exit('Release registry reference missing: ' + path)
           base, head = os.environ['BASE_SHA'], os.environ['HEAD_SHA']
           if not base or set(base) == {'0'}:
               sys.exit('Cannot establish a comparison base; review manually.')
@@ -50,3 +56,6 @@ jobs:
               sys.exit('Runtime change requires a related documentation update.')
           print('Governance references and change documentation check passed.')
           PY
+
+      - name: Verify release identity guard
+        run: node --test scripts/device-version.test.cjs

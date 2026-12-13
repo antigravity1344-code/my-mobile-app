@@ -94,3 +94,48 @@ for (const [label, reference, error] of [
     assert.deepEqual(calls, []);
   });
 }
+
+
+const { manifestOta } = require('./device-version.cjs');
+const isoArtifact = { ...artifact, packageId:'com.paksho.worker.isolatedrelease', versionCode:'3', versionName:'1.1.0-qa.3',
+  channel:'isolated-ota-20261213', runtimeVersion:'1.1.0-isolated-ota-20261213', updatesEnabled:true,
+  updateUrl:'https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9' };
+const isoRecord = {...record, ...isoArtifact, stage:'release-isolated-ota', serverEnvironment:'http://127.0.0.1:4000/api'};
+const isoReference = {...isoRecord, kind:'paksho-registered-isolated-v1'};
+test('isolated stage verifies only the registered APK and active package', () => {
+  const {execute}=device({foreground:isoArtifact.packageId});
+  assert.equal(verifyDevice('release-isolated-ota','worker',serial,isoRecord,isoArtifact,execute,isoReference).installedApkVerified,true);
+});
+for(const [label,r,a,ref,err] of [
+  ['missing reference',isoRecord,isoArtifact,null,/independent registered/],
+  ['disabled OTA',isoRecord,{...isoArtifact,updatesEnabled:false},isoReference,/Isolated Release/],
+  ['production channel',isoRecord,{...isoArtifact,channel:'production'},isoReference,/Isolated Release/],
+  ['wrong runtime',isoRecord,{...isoArtifact,runtimeVersion:'wrong'},isoReference,/Isolated Release/],
+  ['wrong project',isoRecord,{...isoArtifact,updateUrl:'https://u.expo.dev/wrong'},isoReference,/Isolated Release/],
+  ['wrong API',{...isoRecord,serverEnvironment:'https://pakshu.ir/api'},isoArtifact,isoReference,/Isolated API/],
+  ['wrong source',{...isoRecord,commit:'d'.repeat(40)},isoArtifact,isoReference,/commit mismatch/],
+  ['wrong reference hash',isoRecord,isoArtifact,{...isoReference,apkSha256:'d'.repeat(64)},/apkSha256/],
+]){
+  test('isolated: '+label+' rejects before ADB',()=>{
+    const {calls,execute}=device();
+    assert.throws(()=>verifyDevice('release-isolated-ota','worker',serial,r,a,execute,ref),err);
+    assert.deepEqual(calls,[]);
+  });
+}
+test('reads actual aapt manifest OTA metadata including escaped header JSON',()=>{
+  const m=[
+    'E: meta-data (line=76)',
+    'A: android:name(0x01010003)="expo.modules.updates.ENABLED" (Raw: "expo.modules.updates.ENABLED")',
+    'A: android:value(0x01010024)=(type 0x12)0xffffffff',
+    'E: meta-data (line=79)',
+    'A: android:name(0x01010003)="expo.modules.updates.EXPO_UPDATE_URL"',
+    'A: android:value(0x01010024)="'+isoArtifact.updateUrl+'"',
+    'E: meta-data (line=82)',
+    'A: android:name(0x01010003)="expo.modules.updates.EXPO_RUNTIME_VERSION"',
+    'A: android:value(0x01010024)="'+isoArtifact.runtimeVersion+'"',
+    'A: android:value(0x01010024)="{\\"expo-channel-name\\":\\"isolated-ota-20261213\\"}"',
+  ].join('\n');
+  assert.deepEqual(manifestOta(m),{channel:isoArtifact.channel,runtimeVersion:isoArtifact.runtimeVersion,updateUrl:isoArtifact.updateUrl,updatesEnabled:true});
+  assert.equal(manifestOta(m.replace('0xffffffff','0x0')).updatesEnabled,false);
+  assert.equal(manifestOta(m+'\n"expo-channel-name":"production"').channel,null);
+});

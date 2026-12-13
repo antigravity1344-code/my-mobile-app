@@ -1,0 +1,15 @@
+{
+  "kind": "paksho-registered-isolated-v1",
+  "role": "customer",
+  "commit": "3c37a8f4464bbb7cd10a7811293e10d3f02c4f5f",
+  "serverEnvironment": "http://127.0.0.1:4000/api",
+  "packageId": "com.paksho.customer.isolatedrelease",
+  "apkSha256": "6f9aa4ee95c8a31c047db592671bdb9842c9142b178aa18463e681c1be91fa8d",
+  "signerSha256": "4385bba630272441d57165d1550664391ac437be8fc676339bd8cf42aa407a5a",
+  "versionCode": "3",
+  "versionName": "1.1.0-qa.3",
+  "channel": "isolated-ota-20261213",
+  "runtimeVersion": "1.1.0-isolated-ota-20261213",
+  "updateUrl": "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21",
+  "updatesEnabled": true
+}
