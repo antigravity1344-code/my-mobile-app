@@ -48,6 +48,24 @@ function tariffFile(env = process.env) {
   return file;
 }
 
+// Optional identity binds a tariff to one deployment; it does not isolate a
+// shared database or turn a deployment into a multi-company application.
+function configuredCompanyId(env) {
+  const raw = env && env.PAKSHO_COMPANY_ID;
+  if (raw == null) return null;
+  if (typeof raw !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(raw)) {
+    throw new TariffError('TARIFF_INVALID', 'شناسهٔ شرکت استقرار معتبر نیست.');
+  }
+  return raw;
+}
+
+function assertCompanyIdentity(document, env) {
+  const expected = configuredCompanyId(env);
+  if (expected !== null && (!document || typeof document !== 'object' || document.companyId !== expected)) {
+    throw new TariffError('TARIFF_INVALID', 'تعرفه متعلق به شرکت این استقرار نیست.');
+  }
+}
+
 function logFile(env) {
   const file = tariffFile(env);
   return file ? `${file}.publication.jsonl` : null;
@@ -260,6 +278,7 @@ function loadCommittedTariff(env = process.env) {
     } catch (error) {
       throw new TariffError('TARIFF_INVALID', 'فایل تعرفه مورد اعتماد خوانده یا تفسیر نشد.');
     }
+    assertCompanyIdentity(parsed, env);
     return validatePolicy(parsed);
   });
   if (loaded && loaded.ok === false) {
@@ -374,11 +393,15 @@ function sameRequest(records, requestId, bodyHash) {
 }
 
 function currentState(env) {
+  try { configuredCompanyId(env); }
+  catch { return { ok: false, code: 'TARIFF_INVALID' }; }
   const state = recoverUnlocked(env);
   if (!state.ok) return state;
   if (!state.bytes) return { ok: false, code: 'TARIFF_NOT_CONFIGURED' };
   const document = readDocument(state.bytes);
   if (!document) return { ok: false, code: 'TARIFF_DAMAGED' };
+  try { assertCompanyIdentity(document, env); }
+  catch { return { ok: false, code: 'TARIFF_INVALID' }; }
   return { ok: true, document, records: readRecords(env) };
 }
 
@@ -560,6 +583,7 @@ function adoptUnjournaledTariff(env = process.env, input = {}) {
       return { ok: false, code: 'TARIFF_INVALID' };
     }
     try {
+      assertCompanyIdentity(parsed, env);
       validatePolicy(parsed);
     } catch (error) {
       return { ok: false, code: 'TARIFF_INVALID' };
@@ -648,6 +672,9 @@ function establishInitialTariff(input, env = process.env) {
   if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) return { ok: false, code: 'INPUT_INVALID' };
   const rates = input && input.rates;
   if (!rates || typeof rates !== 'object' || Array.isArray(rates)) return { ok: false, code: 'INPUT_INVALID' };
+  let companyId;
+  try { companyId = configuredCompanyId(env) || 'paksho'; }
+  catch { return { ok: false, code: 'TARIFF_INVALID' }; }
   const expected = INITIAL_TARIFF_SERVICES.map((service) => service.id);
   const keys = Object.keys(rates);
   if (keys.length !== expected.length || expected.some((id) => !Object.hasOwn(rates, id))) {
@@ -677,10 +704,15 @@ function establishInitialTariff(input, env = process.env) {
     } catch (error) {
       return { ok: false, code: 'TARIFF_DAMAGED' };
     }
+    const live = readBytes(tariffFile(env));
+    if (live) {
+      try { assertCompanyIdentity(JSON.parse(live.toString('utf8')), env); }
+      catch { return { ok: false, code: 'TARIFF_INVALID' }; }
+    }
     const replay = sameRequest(records, requestId, bodyHash);
     if (replay) return replay;
     if (latestCommitted(records) || readBytes(tariffFile(env))) return { ok: false, code: 'REVISION_CONFLICT' };
-    const next = { companyId: 'paksho', currencyUnit: 'تومان', revision: 1, versions: [version] };
+    const next = { companyId, currencyUnit: 'تومان', revision: 1, versions: [version] };
     try {
       validatePolicy(next);
     } catch (error) {

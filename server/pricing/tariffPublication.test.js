@@ -679,6 +679,26 @@ test('the first tariff is created only from admin-entered rates and never from a
   assert.equal(quoted.total, 820000);
 });
 
+test('a configured company cannot read, change, adopt or replay another deployment tariff', () => {
+  const env = { ...envFor('paksho-company-identity-'), PAKSHO_COMPANY_ID: 'company-a' };
+  const rates = Object.fromEntries(initialTariffSetup().services.map((service) => [service.id, 1000]));
+  assert.equal(establishInitialTariff({ requestId: 'company-setup', rates, now: NOW }, env).ok, true);
+  assert.equal(readAdminTariff(env).companyId, 'company-a');
+  const wrong = { ...env, PAKSHO_COMPANY_ID: 'company-b' };
+  const before = fs.readFileSync(env.PAKSHO_TARIFF_FILE);
+  const journal = fs.readFileSync(`${env.PAKSHO_TARIFF_FILE}.publication.jsonl`);
+  assert.equal(readAdminTariff(wrong).code, 'TARIFF_INVALID');
+  assert.throws(() => loadCommittedTariff(wrong), { code: 'TARIFF_INVALID' });
+  assert.equal(registerDraft({ baseRevision: 1, requestId: 'wrong-register', version: draft('wrong', 5), now: NOW }, wrong).code, 'TARIFF_INVALID');
+  assert.equal(establishInitialTariff({ requestId: 'company-setup', rates, now: NOW }, wrong).code, 'TARIFF_INVALID');
+  assert.equal(adoptUnjournaledTariff(wrong, { requestId: 'wrong-adopt' }).code, 'TARIFF_INVALID');
+  assert.deepEqual(fs.readFileSync(env.PAKSHO_TARIFF_FILE), before);
+  assert.deepEqual(fs.readFileSync(`${env.PAKSHO_TARIFF_FILE}.publication.jsonl`), journal);
+  const invalid = { ...envFor('paksho-company-invalid-'), PAKSHO_COMPANY_ID: '../company' };
+  assert.equal(establishInitialTariff({ requestId: 'company-setup', rates, now: NOW }, invalid).code, 'TARIFF_INVALID');
+  assert.equal(fs.existsSync(invalid.PAKSHO_TARIFF_FILE), false);
+});
+
 test('admin tariff read fails closed without a configured, committed and intact tariff', () => {
   assert.deepEqual(readAdminTariff({}), { ok: false, code: 'TARIFF_NOT_CONFIGURED' });
   const env = envFor('paksho-admin-read-missing-');
