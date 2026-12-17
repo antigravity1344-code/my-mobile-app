@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -63,7 +64,21 @@ export function collectRuntimeBadge(serial, packageId, execute = args => run(get
   return parseRuntimeBadge(adb(['exec-out', 'uiautomator', 'dump', '/dev/tty']), packageId);
 }
 
-export async function inspectIsolatedListener({ execute = run, request = fetch, windows = process.platform === 'win32' } = {}) {
+function readProcessInstance(pid, windows, execute) {
+  if (windows) {
+    const ticks = execute('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      '(Get-Process -Id ' + pid + ' -ErrorAction Stop).StartTime.ToUniversalTime().Ticks']).trim();
+    if (!/^\d+$/.test(ticks)) throw Error('Could not read the Windows server process start time.');
+    return ticks;
+  }
+  const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
+  const start = stat.slice(stat.lastIndexOf(')') + 1).trim().split(/\s+/)[19];
+  if (!/^\d+$/.test(start ?? '')) throw Error('Could not read the server process start time.');
+  return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() + ':' + start;
+}
+
+export async function inspectIsolatedListener({ execute = run, request = fetch, windows = process.platform === 'win32',
+  processInstance = pid => readProcessInstance(pid, windows, execute) } = {}) {
   const tcp = windows ? execute('netstat.exe', ['-ano', '-p', 'tcp']) : execute('ss', ['-H', '-ltnp']);
   const listeners = tcp.split(/\r?\n/).flatMap(line => {
     const match = windows
@@ -75,6 +90,7 @@ export async function inspectIsolatedListener({ execute = run, request = fetch, 
   if (listeners.length !== 1 || listener.address !== '127.0.0.1' || !listener.pid) {
     throw Error('Unique PID for the isolated loopback listener was not verified.');
   }
+  const instance = processInstance(listener.pid);
   const response = await request('http://127.0.0.1:4005/api/services/enabled', {
     redirect: 'error', signal: AbortSignal.timeout(3000),
   });
@@ -93,5 +109,6 @@ export async function inspectIsolatedListener({ execute = run, request = fetch, 
   if (!/^[a-f0-9]{40}$/.test(source?.commit ?? '') || source.dirty !== false) {
     throw Error('The isolated server did not report a clean source commit.');
   }
-  return { pid: listener.pid, commit: source.commit };
+  if (!instance || processInstance(listener.pid) !== instance) throw Error('Server process changed during the listener check.');
+  return { pid: listener.pid, commit: source.commit, instance };
 }

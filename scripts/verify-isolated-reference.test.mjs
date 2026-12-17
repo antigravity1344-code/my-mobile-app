@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateIsolatedEvidence, verifyIsolatedAcceptance } from './verify-isolated-reference.mjs';
+import { validateIsolatedEvidence, beginIsolatedAcceptance, finishIsolatedAcceptance } from './verify-isolated-reference.mjs';
 
 import { collectRuntimeBadge, inspectIsolatedListener } from './isolated-live-evidence.mjs';
 
@@ -21,17 +21,17 @@ const approved = {
     commit: code, bind: '127.0.0.1:4005', sms: 'fake', mapAvailable: true,
     fixtureSha256: digest, tariffSha256: digest, tileManifestSha256: digest, addressIndexSha256: digest,
   },
-  screens: { customerBooking: digest, customerMap: digest, workerOrder: digest, workerMap: digest, workerDocuments: digest },
+  screens: { customerBooking: digest, customerMap: digest, workerOrder: digest, workerMap: digest, workerDocuments: digest, workerBank: digest, workerActualHours: digest },
 };
 const observed = {
   ...structuredClone(approved), kind: 'paksho-observed-isolated-v2',
   checks: {
     knownOrder: true, hostHttp: true, deviceHttp: true, customerAuthenticated: true, workerAuthenticated: true,
-    customerMap: true, workerMap: true, gps: true, addressSearch: true,
+    customerMap: true, workerMap: true, gps: true, addressSearch: true, addressSaved: true, existingCashOrderContinued: true,
   },
 };
 
-const listener = async () => ({ pid: '42', commit: code });
+const listener = async () => ({ pid: '42', commit: code, instance: 'process-A' });
 const observe = (_serial, pkg) => app(pkg.includes('.customer.') ? 'customer' : 'worker');
 
 function receiptSession(mutate = value => value) {
@@ -52,11 +52,13 @@ function receiptSession(mutate = value => value) {
 test('fresh authenticated receipts agree for both roles on the verified device and process', async () => {
   const calls = [];
   const session = receiptSession();
-  await verifyIsolatedAcceptance(approved, observed, 'serial',
+  const identityOnly = { ...approved, screens: undefined, server: { commit: code, bind: '127.0.0.1:4005', sms: 'fake' } };
+  const permit = await beginIsolatedAcceptance(identityOnly, digest, 'serial',
     { customer: 'c.json', worker: 'w.json' }, async role => calls.push(['foreground', role]), {
       ...session, verifyDevice: (...args) => calls.push(args),
       readRuntime: (serial, pkg) => { calls.push(['runtime', serial, pkg]); return session.readRuntime(serial, pkg); },
     });
+  assert.equal(permit.kind, 'paksho-isolated-start-v1');
   assert.deepEqual(calls, [
     ['foreground', 'customer'], ['customer', 'serial', 'c.json', approved.apps.customer],
     ['runtime', 'serial', app('customer').packageId],
@@ -73,7 +75,7 @@ for (const [label, mutate] of [
   ['missing receipt', () => undefined],
 ]) {
   test(label + ' for one app blocks both-role acceptance', async () => {
-    await assert.rejects(verifyIsolatedAcceptance(approved, observed, 'serial', {}, async () => {},
+    await assert.rejects(beginIsolatedAcceptance(approved, digest, 'serial', {}, async () => {},
       receiptSession((fields, role) => role === 'worker' ? mutate(fields) : fields)), /worker live connection receipt/);
   });
 }
@@ -84,9 +86,8 @@ test('wrong bundle identity, wrong fixture and missing live evidence block devic
   evidence.apps.worker.bundleCommit = 'c'.repeat(40);
   evidence.server.fixtureSha256 = 'c'.repeat(64);
   evidence.checks.knownOrder = false;
-  await assert.rejects(verifyIsolatedAcceptance(approved, evidence, 'serial', {},
-    () => assert.fail('Unexpected prompt'), { verifyDevice: () => assert.fail('Unexpected device probe') }),
-  /customer observed mismatch: updateId[\s\S]*worker observed mismatch: bundleCommit[\s\S]*fixtureSha256[\s\S]*knownOrder/);
+  assert.throws(() => validateIsolatedEvidence(approved, evidence),
+    /customer observed mismatch: updateId[\s\S]*worker observed mismatch: bundleCommit[\s\S]*fixtureSha256[\s\S]*knownOrder/);
 });
 
 test('rejects invalid approval, missing required role, and inconsistent artifact and bundle reference', () => {
@@ -98,12 +99,12 @@ test('rejects invalid approval, missing required role, and inconsistent artifact
 });
 
 test('a verification failure for either role prevents successful acceptance', async () => {
-  await assert.rejects(verifyIsolatedAcceptance(approved, observed, 'serial', {}, async () => {},
+  await assert.rejects(beginIsolatedAcceptance(approved, digest, 'serial', {}, async () => {},
     { ...receiptSession(), verifyDevice: role => { if (role === 'worker') throw Error('worker foreground mismatch'); } }), /worker foreground mismatch/);
 });
 
 test('a current bundle mismatch rejects a historical JSON even with a newly entered session ID', async () => {
-  await assert.rejects(verifyIsolatedAcceptance(approved, { ...observed, sessionId: 'new', time: Date.now() },
+  await assert.rejects(beginIsolatedAcceptance(approved, digest,
     'serial', {}, async () => {}, {
       ...receiptSession(),
       readRuntime: (serial, pkg) => ({ ...observe(serial, pkg), bundleCommit: 'c'.repeat(40) }),
@@ -142,8 +143,8 @@ test('rejects a response from another device or another package and missing runt
 
 test('rejects a listener replaced during the same verification', async () => {
   let pid = 41;
-  await assert.rejects(verifyIsolatedAcceptance(approved, observed, 'serial', {}, async () => {}, {
-    ...receiptSession(), readListener: async () => ({ pid: String(++pid), commit: code }),
+  await assert.rejects(beginIsolatedAcceptance(approved, digest, 'serial', {}, async () => {}, {
+    ...receiptSession(), readListener: async () => ({ pid: String(++pid), commit: code, instance: 'process-A' }),
   }), /server changed/);
 });
 
@@ -159,7 +160,7 @@ test('reads the listener PID and parses the server startup commit through loopba
     [true, '  TCP  127.0.0.1:4005  0.0.0.0:0  LISTENING  45'],
     [false, 'LISTEN 0 511 127.0.0.1:4005 0.0.0.0:* users:(("node",pid=45,fd=19))'],
   ]) {
-    assert.deepEqual(await inspectIsolatedListener({ windows, request, execute: () => row }), { pid: '45', commit: code });
+    assert.deepEqual(await inspectIsolatedListener({ windows, request, execute: () => row, processInstance: () => 'process-A' }), { pid: '45', commit: code, instance: 'process-A' });
   }
   assert.deepEqual(requests, [
     'http://127.0.0.1:4005/api/services/enabled', 'http://127.0.0.1:4005/admin',
@@ -178,4 +179,36 @@ test('reads the receipt only from the same package as the runtime badge', () => 
   const read = other => collectRuntimeBadge('serial', pkg, args => args[2] === 'get-serialno' ? 'serial' : dump(other));
   assert.equal(read(pkg).connectionReceipt, receipt);
   assert.equal(read(app('worker').packageId).connectionReceipt, undefined);
+});
+
+test('stage two validates functional results and rechecks both live roles from stage one', async () => {
+  const session = await beginIsolatedAcceptance(approved, digest, 'serial', {}, async () => {}, receiptSession());
+  const evidence = { ...observed, sessionId: session.sessionId, capturedAt: session.startedAt };
+  const rolesChecked = [];
+  await finishIsolatedAcceptance(approved, digest, session, evidence, 'serial', {}, async () => {}, {
+    ...receiptSession(), verifyDevice: role => rolesChecked.push(role),
+  });
+  assert.deepEqual(rolesChecked, ['customer', 'worker']);
+  for (const [actual, serial, error] of [
+    [{ ...evidence, screens: {} }, 'serial', /Unverified screenshot/],
+    [{ ...evidence, sessionId: 'f'.repeat(64) }, 'serial', /not bound/],
+    [{ ...evidence, capturedAt: session.startedAt - 1 }, 'serial', /not bound/],
+    [evidence, 'different-device', /not bound/],
+  ]) {
+    await assert.rejects(finishIsolatedAcceptance(approved, digest, session, actual, serial, {},
+      async () => assert.fail('Unexpected prompt')), error);
+  }
+});
+
+test('stage two rejects changes to an installed APK, the active OTA or the server process', async () => {
+  const session = await beginIsolatedAcceptance(approved, digest, 'serial', {}, async () => {}, receiptSession());
+  const evidence = { ...observed, sessionId: session.sessionId, capturedAt: session.startedAt };
+  for (const [override, error] of [
+    [{ verifyDevice: role => { if (role === 'worker') throw Error('Installed APK does not match the built artifact.'); } }, /Installed APK/],
+    [{ readRuntime: (_serial, pkg) => ({ ...observe(_serial, pkg), updateId: 'different-update' }) }, /live runtime mismatch: updateId/],
+    [{ readListener: async () => ({ pid: '42', commit: code, instance: 'process-B' }) }, /server changed since stage one/],
+  ]) {
+    await assert.rejects(finishIsolatedAcceptance(approved, digest, session, evidence, 'serial', {},
+      async () => {}, { ...receiptSession(), ...override }), error);
+  }
 });
