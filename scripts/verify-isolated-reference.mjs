@@ -1,45 +1,97 @@
 import { readFileSync } from 'node:fs';
-import { isDeepStrictEqual } from 'node:util';
+import { stdin, stderr } from 'node:process';
+import { createInterface } from 'node:readline/promises';
+import { pathToFileURL } from 'node:url';
+import { readApprovedReference, verifyIsolatedDevice } from './device-version.cjs';
 
-const [, , approvedPath, observedPath] = process.argv;
-const read = path => JSON.parse(readFileSync(path, 'utf8'));
-const sha = value => /^[a-f0-9]{64}$/.test(value ?? '');
-const commit = value => /^[a-f0-9]{40}$/.test(value ?? '');
-const uuid = value => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value ?? '');
-const screenNames = ['customerBooking', 'customerMap', 'workerOrder', 'workerMap', 'workerDocuments'];
 const roles = ['customer', 'worker'];
-try {
-  const approved = read(approvedPath);
-  const observed = read(observedPath);
+const runtime = '1.1.0-isolated-ota-20261213';
+const channel = 'isolated-ota-20261213';
+const api = 'http://127.0.0.1:4000/api';
+const sha = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const commit = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
+const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
+const screenNames = ['customerBooking', 'customerMap', 'workerOrder', 'workerMap', 'workerDocuments'];
+const serverFields = ['commit', 'bind', 'sms', 'mapAvailable', 'fixtureSha256', 'tariffSha256',
+  'tileManifestSha256', 'addressIndexSha256'];
+
+export function validateIsolatedEvidence(approved, observed) {
   const errors = [];
-  if (approved.status !== 'approved' || !commit(approved.code)) errors.push('Approved source commit');
-  if (approved.code !== observed.code) errors.push('Source commit mismatch');
-  for (const role of roles) {
-    const target = approved.apps?.[role];
-    const expectedPackage = 'com.paksho.' + role + '.isolatedrelease';
-    if (target?.package !== expectedPackage || !sha(target?.apkSha256) ||
-        !sha(target?.signerSha256) || !commit(target?.otaCommit) ||
-        !uuid(target?.updateId) || !target?.runtime || !target?.channel ||
-        target?.api !== 'http://127.0.0.1:4000/api') errors.push(role + ' reference identity');
-    if (!isDeepStrictEqual(target, observed.apps?.[role])) errors.push(role + ' runtime mismatch');
+  if (approved?.kind !== 'paksho-approved-isolated-v2' || approved.status !== 'approved' || !commit(approved.code)) {
+    errors.push('Approved isolated reference and full source commit are required');
   }
-  const server = approved.server;
+  if (observed?.kind !== 'paksho-observed-isolated-v2' || approved?.code !== observed.code) {
+    errors.push('Observed source commit mismatch');
+  }
+
+  for (const role of roles) {
+    const target = approved?.apps?.[role];
+    const actual = observed?.apps?.[role];
+    if (target?.packageId !== 'com.paksho.' + role + '.isolatedrelease' || !sha(target?.apkSha256) ||
+        !sha(target?.signerSha256) || typeof target?.versionCode !== 'string' || !/^\d+$/.test(target.versionCode) ||
+        typeof target?.versionName !== 'string' || !target.versionName.trim() ||
+        target?.runtime !== runtime || target?.channel !== channel || target?.api !== api ||
+        target?.bundleCommit !== approved?.code ||
+        !(target?.bundleSource === 'ota' && uuid(target.updateId) ||
+          target?.bundleSource === 'embedded' && target.updateId === null)) {
+      errors.push(role + ' approved app identity is incomplete or inconsistent');
+    }
+    for (const field of ['packageId', 'runtime', 'channel', 'api', 'bundleSource', 'bundleCommit', 'updateId']) {
+      if (!actual || actual[field] !== target?.[field]) errors.push(role + ' observed mismatch: ' + field);
+    }
+  }
+
+  const server = approved?.server;
   if (!commit(server?.commit) || server?.bind !== '127.0.0.1:4005' ||
       server?.sms !== 'fake' || server?.mapAvailable !== true ||
-      !sha(server?.fixtureSha256) || !sha(server?.tariffSha256) ||
-      !sha(server?.tileManifestSha256) || !sha(server?.addressIndexSha256)) errors.push('Server reference');
-  if (!isDeepStrictEqual(server, observed.server)) errors.push('Server or fixture mismatch');
-  const observations = observed.checks;
-  for (const check of ['knownOrder', 'hostHttp', 'deviceHttp', 'customerMap', 'workerMap', 'gps', 'addressSearch']) {
-    if (observations?.[check] !== true) errors.push('Missing live evidence: ' + check);
+      !serverFields.slice(4).every(field => sha(server?.[field]))) errors.push('Approved isolated server reference');
+  for (const field of serverFields) {
+    if (!observed?.server || server?.[field] !== observed.server[field]) errors.push('Observed server mismatch: ' + field);
+  }
+  for (const check of ['knownOrder', 'hostHttp', 'deviceHttp', 'customerAuthenticated', 'workerAuthenticated',
+    'customerMap', 'workerMap', 'gps', 'addressSearch']) {
+    if (observed?.checks?.[check] !== true) errors.push('Missing live evidence: ' + check);
   }
   for (const screen of screenNames) {
-    const expected = approved.screens?.[screen];
-    if (!sha(expected) || expected !== observed.screens?.[screen]) errors.push('Unverified screenshot: ' + screen);
+    const expected = approved?.screens?.[screen];
+    if (!sha(expected) || expected !== observed?.screens?.[screen]) errors.push('Unverified screenshot: ' + screen);
   }
   if (errors.length) throw Error(errors.join('\n'));
-  console.log('Isolated Paksho reference matches the supplied runtime evidence.');
-} catch (error) {
-  console.error('Paksho reference gate blocked acceptance:\n' + (error.code ?? error.message));
-  process.exitCode = 1;
+}
+
+export async function verifyIsolatedAcceptance(approved, observed, serial, recordPaths, confirmForeground,
+  verifyDevice = verifyIsolatedDevice) {
+  validateIsolatedEvidence(approved, observed);
+  for (const role of roles) {
+    await confirmForeground(role);
+    verifyDevice(role, serial, recordPaths[role], approved.apps[role]);
+  }
+}
+
+async function main(args) {
+  if (args.length !== 6) {
+    throw Error('Use <approved.json> <trusted-reference-sha256> <observed.json> <adb-serial> <customer-archive.json> <worker-archive.json>');
+  }
+  if (!stdin.isTTY) throw Error('An interactive terminal is required to observe each foreground app.');
+  const [approvedPath, digest, observedPath, serial, customer, worker] = args;
+  const approved = readApprovedReference(readFileSync(approvedPath), digest);
+  const observed = JSON.parse(readFileSync(observedPath, 'utf8').replace(/^\uFEFF/, ''));
+  const prompt = createInterface({ input: stdin, output: stderr });
+  try {
+    await verifyIsolatedAcceptance(approved, observed, serial, { customer, worker }, async role => {
+      await prompt.question('Bring the isolated ' + role + ' app to the foreground, then press Enter. ');
+    });
+  } finally {
+    prompt.close();
+  }
+  console.log('Both APKs and active packages verified directly. Supplied runtime and server observations match the approved reference.');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (error) {
+    console.error('Paksho isolated acceptance blocked:\n' + (error.code ?? error.message));
+    process.exitCode = 1;
+  }
 }

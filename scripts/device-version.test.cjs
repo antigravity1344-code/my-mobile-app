@@ -138,3 +138,29 @@ test('isolated customer requires its own package and the same release safeguards
   const wrongForeground = device({ foreground: 'com.paksho.worker.isolatedrelease' });
   assert.throws(() => verifyDevice(stage, role, serial, manifest, apk, wrongForeground.execute), /not the active/);
 });
+
+test('isolated approval pins the actual artifact for both roles even if its archive record agrees', () => {
+  for (const role of ['customer', 'worker']) {
+    const stage = 'release-isolated';
+    const apk = { ...artifact, packageId: 'com.paksho.' + role + '.isolatedrelease',
+      channel: 'isolated-ota-20261213', runtime: '1.1.0-isolated-ota-20261213' };
+    const manifest = { ...record, ...apk, stage, role, serverEnvironment: 'http://127.0.0.1:4000/api' };
+    const { calls, execute } = device({ foreground: apk.packageId });
+    for (const key of ['apkSha256', 'signerSha256', 'runtime']) {
+      assert.throws(() => verifyDevice(stage, role, serial, manifest, apk, execute,
+        { ...apk, [key]: 'different' }), new RegExp('Approved isolated mismatch: ' + key));
+    }
+    assert.deepEqual(calls, []);
+    assert.equal(verifyDevice(stage, role, serial, manifest, apk, execute, apk).foregroundVerified, true);
+  }
+});
+
+test('an isolated app merely resumed on another display is not the top app', () => {
+  const stage = 'release-isolated';
+  const apk = { ...artifact, packageId: 'com.paksho.worker.isolatedrelease', channel: 'isolated-ota-20261213' };
+  const manifest = { ...record, ...apk, stage, serverEnvironment: 'http://127.0.0.1:4000/api' };
+  const { execute } = device();
+  assert.throws(() => verifyDevice(stage, 'worker', serial, manifest, apk, args => args[3] === 'dumpsys' ?
+    'mResumedActivity: ActivityRecord{fixture u0 ' + apk.packageId + '/.MainActivity}\n' +
+    'topResumedActivity=ActivityRecord{fixture u0 com.other/.MainActivity}' : execute(args)), /not the active/);
+});

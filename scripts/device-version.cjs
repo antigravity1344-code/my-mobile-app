@@ -32,7 +32,9 @@ function apkInfo(apk, tools) {
   requireMatch(signers.length === 1, 'Expected one verifiable APK signer.');
   const manifest = run(tools.aapt, ['dump', 'xmltree', apk, 'AndroidManifest.xml']);
   const channels = [...manifest.matchAll(/expo-channel-name[^\r\n]*?\b(isolated-ota-20261213|staging|production)\b/g)];
+  const runtime = manifest.match(/EXPO_RUNTIME_VERSION[^\r\n]*\r?\n[^\r\n]*android:value[^\r\n]*="([^"]+)"/)?.[1] ?? null;
   return {
+    runtime,
     packageId: packageFromBadging(badging), versionCode: version[1], versionName: version[2],
     signerSha256: signers[0][1].toLowerCase(),
     apkSha256: crypto.createHash('sha256').update(fs.readFileSync(apk)).digest('hex'),
@@ -96,7 +98,7 @@ function makeRecord(stage, role, apk, commit, serverEnvironment, provenance, too
 function readApprovedReference(bytes, trustedDigest) {
   requireMatch(/^[a-f0-9]{64}$/.test(trustedDigest || ''), 'The independently supplied approval SHA-256 is required.');
   const actual = crypto.createHash('sha256').update(bytes).digest('hex');
-  requireMatch(actual === trustedDigest, 'Approved production reference SHA-256 mismatch.');
+  requireMatch(actual === trustedDigest, 'Approved reference SHA-256 mismatch.');
   return JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
 }
 
@@ -109,12 +111,12 @@ function verifyApprovedProduction(role, record, artifact, approval) {
   }
 }
 
-function verify(stage, role, serial, recordPath, tools, approvalPath, approvalDigest) {
+function verify(stage, role, serial, recordPath, tools, approvalPath, approvalDigest, isolatedApproval) {
   requireMatch(/^[A-Za-z0-9._:-]+$/.test(serial), 'An explicit ADB device serial is required.');
   const record = JSON.parse(fs.readFileSync(recordPath, 'utf8').replace(/^\uFEFF/, ''));
   requireMatch(typeof record.filename === 'string' && /^[A-Za-z0-9._-]+\.apk$/.test(record.filename), 'Invalid archive APK filename.');
   const artifact = apkInfo(path.join(path.dirname(recordPath), record.filename), tools);
-  let approval;
+  let approval = isolatedApproval;
   if (stage === 'release-production') {
     requireMatch(fs.realpathSync(recordPath) !== fs.realpathSync(approvalPath),
       'The production approval must be separate from the archive record.');
@@ -126,14 +128,22 @@ function verify(stage, role, serial, recordPath, tools, approvalPath, approvalDi
 function verifyDevice(stage, role, serial, record, artifact, execute, approval) {
   expectedRecord(stage, role, record, artifact);
   if (stage === 'release-production') verifyApprovedProduction(role, record, artifact, approval);
+  if (stage === 'release-isolated' && approval) {
+    for (const key of ['packageId', 'apkSha256', 'signerSha256', 'versionCode', 'versionName', 'runtime', 'channel']) {
+      requireMatch(approval[key] === artifact[key], 'Approved isolated mismatch: ' + key);
+    }
+  }
   const devices = execute(['devices']).split(/\r?\n/);
   requireMatch(devices.some(line => line.trim() === serial + '\tdevice'), 'Requested device is absent or unauthorized.');
   const adb = args => execute(['-s', serial, ...args]);
   const devPath = deviceApkPath(adb(['shell', 'pm', 'path', '--user', '0', artifact.packageId]));
   installedHash(adb(['shell', 'sha256sum', devPath]), artifact.apkSha256);
   const foreground = adb(['shell', 'dumpsys', 'activity', 'activities']);
-  requireMatch(foreground.split(/\r?\n/).some(line =>
-    /(?:mResumedActivity|topResumedActivity)/.test(line) && line.includes('u0 ' + artifact.packageId + '/')),
+  const top = foreground.split(/\r?\n/).filter(line => /\btopResumedActivity\s*[:=]/.test(line));
+  const resumed = top.length ? top : foreground.split(/\r?\n/).filter(line => /\bmResumedActivity\s*[:=]/.test(line));
+  const activities = new Set(resumed.map(line => line.match(/\bu\d+\s+[^\s/]+\/[^\s}]+/)?.[0]));
+  const active = [...activities][0];
+  requireMatch(activities.size === 1 && active?.startsWith('u0 ' + artifact.packageId + '/'),
     'The verified package is not the active user-0 app.');
   return { ...record, installedApkVerified: true, foregroundVerified: true,
     runtimeVerificationPending: 'Verify the in-app source badge, active OTA and actual API before the test.' };
@@ -153,7 +163,12 @@ function main([mode, stage, role, ...args]) {
   throw new Error('Use record <stage> <role> <apk> <commit|unknown> <server-environment> <provenance> or verify <stage> <role> <serial> <manifest.json> (production also requires <approved-reference.json> <trusted-reference-sha256>).');
 }
 
-module.exports = { verifyDevice, readApprovedReference };
+function verifyIsolatedDevice(role, serial, recordPath, approval) {
+  requireMatch(approval, 'Independent isolated APK approval is required.');
+  verify('release-isolated', role, serial, recordPath, findTools(), undefined, undefined, approval);
+}
+
+module.exports = { verifyDevice, readApprovedReference, verifyIsolatedDevice };
 if (require.main === module) {
   try { console.log(JSON.stringify(main(process.argv.slice(2)), null, 2)); }
   catch (error) {
