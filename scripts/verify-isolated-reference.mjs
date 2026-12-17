@@ -4,6 +4,8 @@ import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { readApprovedReference, verifyIsolatedDevice } from './device-version.cjs';
 
+import { collectRuntimeBadge, inspectIsolatedListener } from './isolated-live-evidence.mjs';
+
 const roles = ['customer', 'worker'];
 const runtime = '1.1.0-isolated-ota-20261213';
 const channel = 'isolated-ota-20261213';
@@ -60,12 +62,24 @@ export function validateIsolatedEvidence(approved, observed) {
 }
 
 export async function verifyIsolatedAcceptance(approved, observed, serial, recordPaths, confirmForeground,
-  verifyDevice = verifyIsolatedDevice) {
+  { verifyDevice = verifyIsolatedDevice, readRuntime = collectRuntimeBadge, readListener = inspectIsolatedListener } = {}) {
   validateIsolatedEvidence(approved, observed);
+  const listener = await readListener();
+  if (listener.commit !== approved.server.commit) throw Error('Live isolated server source mismatch.');
+
   for (const role of roles) {
     await confirmForeground(role);
-    verifyDevice(role, serial, recordPaths[role], approved.apps[role]);
+    const target = approved.apps[role];
+    verifyDevice(role, serial, recordPaths[role], target);
+    const active = readRuntime(serial, target.packageId);
+    for (const field of ['packageId', 'runtime', 'channel', 'bundleSource', 'bundleCommit', 'updateId']) {
+      if (!active || active[field] !== target[field]) throw Error(role + ' live runtime mismatch: ' + field);
+    }
   }
+
+  const after = await readListener();
+  if (after.pid !== listener.pid || after.commit !== listener.commit) throw Error('Isolated server changed during verification.');
+  throw Error('Both app badges and the isolated listener matched. Acceptance blocked: no live proof links each app’s actual API and authenticated request to this device and server.');
 }
 
 async function main(args) {
@@ -79,12 +93,11 @@ async function main(args) {
   const prompt = createInterface({ input: stdin, output: stderr });
   try {
     await verifyIsolatedAcceptance(approved, observed, serial, { customer, worker }, async role => {
-      await prompt.question('Bring the isolated ' + role + ' app to the foreground, then press Enter. ');
+      await prompt.question('Bring the isolated ' + role + ' app to the foreground and expand its version badge, then press Enter. ');
     });
   } finally {
     prompt.close();
   }
-  console.log('Both APKs and active packages verified directly. Supplied runtime and server observations match the approved reference.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

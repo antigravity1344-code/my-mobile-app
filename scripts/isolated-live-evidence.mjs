@@ -1,0 +1,94 @@
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+
+function run(exe, args) {
+  try {
+    return execFileSync(exe, args, {
+      encoding: 'utf8', windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch {
+    // A failed device dump can contain private UI text. Do not echo it in the report.
+    throw Error('Live collection command failed: ' + (args[0] === '-s' ? args[2] : exe));
+  }
+}
+
+function getAdb() {
+  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT ||
+    join(process.env.USERPROFILE || '', 'Android', 'Sdk');
+  return join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
+}
+
+function xmlText(value) {
+  return value.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, entity) => {
+    if (entity.startsWith('#')) {
+      const hex = entity[1].toLowerCase() === 'x';
+      return String.fromCodePoint(parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10));
+    }
+    return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[entity];
+  });
+}
+
+export function parseRuntimeBadge(xml, packageId) {
+  const details = [];
+  for (const [node] of xml.matchAll(/<node\b[^>]*>/g)) {
+    if (node.match(/\bpackage="([^"]*)"/)?.[1] !== packageId) continue;
+    const value = xmlText(node.match(/(?:^|\s)text="([^"]*)"/)?.[1] ?? '');
+    if (value.startsWith('نسخه: ') && value.includes('\nOTA:')) details.push(value);
+  }
+  if (details.length !== 1) throw Error('A unique expanded runtime badge for the foreground package was not found.');
+
+  const badge = details[0];
+  const bundleCommit = badge.match(/^نسخه: ([a-f0-9]{40})$/m)?.[1];
+  const mode = badge.match(/^OTA: (نسخهٔ داخل APK|به‌روزرسانی دریافت‌شده)$/m)?.[1];
+  const runtime = badge.match(/^نسخهٔ پایه: (\S+)$/m)?.[1];
+  const channel = badge.match(/^کانال: (\S+)$/m)?.[1];
+  const updateId = badge.match(/^شناسهٔ به‌روزرسانی: ([a-f0-9-]{36})$/m)?.[1];
+  if (!bundleCommit || !mode || !runtime || !channel || (mode === 'به‌روزرسانی دریافت‌شده' && !updateId) ||
+      !/^وضعیت: بدون تغییر ثبت‌نشده$/m.test(badge)) throw Error('Runtime badge is missing clean bundle or update identity.');
+
+  return {
+    packageId, bundleCommit, runtime, channel,
+    bundleSource: mode === 'نسخهٔ داخل APK' ? 'embedded' : 'ota',
+    updateId: mode === 'نسخهٔ داخل APK' ? null : updateId,
+  };
+}
+
+export function collectRuntimeBadge(serial, packageId, execute = args => run(getAdb(), args)) {
+  const adb = args => execute(['-s', serial, ...args]);
+  if (adb(['get-serialno']).trim() !== serial) throw Error('Runtime evidence came from a different ADB device.');
+  return parseRuntimeBadge(adb(['exec-out', 'uiautomator', 'dump', '/dev/tty']), packageId);
+}
+
+export async function inspectIsolatedListener({ execute = run, request = fetch, windows = process.platform === 'win32' } = {}) {
+  const tcp = windows ? execute('netstat.exe', ['-ano', '-p', 'tcp']) : execute('ss', ['-H', '-ltnp']);
+  const listeners = tcp.split(/\r?\n/).flatMap(line => {
+    const match = windows
+      ? line.match(/^\s*TCP\s+(\S+):4005\s+\S+:0\s+LISTENING\s+(\d+)\s*$/i)
+      : line.match(/^LISTEN\s+\d+\s+\d+\s+(\S+):4005\s+\S+(?:\s+.*?pid=(\d+))?\s*/);
+    return match ? [{ address: match[1], pid: match[2] }] : [];
+  });
+  const listener = listeners[0];
+  if (listeners.length !== 1 || listener.address !== '127.0.0.1' || !listener.pid) {
+    throw Error('Unique PID for the isolated loopback listener was not verified.');
+  }
+  const response = await request('http://127.0.0.1:4005/api/services/enabled', {
+    redirect: 'error', signal: AbortSignal.timeout(3000),
+  });
+  await response.body?.cancel();
+  if (response.status !== 200) throw Error('The isolated listener did not return HTTP 200.');
+  const identityResponse = await request('http://127.0.0.1:4005/admin', {
+    redirect: 'error', signal: AbortSignal.timeout(3000),
+  });
+  if (identityResponse.status !== 200) {
+    await identityResponse.body?.cancel();
+    throw Error('The isolated listener did not expose its startup source identity.');
+  }
+  const html = await identityResponse.text();
+  const identity = html.match(/^\s*const sourceIdentity = (\{[^\r\n]+\});\s*$/m)?.[1];
+  const source = identity ? JSON.parse(identity) : null;
+  if (!/^[a-f0-9]{40}$/.test(source?.commit ?? '') || source.dirty !== false) {
+    throw Error('The isolated server did not report a clean source commit.');
+  }
+  return { pid: listener.pid, commit: source.commit };
+}
