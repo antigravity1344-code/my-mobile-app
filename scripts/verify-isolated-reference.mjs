@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, openSync, closeSync, readSync, fstatSync, existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { stdin, stderr } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { readApprovedReference, verifyIsolatedDevice } from './device-version.cjs';
 
 import { collectRuntimeBadge, inspectIsolatedListener } from './isolated-live-evidence.mjs';
@@ -41,6 +42,50 @@ function validateApprovedIdentity(approved) {
     errors.push('Approved isolated server identity is required');
   }
   if (errors.length) throw Error(errors.join('\n'));
+}
+
+
+export const fixedProductReference = '0aa04be1d1e0ce0e800e929475d8995fa72f4d31';
+
+// This policy is opt-in for the immutable embedded candidate. Historic OTA
+// acceptance is unchanged and cannot satisfy this reference-only path.
+export function validateEmbeddedReference(approved) {
+  validateApprovedIdentity(approved);
+  if (approved.code !== fixedProductReference || approved.server.commit !== fixedProductReference)
+    throw Error('Fixed product and server reference mismatch.');
+  for (const role of roles) {
+    if (approved.apps[role].bundleSource !== 'embedded' || approved.apps[role].updateId !== null)
+      throw Error(role + ' must execute the approved embedded bundle, not OTA.');
+  }
+}
+
+// Check the immutable input files, not a mutable live database. The live
+// process-to-data binding remains a separate requirement at server launch.
+export function verifyReferenceInputs(approved, paths) {
+  validateEmbeddedReference(approved);
+  for (const field of serverFields.slice(4)) {
+    if (!sha(approved.server[field]) || typeof paths?.[field] !== 'string')
+      throw Error('Missing approved reference input: ' + field);
+    const path = paths[field];
+    const file = createHash('sha256');
+    const fd = openSync(path, 'r');
+    try {
+      if (!fstatSync(fd).isFile()) throw Error('Not a regular reference file: ' + field);
+      const buffer = Buffer.alloc(1024 * 1024);
+      let count;
+      while ((count = readSync(fd, buffer, 0, buffer.length, null)) > 0) file.update(buffer.subarray(0, count));
+    } finally { closeSync(fd); }
+    if (file.digest('hex') !== approved.server[field]) throw Error('Reference input mismatch: ' + field);
+  }
+  for (const suffix of ['-wal', '-shm', '-journal']) {
+    if (existsSync(paths.fixtureSha256 + suffix)) throw Error('Snapshot has SQLite sidecars; require an immutable standalone backup.');
+  }
+  const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
+  const db = new DatabaseSync(paths.fixtureSha256, { readOnly: true });
+  try {
+    const result = db.prepare('PRAGMA quick_check').all();
+    if (result.length !== 1 || result[0].quick_check !== 'ok') throw Error('Snapshot SQLite quick_check failed.');
+  } finally { db.close(); }
 }
 
 export function validateIsolatedEvidence(approved, observed) {
@@ -141,7 +186,19 @@ export async function finishIsolatedAcceptance(approved, referenceDigest, sessio
   if (!isDeepStrictEqual(current.apps, session.apps)) throw Error('APK or runtime identity changed since stage one.');
 }
 
-async function main([phase, approvedPath, digest, serial, customer, worker, sessionPath, sessionDigest, observedPath, ...extra]) {
+async function main([phase, approvedPath, digest, ...args]) {
+  if (phase === 'preflight-reference') {
+    if (args.length !== 4) throw Error('Use preflight-reference <approved.json> <trusted-reference-sha256> <snapshot> <tariff> <tile-manifest> <address-index>');
+    const approved = readApprovedReference(readFileSync(approvedPath), digest);
+    verifyReferenceInputs(approved, Object.fromEntries(serverFields.slice(4).map((field, i) => [field, args[i]])));
+    console.log('Fixed embedded reference and immutable input hashes match; live server and APK acceptance remain pending.');
+    return;
+  }
+  const embedded = phase === 'start-reference' || phase === 'finish-reference';
+  if (embedded) phase = phase.replace('-reference', '');
+  // Embedded start/finish always require the immutable resource inputs as well.
+  const inputPaths = embedded ? args.splice(-4) : [];
+  const [serial, customer, worker, sessionPath, sessionDigest, observedPath, ...extra] = args;
   const usage = 'Use start <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json>\n' +
     'or finish <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <stage-one-session-sha256> <observed.json>';
   if (!sessionPath || extra.length || (phase === 'start' ? sessionDigest || observedPath :
@@ -149,6 +206,10 @@ async function main([phase, approvedPath, digest, serial, customer, worker, sess
   if (!stdin.isTTY) throw Error('An interactive terminal is required to observe each foreground app.');
 
   const approved = readApprovedReference(readFileSync(approvedPath), digest);
+  if (embedded) {
+    if (inputPaths.length !== 4) throw Error('Embedded acceptance requires snapshot, tariff, tile manifest and address index paths.');
+    verifyReferenceInputs(approved, Object.fromEntries(serverFields.slice(4).map((field, i) => [field, inputPaths[i]])));
+  }
   const prompt = createInterface({ input: stdin, output: stderr });
   const recordPaths = { customer, worker };
   const foreground = async role => {

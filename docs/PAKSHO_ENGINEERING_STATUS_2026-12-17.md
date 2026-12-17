@@ -53,3 +53,10 @@
 دستور: تکمیل زیرساخت، تجمیع، CI و راه‌انداز مرجع. کار: ثبت fixture، بستن PRهای تاریخی، آرشیو، بازیابی سیاست‌ها و اتصال CI. checkout C:\PKOTA بدون تغییر، APK/OTA/سرور عملیاتی/Shop دست نخورده‌اند. نقطه ادامه: نصب واقعی journal و تأیید delivery، خدمت Windows همان Runner، اولین Restart با هماهنگی، Required Checks، اجرای CI و راه‌انداز snapshot قابل انتساب. هیچ مجوز انتشار از این گزارش حاصل نمی‌شود.
 
 آزمون محلی این مرحله: هر سه YAML با js-yaml موجود در node_modules فقط‌خواندنی parse شدند و trigger PR تجمیع تأیید شد؛ اجرای validator روی PR و CI هنوز تأیید نشده‌اند.
+
+
+## ۱۸ دسامبر — ادامه ثبت‌شده
+- محور ۲–۳: مالک نصب Task واقعی S4U و Running را گزارش کرد؛ مسیر Archive در میزبان وجود دارد. اجرای واقعی [50166518545](https://github.com/antigravity1344-code/laptop-control/actions/runs/50166518545/job/154703064218) به Task و آرشیو دسترسی یافت ولی قبل از upload با `No consecutive five-minute records in pending queue` رد شد. علت دقیق هنوز باز؛ نتیجه LastTaskResult و نام/زمان snapshotهای اخیر لازم است. هیچ queue ACK انجام نشد. سرویس Runner و Restart همچنان باز.
+- محور ۶ و ۱۲: PR #51 باز؛ protection تغییر نکرده و الزام Required Checks تأیید نشده. 
+- محور ۹، ۱۳، ۱۴: نامزد و ابزار پایه همان SHAهای ثابت‌اند؛ کنترل تکمیلی در همین شاخه، نه تغییر محصول. مسیر preflight-reference SHA مستقل، باندل embedded ثابت، سرور هم‌کامیت، چهار فایل منابع و SQLite quick_check را می‌سنجد؛ start-reference و finish-reference آن را به دروازهٔ زنده موجود وصل می‌کنند. هشت آزمون هدفمند جدید روی Node 24.18.0 موفق؛ old commit، wrong server، wrong package، OTA، مرجع draft، منبع تغییرکرده و sidecar نامعتبر رد شدند. هنوز انتساب DB فعال به PID و راه‌اندازی خودکار سرور اثبات نشده؛ آزمون گوشی، baseline تصویری و ساخت APK انجام نشد. فایل APK فعلی باندل نامزد را ندارد. هیچ Release/OTA منتشر نشد. 
+- نقطه توقف: دریافت خروجی Scheduler و سرویس از مالک، سپس رفع خطای واقعی delivery و تکمیل #51؛ پذیرش Release منوط به شواهد کامل و اجازه ساخت جداگانه است.

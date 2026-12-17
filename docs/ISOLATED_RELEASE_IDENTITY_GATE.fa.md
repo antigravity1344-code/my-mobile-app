@@ -29,3 +29,13 @@ node scripts/verify-isolated-reference.mjs approved.json TRUSTED_REFERENCE_SHA25
 برای اجرای مجاز بعدی، فقط سرور میزبان ایزوله با `PAKSHO_ISOLATED_CONNECTION_RECEIPT=1`، `NODE_ENV=development`، `PAKSHO_SMS_MODE=fake`، `PAKSHO_BIND_HOST=127.0.0.1` و `PORT=4005` این مسیر را دارد. اپ باید API ایزولهٔ `http://127.0.0.1:4000/api` و نشان آزمون ایزوله را داشته باشد. تنها چالش، نقش، PID و SHA سرور در رسید سرور قرار دارند؛ توکن و اطلاعات حساب در رسید یا لاگ آزمون ثبت نمی‌شوند. این کنترل روی باندل قدیمی فاقد UI رسید پاس نخواهد شد. هش‌ها برای تطبیق فایل‌اند و معیار عمومی تشخیص مشابهت تصویری نیستند. فایل‌های خصوصی، داده و توکن وارد Git نشوند.
 
 Workflow `Release identity checks` آزمون کنترل را بدون ساخت یا گوشی اجرا می‌کند. این workflow تنظیمات branch protection را تغییر نمی‌دهد و جایگزین اجرای پذیرش روی دستگاه نیست.
+
+
+## مسیر مرجع ثابت و مستقل از OTA — ۱۸ دسامبر
+برای نامزد ثابت 0aa04be1d1e0ce0e800e929475d8995fa72f4d31، مرجع مستقل و SHA آن را از مالک دریافت کنید. هر دو نقش باید embedded و updateId=null باشند؛ کامیت سرور نیز دقیقاً همان نامزد باشد. برای پیش‌بررسی فقط‌خواندنی فایل‌های immutable:
+```sh
+node scripts/verify-isolated-reference.mjs preflight-reference approved.json TRUSTED_SHA snapshot.sqlite tariff.json tiles-manifest.json address-index
+node scripts/verify-isolated-reference.mjs start-reference approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json snapshot.sqlite tariff.json tiles-manifest.json address-index
+node scripts/verify-isolated-reference.mjs finish-reference approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json SESSION_SHA observed.json snapshot.sqlite tariff.json tiles-manifest.json address-index
+```
+پیش‌بررسی چهار هش منبع و سلامت SQLite را می‌سنجد، نه هویت DB بازشده در فرایند ۴۰۰۵؛ شروع واقعی سرور از checkout مستقل و اتصال DB کپی به PID همچنان باید جداگانه اثبات شود. گیت start فقط مجوز آغاز آزمون هویت/عملکرد است؛ پذیرش نهایی با finish و شواهد واقعی. فایل‌های ورودی نباید DB عملیاتی یا پوشه checkout محلی حفظ‌شده باشند. APK فعلی فاقد باندل embedded نامزد است؛ این کنترل مجوز ساخت، نصب یا انتشار نمی‌دهد.
