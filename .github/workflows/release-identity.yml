@@ -20,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - run: node --test scripts/device-version.test.cjs scripts/verify-isolated-reference.test.mjs server/isolatedConnectionReceipt.test.js scripts/verify-fixed-reference.test.mjs
+      - run: node --test scripts/device-version.test.cjs scripts/verify-isolated-reference.test.mjs server/isolatedConnectionReceipt.test.js scripts/verify-fixed-reference.test.mjs scripts/build-fixed-reference.test.mjs

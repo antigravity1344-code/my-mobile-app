@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { verifyBuildAttestation } from './build-fixed-reference.mjs';
 import { readFileSync, writeFileSync, openSync, closeSync, readSync, fstatSync, existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { stdin, stderr } from 'node:process';
@@ -203,13 +204,14 @@ async function main([phase, approvedPath, digest, ...args]) {
     'or finish <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <stage-one-session-sha256> <observed.json>';
   if (!sessionPath || extra.length || (phase === 'start' ? sessionDigest || observedPath :
     phase !== 'finish' || !sessionDigest || !observedPath)) throw Error(usage);
-  if (!stdin.isTTY) throw Error('An interactive terminal is required to observe each foreground app.');
-
   const approved = readApprovedReference(readFileSync(approvedPath), digest);
+  if (approved.code === fixedProductReference && !embedded) throw Error('Fixed candidate requires reference-only signed acceptance; legacy path blocked.');
   if (embedded) {
     if (inputPaths.length !== 4) throw Error('Embedded acceptance requires snapshot, tariff, tile manifest and address index paths.');
+    verifyBuildAttestation(approved);
     verifyReferenceInputs(approved, Object.fromEntries(serverFields.slice(4).map((field, i) => [field, inputPaths[i]])));
   }
+  if (!stdin.isTTY) throw Error('An interactive terminal is required to observe each foreground app.');
   const prompt = createInterface({ input: stdin, output: stderr });
   const recordPaths = { customer, worker };
   const foreground = async role => {
