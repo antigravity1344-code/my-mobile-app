@@ -1,0 +1,55 @@
+# وضعیت مرکزی مهندسی پاکشو — ۱۷ دسامبر ۲۰۲۶
+
+مرجع محصول `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`؛ مرجع ابزار `03c09d72e38dc1d10a0d3a38618447e2a863518b`. مبنا: [گزارش زیرساخت 2e49ce7](https://github.com/antigravity1344-code/laptop-control/commit/2e49ce7ebb8aef4d0b3cce2dc6b5a50386ef79c0)، [Issue #13](https://github.com/antigravity1344-code/my-mobile-app/issues/13)، [جدول تعیین تکلیف](PAKSHO_BRANCH_DISPOSITION_2026-12-17.md).
+
+| محور | شاهد و وضعیت |
+|---|---|
+| ۱ | Scheduler fixture مدیریتی: schedulerVerified=true؛ گزارش مالک direct=False, seconds=299.947, 3 deduplicated objects, Pending records: 4. پرونده public-batch.json چهار رکورد و SHA256 19e5e411284b6218cfa3b7ba1901d9a5a9ec1be1809d6da42d2c72d82f52cfb7. قبول fixture؛ نه نصب تولیدی. |
+| ۲ | Runner موجود LENOVO-YOGA370؛ اجرای بدون ورود هنوز تأیید نشده، نیاز به Administrator برای service همان Runner؛ LENOVO-CENTRAL دست نخورده. |
+| ۳ | آزمون آفلاین/انتقال قبلی و fixture قبول، نصب واقعی task و انتقال گزارش جدید هنوز باز. |
+| ۴ | دستور فعالیت در AGENTS.md ثبت؛ اجرای واقعی محلی پس از نصب task قابل بررسی. |
+| ۵ | Restart انجام نشده، فقط با هماهنگی مالک. |
+| ۶ | #37 سیاست احراز محیط بازیابی؛ #51 قالب گزارش و validator و trigger روی PR تجمیع؛ الزام Branch Protection هنوز باز؛ #55 تصمیم سفید native حفظ؛ #57 دفتر مرجع و ابزار جدید جایگزین سابق. |
+| ۷ | #46 #52 #53 #54 #56 #58 با استناد به جدول پیشین بسته، بدون merge. |
+| ۸ | ۲۱ شاخه آرشیوی با SHA برابر ایجاد و بررسی شدند؛ سه backup قبلی و همه اصل‌ها حفظ شدند؛ دو ref ثابت نامزد/ابزار ایجاد شدند. |
+| ۹ | دو SHA ثابت، تغییرات این مرحله فقط حکمرانی و اسناد. |
+| ۱۰ | CI موجود، lockfile، SHA/signature gate و Release policy به‌کار گرفته شد؛ حفاظت main گزارش‌شده ولی تنظیم ریز 403؛ integration فاقد protection. |
+| ۱۱ | از workflow و ابزارهای موجود استفاده شد؛ وابستگی جدید ندارد. |
+| ۱۲ | trigger PR تجمیع برای governance, UI regression و Release preflight و checkout merge SHA؛ validator گزارش. الزام GitHub Required Checks هنوز نیازمند مالک و اجرای CI PR است. |
+| ۱۳ | شواهد بررسی کد پیشین و ۳۹ آزمون هویت محفوظ؛ رگرسیون تصویری روی گوشی، baseline مورد تأیید مالک و GPS واقعی باز؛ موفقیت کد به منزله قبول تصویر نیست. |
+| ۱۴ | سیاست build once/test same/publish same موجود؛ گیت هش و امضا و live identity موجود؛ ساخت/پذیرش باینری 0aa04be و اثبات تحویل همان فایل باز. |
+
+## راه‌انداز مرجع و نقاط توقف
+گیت واحد موجود `scripts/verify-isolated-reference.mjs start` سپس `finish` طبق [راهنما](ISOLATED_RELEASE_IDENTITY_GATE.fa.md) است. این ابزار در 03c09d7 از APK embedded با updateId=null هم پشتیبانی می‌کند، اما APKهای فعلی embedded قدیمی‌اند؛ 0aa04be بدون OTA در آن‌ها اثبات نشده است. این گیت launch سرور/DB را خودکار انجام نمی‌دهد. reference SHA مستقل، شناسنامه آرشیو، باندل فعال، رسید تازهٔ هر نقش، PID و server commit باید تطبیق داشته باشند. پس از تعیین تکلیف و مجوز ساخت، نامزد embedded مستقل از OTA با همان gate آزموده شود. برای DB snapshot، هویت فایل، سلامت SQLite، تنظیمات، API و fixture باید پیش از start از مسیر Launcher موجود تأیید و به نشست وصل شوند. این قسمت هنوز راه‌انداز یکپارچه و آزموده‌شده نیست. تست‌های ساختگی قبلی ۳۹ مورد، از جمله APK/OTA/PID نامنطبق، شواهد منقضی و مرجع نامعتبر، حفظ شده‌اند؛ آزمون منفی واقعی روی دستگاه انجام نشده.
+
+## آرشیو
+| شاخه اصلی | ref بازیابی | SHA |
+|---|---|---|
+| agent/d60-phone-lab-login | archive/20261217/agent/d60-phone-lab-login | `6055565c9e6079583eeefbe07aff1064decbfd57` |
+| codex/sofa-forms-app | archive/20261217/codex/sofa-forms-app | `1cd417500b94434195a4754f23fac9d84c67e9e4` |
+| codex/tier-exemption-e2e | archive/20261217/codex/tier-exemption-e2e | `a3ee58724bfc35dd27a120a7690ffc67eb4b77fa` |
+| cursor/worker-monthly-income-41a6 | archive/20261217/cursor/worker-monthly-income-41a6 | `be77ace5800143922bd0c4cd829130223393e2e8` |
+| docs/central-runner-handover-20261215 | archive/20261217/docs/central-runner-handover-20261215 | `4265d1a3d28c468af213cf20bb93040b5e5bd5cd` |
+| docs/isolated-release-handoff-2026-12-13 | archive/20261217/docs/isolated-release-handoff-2026-12-13 | `087b0e8e271a82bb54c92ee4341ae7f1d390f3be` |
+| docs/isolated-release-qa-20261212 | archive/20261217/docs/isolated-release-qa-20261212 | `bc3fb9f5af00773b413ce1cddf6d53168cd05dea` |
+| docs/pr39-final-release-checklist | archive/20261217/docs/pr39-final-release-checklist | `3478b7961306cc39034f275f8bc40916d52cae88` |
+| docs/single-execution-handoff-20261210 | archive/20261217/docs/single-execution-handoff-20261210 | `0f69b3dd2ba0cc3dda478c39164e6e8410b6f240` |
+| fix/expo-config-preflight-20261212 | archive/20261217/fix/expo-config-preflight-20261212 | `5bd22f7af3682efeffcd864ea801ed7d21a2699b` |
+| fix/global-persian-typography-20261212 | archive/20261217/fix/global-persian-typography-20261212 | `86e758dfef08723bcab69717016729039964f364` |
+| fix/sheba-input-ltr-20261212 | archive/20261217/fix/sheba-input-ltr-20261212 | `5c328948f9b964396aa127fef76d7714f0908b1c` |
+| fix/ui-polish-20261212 | archive/20261217/fix/ui-polish-20261212 | `ea6ee3e78acc37b497421ec6f814650767b49ba0` |
+| fix/worker-contract-restart-seed-20261212 | archive/20261217/fix/worker-contract-restart-seed-20261212 | `4ce044516d2041fa4e560976f4dc9f1041ffda5c` |
+| governance/independent-diagnosis-20261212 | archive/20261217/governance/independent-diagnosis-20261212 | `558ce6091a6fbd1e7a406d8617b58016a3303d72` |
+| governance/version-identity-20261213 | archive/20261217/governance/version-identity-20261213 | `15e6f118a11e1817eff212e68369f4de979b0478` |
+| panel-motakhasesin-light-theme | archive/20261217/panel-motakhasesin-light-theme | `dab9c3208d27a8d3768d79def3b14bbe2a40d956` |
+| policy/environment-identity | archive/20261217/policy/environment-identity | `6d5c14f91968cd7c6711e79bfdab12ae05e4dd30` |
+| security/final-dependencies-2cc28dd | archive/20261217/security/final-dependencies-2cc28dd | `7d35a4c2dd28206266caaf84f7182951ac293e66` |
+| test/isolated-ota-20261213 | archive/20261217/test/isolated-ota-20261213 | `a2a43e74c9dda3664c689d1b9e14fd8c4b49db52` |
+| test/release-preflight-32-final | archive/20261217/test/release-preflight-32-final | `db47adcb9e1f00f6c4c01e15752cd6d96e93e60a` |
+| محصول | archive/20261217/reference-product-0aa04be | `0aa04be1d1e0ce0e800e929475d8995fa72f4d31` |
+| ابزار | archive/20261217/reference-gate-03c09d7 | `03c09d72e38dc1d10a0d3a38618447e2a863518b` |
+
+## ثبت تحویل
+دستور: تکمیل زیرساخت، تجمیع، CI و راه‌انداز مرجع. کار: ثبت fixture، بستن PRهای تاریخی، آرشیو، بازیابی سیاست‌ها و اتصال CI. checkout C:\PKOTA بدون تغییر، APK/OTA/سرور عملیاتی/Shop دست نخورده‌اند. نقطه ادامه: نصب واقعی journal و تأیید delivery، خدمت Windows همان Runner، اولین Restart با هماهنگی، Required Checks، اجرای CI و راه‌انداز snapshot قابل انتساب. هیچ مجوز انتشار از این گزارش حاصل نمی‌شود.
+
+آزمون محلی این مرحله: هر سه YAML با js-yaml موجود در node_modules فقط‌خواندنی parse شدند و trigger PR تجمیع تأیید شد؛ اجرای validator روی PR و CI هنوز تأیید نشده‌اند.

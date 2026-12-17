@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - ui/customer-home-redesign
+      - integration/paksho-recovery-20261217
   workflow_dispatch:
     inputs:
       build_debug:
@@ -39,7 +40,7 @@ jobs:
       - name: Check out proposed changes
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Set up Node 24
         uses: actions/setup-node@v5
         with:
