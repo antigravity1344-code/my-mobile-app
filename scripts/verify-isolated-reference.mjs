@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { stdin, stderr } from 'node:process';
 import { createInterface } from 'node:readline/promises';
@@ -50,7 +51,7 @@ export function validateIsolatedEvidence(approved, observed) {
   for (const field of serverFields) {
     if (!observed?.server || server?.[field] !== observed.server[field]) errors.push('Observed server mismatch: ' + field);
   }
-  for (const check of ['knownOrder', 'hostHttp', 'deviceHttp', 'customerAuthenticated', 'workerAuthenticated',
+  for (const check of ['knownOrder', 'hostHttp', 'deviceHttp',
     'customerMap', 'workerMap', 'gps', 'addressSearch']) {
     if (observed?.checks?.[check] !== true) errors.push('Missing live evidence: ' + check);
   }
@@ -62,7 +63,8 @@ export function validateIsolatedEvidence(approved, observed) {
 }
 
 export async function verifyIsolatedAcceptance(approved, observed, serial, recordPaths, confirmForeground,
-  { verifyDevice = verifyIsolatedDevice, readRuntime = collectRuntimeBadge, readListener = inspectIsolatedListener } = {}) {
+  { verifyDevice = verifyIsolatedDevice, readRuntime = collectRuntimeBadge, readListener = inspectIsolatedListener,
+    requestReceipt, now = Date.now } = {}) {
   validateIsolatedEvidence(approved, observed);
   const listener = await readListener();
   if (listener.commit !== approved.server.commit) throw Error('Live isolated server source mismatch.');
@@ -71,15 +73,23 @@ export async function verifyIsolatedAcceptance(approved, observed, serial, recor
     await confirmForeground(role);
     const target = approved.apps[role];
     verifyDevice(role, serial, recordPaths[role], target);
+    if (!requestReceipt) throw Error('A live connection receipt prompt is required.');
+    const issued = now();
+    const nonce = issued + '.' + randomBytes(16).toString('hex');
+    await requestReceipt(role, nonce);
     const active = readRuntime(serial, target.packageId);
     for (const field of ['packageId', 'runtime', 'channel', 'bundleSource', 'bundleCommit', 'updateId']) {
       if (!active || active[field] !== target[field]) throw Error(role + ' live runtime mismatch: ' + field);
+    }
+    const expectedReceipt = 'PAKSHO-QA-RECEIPT ' + [nonce, role.toUpperCase(), listener.pid, listener.commit, target.api].join(' ');
+    if (now() - issued >= 120000 || active.connectionReceipt !== expectedReceipt) {
+      throw Error(role + ' live connection receipt is missing, expired or does not match this role and server.');
     }
   }
 
   const after = await readListener();
   if (after.pid !== listener.pid || after.commit !== listener.commit) throw Error('Isolated server changed during verification.');
-  throw Error('Both app badges and the isolated listener matched. Acceptance blocked: no live proof links each app’s actual API and authenticated request to this device and server.');
+
 }
 
 async function main(args) {
@@ -94,7 +104,13 @@ async function main(args) {
   try {
     await verifyIsolatedAcceptance(approved, observed, serial, { customer, worker }, async role => {
       await prompt.question('Bring the isolated ' + role + ' app to the foreground and expand its version badge, then press Enter. ');
+    }, {
+      requestReceipt: async (role, nonce) => {
+        await prompt.question('Paste ' + nonce + ' into the ' + role +
+          ' app, request the QA receipt, then press Enter. ');
+      },
     });
+    console.log('Both isolated apps returned current authenticated receipts from the verified listener.');
   } finally {
     prompt.close();
   }

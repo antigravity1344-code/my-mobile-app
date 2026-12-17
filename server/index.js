@@ -597,6 +597,10 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ success: true });
 });
 
+app.get('/api/qa/connection-receipt', require('./isolatedConnectionReceipt').createIsolatedConnectionReceipt({
+  env: process.env, requireUser, commit: SOURCE_IDENTITY.commit,
+}));
+
 app.get('/api/users/me', (req, res) => {
   const authUser = requireUser(req, res);
   if (!authUser) return;

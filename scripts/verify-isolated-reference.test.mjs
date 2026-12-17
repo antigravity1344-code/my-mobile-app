@@ -34,14 +34,29 @@ const observed = {
 const listener = async () => ({ pid: '42', commit: code });
 const observe = (_serial, pkg) => app(pkg.includes('.customer.') ? 'customer' : 'worker');
 
-test('even matching historical JSON cannot replace a live API and authenticated-request witness', async () => {
+function receiptSession(mutate = value => value) {
+  const receipts = new Map();
+  return {
+    verifyDevice: () => {}, readListener: listener,
+    requestReceipt: async (role, nonce) => {
+      receipts.set(role, mutate([nonce, role.toUpperCase(), '42', code, app(role).api], role));
+    },
+    readRuntime: (serial, pkg) => {
+      const role = pkg.includes('.customer.') ? 'customer' : 'worker';
+      const fields = receipts.get(role);
+      return { ...observe(serial, pkg), connectionReceipt: fields && 'PAKSHO-QA-RECEIPT ' + fields.join(' ') };
+    },
+  };
+}
+
+test('fresh authenticated receipts agree for both roles on the verified device and process', async () => {
   const calls = [];
-  await assert.rejects(verifyIsolatedAcceptance(approved, observed, 'serial',
+  const session = receiptSession();
+  await verifyIsolatedAcceptance(approved, observed, 'serial',
     { customer: 'c.json', worker: 'w.json' }, async role => calls.push(['foreground', role]), {
-      verifyDevice: (...args) => calls.push(args),
-      readRuntime: (serial, pkg) => { calls.push(['runtime', serial, pkg]); return observe(serial, pkg); },
-      readListener: listener,
-    }), /Acceptance blocked: no live proof/);
+      ...session, verifyDevice: (...args) => calls.push(args),
+      readRuntime: (serial, pkg) => { calls.push(['runtime', serial, pkg]); return session.readRuntime(serial, pkg); },
+    });
   assert.deepEqual(calls, [
     ['foreground', 'customer'], ['customer', 'serial', 'c.json', approved.apps.customer],
     ['runtime', 'serial', app('customer').packageId],
@@ -50,15 +65,28 @@ test('even matching historical JSON cannot replace a live API and authenticated-
   ]);
 });
 
+for (const [label, mutate] of [
+  ['old challenge', fields => ['1700000000000.' + '0'.repeat(32), ...fields.slice(1)]],
+  ['wrong role', fields => [fields[0], 'CUSTOMER', ...fields.slice(2)]],
+  ['wrong PID', fields => [...fields.slice(0, 2), '99', ...fields.slice(3)]],
+  ['wrong API', fields => [...fields.slice(0, 4), 'https://paksho.ir/api']],
+  ['missing receipt', () => undefined],
+]) {
+  test(label + ' for one app blocks both-role acceptance', async () => {
+    await assert.rejects(verifyIsolatedAcceptance(approved, observed, 'serial', {}, async () => {},
+      receiptSession((fields, role) => role === 'worker' ? mutate(fields) : fields)), /worker live connection receipt/);
+  });
+}
+
 test('wrong bundle identity, wrong fixture and missing live evidence block device checks', async () => {
   const evidence = structuredClone(observed);
   evidence.apps.customer.updateId = null;
   evidence.apps.worker.bundleCommit = 'c'.repeat(40);
   evidence.server.fixtureSha256 = 'c'.repeat(64);
-  evidence.checks.customerAuthenticated = false;
+  evidence.checks.knownOrder = false;
   await assert.rejects(verifyIsolatedAcceptance(approved, evidence, 'serial', {},
     () => assert.fail('Unexpected prompt'), { verifyDevice: () => assert.fail('Unexpected device probe') }),
-  /customer observed mismatch: updateId[\s\S]*worker observed mismatch: bundleCommit[\s\S]*fixtureSha256[\s\S]*customerAuthenticated/);
+  /customer observed mismatch: updateId[\s\S]*worker observed mismatch: bundleCommit[\s\S]*fixtureSha256[\s\S]*knownOrder/);
 });
 
 test('rejects invalid approval, missing required role, and inconsistent artifact and bundle reference', () => {
@@ -71,14 +99,13 @@ test('rejects invalid approval, missing required role, and inconsistent artifact
 
 test('a verification failure for either role prevents successful acceptance', async () => {
   await assert.rejects(verifyIsolatedAcceptance(approved, observed, 'serial', {}, async () => {},
-    { verifyDevice: role => { if (role === 'worker') throw Error('worker foreground mismatch'); },
-      readRuntime: observe, readListener: listener }), /worker foreground mismatch/);
+    { ...receiptSession(), verifyDevice: role => { if (role === 'worker') throw Error('worker foreground mismatch'); } }), /worker foreground mismatch/);
 });
 
 test('a current bundle mismatch rejects a historical JSON even with a newly entered session ID', async () => {
   await assert.rejects(verifyIsolatedAcceptance(approved, { ...observed, sessionId: 'new', time: Date.now() },
     'serial', {}, async () => {}, {
-      verifyDevice: () => {}, readListener: listener,
+      ...receiptSession(),
       readRuntime: (serial, pkg) => ({ ...observe(serial, pkg), bundleCommit: 'c'.repeat(40) }),
     }), /customer live runtime mismatch: bundleCommit/);
 });
@@ -116,7 +143,7 @@ test('rejects a response from another device or another package and missing runt
 test('rejects a listener replaced during the same verification', async () => {
   let pid = 41;
   await assert.rejects(verifyIsolatedAcceptance(approved, observed, 'serial', {}, async () => {}, {
-    verifyDevice: () => {}, readRuntime: observe, readListener: async () => ({ pid: String(++pid), commit: code }),
+    ...receiptSession(), readListener: async () => ({ pid: String(++pid), commit: code }),
   }), /server changed/);
 });
 
@@ -141,4 +168,14 @@ test('reads the listener PID and parses the server startup commit through loopba
   await assert.rejects(inspectIsolatedListener({ windows: true,
     execute: () => 'TCP 0.0.0.0:4005 0.0.0.0:0 LISTENING 45',
     request: () => assert.fail('Unexpected HTTP request') }), /Unique PID/);
+});
+
+test('reads the receipt only from the same package as the runtime badge', () => {
+  const pkg = app('customer').packageId;
+  const receipt = 'PAKSHO-QA-RECEIPT ' + ['1700000000000.' + 'b'.repeat(32), 'CUSTOMER', '42', code, app('customer').api].join(' ');
+  const dump = other => badge('customer').replace('</hierarchy>', '<node package="' + other +
+    '" text="' + receipt + '"/></hierarchy>');
+  const read = other => collectRuntimeBadge('serial', pkg, args => args[2] === 'get-serialno' ? 'serial' : dump(other));
+  assert.equal(read(pkg).connectionReceipt, receipt);
+  assert.equal(read(app('worker').packageId).connectionReceipt, undefined);
 });

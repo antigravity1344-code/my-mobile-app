@@ -31,9 +31,11 @@ function xmlText(value) {
 
 export function parseRuntimeBadge(xml, packageId) {
   const details = [];
+  const receipts = [];
   for (const [node] of xml.matchAll(/<node\b[^>]*>/g)) {
     if (node.match(/\bpackage="([^"]*)"/)?.[1] !== packageId) continue;
     const value = xmlText(node.match(/(?:^|\s)text="([^"]*)"/)?.[1] ?? '');
+    if (value.startsWith('PAKSHO-QA-RECEIPT ')) receipts.push(value);
     if (value.startsWith('نسخه: ') && value.includes('\nOTA:')) details.push(value);
   }
   if (details.length !== 1) throw Error('A unique expanded runtime badge for the foreground package was not found.');
@@ -48,6 +50,7 @@ export function parseRuntimeBadge(xml, packageId) {
       !/^وضعیت: بدون تغییر ثبت‌نشده$/m.test(badge)) throw Error('Runtime badge is missing clean bundle or update identity.');
 
   return {
+    ...(receipts.length === 1 ? { connectionReceipt: receipts[0] } : {}),
     packageId, bundleCommit, runtime, channel,
     bundleSource: mode === 'نسخهٔ داخل APK' ? 'embedded' : 'ota',
     updateId: mode === 'نسخهٔ داخل APK' ? null : updateId,

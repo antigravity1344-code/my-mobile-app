@@ -4,6 +4,7 @@ import * as Updates from 'expo-updates';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { describeSourceIdentity } from '../../config/buildIdentity';
 import { describeUpdateIdentity } from '../../config/updateIdentity';
+import { IsolatedConnectionReceipt } from './IsolatedConnectionReceipt';
 import { AppText as Text } from '../../theme/AppText';
 
 type IdentityRole = 'customer' | 'worker' | 'web-dashboard' | 'generic-app';
@@ -21,6 +22,8 @@ export function SourceIdentityBadge({ role, mode }: { role: IdentityRole; mode: 
         <Text style={styles.label} typographyRole="preserve">نسخه اجرا: {roleLabel} · {modeLabel} · {identity.shortCommit} · {identity.state}</Text>
       </Pressable>
       {expanded ? <Text selectable style={styles.details} typographyRole="preserve">{identity.details}\n{updateDetails}</Text> : null}
+      {expanded && mode === 'isolated-test' && (role === 'customer' || role === 'worker') ?
+        <IsolatedConnectionReceipt role={role} /> : null}
     </View>
   );
 }
