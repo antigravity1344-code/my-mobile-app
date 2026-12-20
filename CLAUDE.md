@@ -1,3 +1,7 @@
+# الزام مقدم — ۲۰ دسامبر ۲۰۲۶
+
+پیش از هر مأموریت `AGENTS.md` و `docs/PROJECT_GOVERNANCE.fa.md` را از main راه‌دور بخوان و اجرا کن. وضعیت‌ها و مسیرهای تاریخی این فایل را زنده احراز کن؛ push مستقیم main ممنوع و پذیرش مالک فقط طبق سیاست Release است.
+
 # راهنمای ایجنت‌های پروژه پاکشو
 
 **لینک مستقیم سند اصلی تحویل (برای همه ایجنت‌ها):** https://github.com/antigravity1344-code/my-mobile-app/blob/main/docs/PROJECT_HANDOFF.fa.md
