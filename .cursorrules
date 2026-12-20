@@ -1,5 +1,12 @@
 # Paksho — Cursor Bot Rules
 
+مرجع الزامی: `AGENTS.md` و `docs/PROJECT_GOVERNANCE.fa.md`، به‌ویژه سیاست مشترک ۲۰ دسامبر ۲۰۲۶. دستورهای تاریخی زیر فقط برای سابقه‌اند و اجرایی نیستند؛ مسیر، شاخه و SHA را ناظر تعیین و مجری احراز کند. push مستقیم main ممنوع؛ Metro فقط در محیط توسعه خصوصی مجاز و نه پذیرش مالک.
+
+<details>
+<summary>قوانین تاریخی (غیراجرایی)</summary>
+
+# Paksho — Cursor Bot Rules
+
 ## قانون اصلی (از ۲ آبان ۱۴۰۵)
 - شاخه کار: `main` (دیگر `ui/customer-home-redesign` نه).
 - پوشه واقعی: `C:\Users\mohammad\Desktop\my-mobile-app` — نه `my-mobile-app-ui`.
@@ -45,3 +52,5 @@ npx expo start --port 8081 --clear
 
 ## سند تصمیم‌ها (الزامی)
 - قبل از هر تغییر در کد، فایل docs/ARCHITECTURE_DECISIONS.md را بخوان و از آن پیروی کن. اگر تغییر با تصمیمی تناقض دارد، اول گزارش بده و بعد از تأیید مالک، سند را به‌روز کن.
+
+</details>
