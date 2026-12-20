@@ -4,6 +4,8 @@ alwaysApply: true
 ---
 
 # پاک‌شو: قواعد ایجنت
+
+**الزام مقدم:** `AGENTS.md` و `docs/PROJECT_GOVERNANCE.fa.md` (از جمله سیاست مشترک ۲۰ دسامبر) را از main راه‌دور بخوان. مسیر و وضعیت تاریخی پایین را زنده احراز کن؛ push مستقیم main و پذیرش Metro ممنوع است.
 - پروژه: C:\Users\King-PC\my-mobile-app. سند تحویل: docs/PROJECT_HANDOFF.fa.md. سندهای تاریخی را خط‌به‌خط نخوان.
 - adb در PATH نیست؛ از platform-tools داخل Android SDK صدایش بزن.
 - هر دستور با timeout ۶۰ ثانیه. دستور گیرکرده را رها کن و راه دیگر برو.
