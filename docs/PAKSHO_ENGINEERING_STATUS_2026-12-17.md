@@ -100,9 +100,9 @@
 - درخت محلی نسبت به محصول سه اصلاح کم دارد: ماه یک‌رقمی/اسلش جایگزین، درج اتمیک قرارداد، یادداشت بعدی سند OTA.
 
 ### ثبت پنج‌دقیقه‌ای
-وظیفه موجود `Paksho-Activity-Journal-5min` فعال است و هنوز `C:\PKOTA` را capture می‌کند. آخرین snapshot واقعی `2026-12-21T09-50Z` در ۲۱ دسامبر ۲۰۲۶ ساعت ۱۳:۲۲:۳۸ تهران است. علت توقف: Git پوشه تاریخی خراب است. LastTaskResult=0 گمراه‌کننده است چون publish با `waiting` و خروج ۰ برمی‌گردد. سازوکار منبع روی شاخه زیرساخت برای checkout سالم آماده شد؛ وظیفه زنده نصب یا retarget نشد و وظیفه موازی ساخته نشد.
+وضعیت جاری پس از retarget مالک در بخش «احراز ثبت پس از retarget مالک» پایین همین سند است. پیش از retarget، همان وظیفه `C:\PKOTA` را می‌خواند و آخرین snapshot واقعی `2026-12-21T09-50Z` در ۲۱ دسامبر ۲۰۲۶ ساعت ۱۳:۲۲:۳۸ تهران بود. LastTaskResult=0 در آن دوره موفقیت ثبت نبود.
 
-نقطه ادامه: بازبینی مالک برای retarget همان وظیفه به `candidate-0aa04be`. پذیرش Release از این گزارش حاصل نمی‌شود.
+نقطه ادامه: پذیرش Release از این گزارش حاصل نمی‌شود.
 
 ### محیط کاری یکتا و قواعد احراز هویت نسخه (۲۲ دسامبر ۲۰۲۶)
 `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` تنها محیط توسعه مجاز فعلی است. احراز با خود Git: HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، parent `6dfa541333573bd401247bd428beee3623c91101` (برابر مرجع محصول)؛ `.git` یک پوشه واقعی محلی، `--is-inside-work-tree=true`، `git worktree list` آن را worktree مستقل خودش نشان می‌دهد (به والد مفقود وصل نیست)، origin گیت‌هاب `antigravity1344-code/my-mobile-app`، درخت تمیز، بدون `core.worktree`.
@@ -117,3 +117,12 @@
 تنظیمات وظیفه زنده به `C:\Users\King-PC\Documents\Codex\paksho-journal-task-backup-20261222.xml` پشتیبان شد (هنوز `capture "C:\PKOTA"`). این نشست غیرelevated است، پس `Set-ScheduledTask` خطای `Access is denied, HRESULT 0x80070005` می‌دهد و وظیفه تغییر نکرد؛ همان گیت دسترسی قبلی. اسکریپت بازبینی‌شده `scripts/Retarget-PakshoJournal.ps1` (مخزن laptop-control) فقط مسیر capture همان وظیفه را به candidate می‌برد، fail-closed است و وظیفه موازی نمی‌سازد؛ مالک یک‌بار elevated اجرا می‌کند.
 
 علت شکست CI: گام‌های `shell: powershell` بدنه را در یک `.ps1` موقت می‌نوشتند و ExecutionPolicy (Restricted) ماشین بارگذاری آن را رد می‌کرد (`PSSecurityException`). راهکار محدود: چهار گام verify اکنون `shell: powershell -NoProfile -ExecutionPolicy Bypass -File "{0}"` دارند که فقط برای همان پردازهٔ فرزند bypass می‌کند. هیچ سیاست امنیتی ماشین/کاربر/سرویس تغییر نکرد. تأیید زنده: گام «parse PowerShell» که قبلاً شکست می‌خورد اکنون success است.
+
+### احراز ثبت پس از retarget مالک (۲۲ دسامبر ۲۰۲۶، ۲۱:۳۲–۲۱:۳۷ تهران)
+مالک همان وظیفه `Paksho-Activity-Journal-5min` را retarget کرد. capture اکنون `candidate-0aa04be` را می‌خواند. دو snapshot متوالی واقعی:
+- `2026-12-22T18-00Z` در `2026-12-22T18:02:37.664Z` (۲۱:۳۲:۳۷ تهران)، HEAD `0aa04be`، درخت تمیز.
+- `2026-12-22T18-05Z` در `2026-12-22T18:07:36.866Z` (۲۱:۳۷:۳۶ تهران)، همان HEAD.
+فاصله **۲۹۹٫۲۰۲ ثانیه**. شمار snapshot از ۹۹۸ به ۱۰۰۰ رسید. شیء diff خالی با هش منطبق سالم است.
+بازیابی: snapshot تازه در clone موقت مستقل candidate با خروج ۰ و HEAD/tree بدون تغییر. snapshot تاریخی `2026-12-21T09-50Z` در clone موقت `91656f6` شش فایل tracked محلی را برگرداند. مخزن‌های مبدأ دست نخوردند.
+هویت مرجع دوباره کنترل شد: HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، parent `6dfa541333573bd401247bd428beee3623c91101`. checkout کم‌عمق است؛ هویت با زنجیره SHA است نه نام شاخه.
+خطوط بالاتر که هنوز capture روی `C:\PKOTA` را ثبت کرده‌اند وضعیت پیش از retarget هستند.
