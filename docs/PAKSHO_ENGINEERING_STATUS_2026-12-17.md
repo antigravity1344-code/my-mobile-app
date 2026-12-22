@@ -103,3 +103,17 @@
 وظیفه موجود `Paksho-Activity-Journal-5min` فعال است و هنوز `C:\PKOTA` را capture می‌کند. آخرین snapshot واقعی `2026-12-21T09-50Z` در ۲۱ دسامبر ۲۰۲۶ ساعت ۱۳:۲۲:۳۸ تهران است. علت توقف: Git پوشه تاریخی خراب است. LastTaskResult=0 گمراه‌کننده است چون publish با `waiting` و خروج ۰ برمی‌گردد. سازوکار منبع روی شاخه زیرساخت برای checkout سالم آماده شد؛ وظیفه زنده نصب یا retarget نشد و وظیفه موازی ساخته نشد.
 
 نقطه ادامه: بازبینی مالک برای retarget همان وظیفه به `candidate-0aa04be`. پذیرش Release از این گزارش حاصل نمی‌شود.
+
+### محیط کاری یکتا و قواعد احراز هویت نسخه (۲۲ دسامبر ۲۰۲۶)
+`C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` تنها محیط توسعه مجاز فعلی است. احراز با خود Git: HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، parent `6dfa541333573bd401247bd428beee3623c91101` (برابر مرجع محصول)؛ `.git` یک پوشه واقعی محلی، `--is-inside-work-tree=true`، `git worktree list` آن را worktree مستقل خودش نشان می‌دهد (به والد مفقود وصل نیست)، origin گیت‌هاب `antigravity1344-code/my-mobile-app`، درخت تمیز، بدون `core.worktree`.
+
+قواعد احراز هویت نسخه (لازم‌الاجرا پیش از هر ساخت/نصب/تحویل):
+- نام شاخه، آیکون، یا نصب موفق اثبات نسخه نیست؛ فقط زنجیره SHA + مسیر + درخت تمیز + remote رسمی.
+- محیط کاری باید HEAD برابر `0aa04be`، درخت تمیز، و remote رسمی `antigravity1344-code/my-mobile-app` داشته باشد.
+- `C:\PKOTA` هدف توسعه یا capture نیست؛ ابزارها آن را fail-closed رد می‌کنند.
+- درخت مرجع `91656f6` و درخت verify محیط توسعه نیستند؛ سه اصلاح محصول در `91656f6` نیست و وارد نامزد نمی‌شود.
+
+### retarget آماده و علت شکست PowerShell در CI (۲۲ دسامبر ۲۰۲۶)
+تنظیمات وظیفه زنده به `C:\Users\King-PC\Documents\Codex\paksho-journal-task-backup-20261222.xml` پشتیبان شد (هنوز `capture "C:\PKOTA"`). این نشست غیرelevated است، پس `Set-ScheduledTask` خطای `Access is denied, HRESULT 0x80070005` می‌دهد و وظیفه تغییر نکرد؛ همان گیت دسترسی قبلی. اسکریپت بازبینی‌شده `scripts/Retarget-PakshoJournal.ps1` (مخزن laptop-control) فقط مسیر capture همان وظیفه را به candidate می‌برد، fail-closed است و وظیفه موازی نمی‌سازد؛ مالک یک‌بار elevated اجرا می‌کند.
+
+علت شکست CI: گام‌های `shell: powershell` بدنه را در یک `.ps1` موقت می‌نوشتند و ExecutionPolicy (Restricted) ماشین بارگذاری آن را رد می‌کرد (`PSSecurityException`). راهکار محدود: چهار گام verify اکنون `shell: powershell -NoProfile -ExecutionPolicy Bypass -File "{0}"` دارند که فقط برای همان پردازهٔ فرزند bypass می‌کند. هیچ سیاست امنیتی ماشین/کاربر/سرویس تغییر نکرد. تأیید زنده: گام «parse PowerShell» که قبلاً شکست می‌خورد اکنون success است.
