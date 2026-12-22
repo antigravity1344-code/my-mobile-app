@@ -74,3 +74,32 @@
 - ابزار ساخت: مسیر build-fixed-reference به Gradle Release با SHA ثابت، checkout detached/pristine، بررسی بایت tracked، plan ثابت نقش و مجوز امضاشده Ed25519 وصل شده؛ build output فقط unaccepted. کلید عمومی مالک ثبت نشده و build جدید عمداً بسته است. پذیرش نامزد ثابت فقط مسیر reference با buildAttestation امضاشده هر دو APK را قبول می‌کند؛ legacy CLI رد می‌شود. پنج آزمون جدید Node24 روی میزبان موفق؛ امضای مخدوش، مجوز منقضی/نقش اشتباه، کامیت نادرست، خروجی نامنطبق و دورزدن legacy رد شدند. هیچ Gradle build یا APK تولید نشد؛ تست boundary قبل از build است، نه آزمون واقعی بسته نهایی. 
 - protection/PR #51: هنوز امکان تنظیم Required Checks از اتصال موجود اثبات نشده؛ کلید عمومی و workflow روی شاخه محافظت‌شده و دسترسی امضا باید تحت اختیار مستقل مالک باشد. اجرای مستقیم Gradle روی checkout تاریخی ممکن است، ولی مسیر جدید بدون attestation نمی‌پذیرد. هیچ ادعای غیرقابل دور زدن مطلق نیست.
 - launcher و regression: هویت DB فعال متصل به PID همچنان شاهد مستقل لازم دارد. pinned APK دارای OTA auto-load است؛ gate فقط embedded را می‌پذیرد، اما ممانعت سمت خود اپ/سرور از همه درخواست‌های نسخه اشتباه به تغییر محصول و مجوز جداگانه نیاز دارد. نامزد 0aa04be تغییر نکرد. تصاویر مورد تأیید و آزمون گوشی باز.
+
+## ۲۲ دسامبر ۲۰۲۶ — بازیابی، نسخه مرجع، پشتیبان و ثبت پنج‌دقیقه‌ای
+مرجع محصول `0aa04be1d1e0ce0e800e929475d8995fa72f4d31` تغییر نکرد. کد محصول تغییر نکرد. APK ساخته نشد. OTA و فروشگاه بررسی نشدند. `C:\PKOTA` و پشتیبان‌ها حذف نشدند.
+
+### تعیین تکلیف مسیر
+| نقش | مسیر | وضعیت احرازشده |
+|---|---|---|
+| پوشه تاریخی آسیب‌دیده | `C:\PKOTA` | `.git` به worktree مفقود `PAKSHO_TEST_ONLY_20261211` اشاره می‌کند؛ Git: `fatal: not a git repository: (NULL)` |
+| مخزن مستقل بازیابی‌شده | `C:\Users\King-PC\Documents\Codex\paksho-pkota-independent-20261222` | HEAD `91656f6bb3d01795b2e1bae4b2abd93f4b90f92c`؛ شش فایل محتوایی محلی به‌علاوه CRLF دو اسکریپت؛ `staging-data/` و `verification/` ثبت‌نشده |
+| محیط مستقل نسخه مرجع | `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` | detached تمیز `0aa04be` |
+| محیط مناسب ادامه توسعه | `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` | detached تمیز `0aa04be`؛ origin گیت‌هاب |
+
+`C:\Users\King-PC\Desktop\my-mobile-app` روی `main` کهنه و dirty است. `C:\Users\King-PC\my-mobile-app` روی شاخه آرشیوی است. هیچ‌کدام مرجع یا ادامه توسعه نیستند.
+
+### پشتیبان
+- درخت خصوصی: `C:\Users\King-PC\Documents\Codex\paksho-pkota-protect-20261222\tree`
+- بسته: `C:\Users\King-PC\Documents\Codex\2026-12-16\new-chat-5\paksho-recovery-backup\pkota.bundle`
+- دفتر وقایع محلی: `C:\Users\King-PC\Documents\Codex\paksho-recovery-event-log-20261222.fa.md`
+
+### آزمون‌های ثبت‌شده همین بازیابی
+- هویت `0aa04be` در checkout مرجع تأیید شد.
+- آزمون متمرکز درخت محلی: تاریخ تولد ۱۱/۱۱، قرارداد ۸/۸.
+- آزمون متمرکز درخت مرجع: تاریخ تولد ۱۵/۱۵، قرارداد ۸/۸.
+- درخت محلی نسبت به محصول سه اصلاح کم دارد: ماه یک‌رقمی/اسلش جایگزین، درج اتمیک قرارداد، یادداشت بعدی سند OTA.
+
+### ثبت پنج‌دقیقه‌ای
+وظیفه موجود `Paksho-Activity-Journal-5min` فعال است و هنوز `C:\PKOTA` را capture می‌کند. آخرین snapshot واقعی `2026-12-21T09-50Z` در ۲۱ دسامبر ۲۰۲۶ ساعت ۱۳:۲۲:۳۸ تهران است. علت توقف: Git پوشه تاریخی خراب است. LastTaskResult=0 گمراه‌کننده است چون publish با `waiting` و خروج ۰ برمی‌گردد. سازوکار منبع روی شاخه زیرساخت برای checkout سالم آماده شد؛ وظیفه زنده نصب یا retarget نشد و وظیفه موازی ساخته نشد.
+
+نقطه ادامه: بازبینی مالک برای retarget همان وظیفه به `candidate-0aa04be`. پذیرش Release از این گزارش حاصل نمی‌شود.
