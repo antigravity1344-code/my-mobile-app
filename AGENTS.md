@@ -85,7 +85,7 @@
 
 ## تعیین تکلیف مسیر پس از بازیابی — ۲۲ دسامبر ۲۰۲۶
 این بخش بر مسیرهای تاریخی بالا مقدم است. مرجع محصول همان `0aa04be1d1e0ce0e800e929475d8995fa72f4d31` است و تغییر نکرده.
-- پوشه تاریخی آسیب‌دیده: `C:\PKOTA`. Git خراب است (`fatal: not a git repository: (NULL)`). حذف، تعمیر یا نوشتن در آن ممنوع است.
+- پوشه تاریخی آسیب‌دیده: `C:\PKOTA`. Git خراب است (`fatal: not a git repository: (NULL)`). تعمیر یا نوشتن در آن ممنوع است. حذف فقط طبق تصمیم مالک در ۲۳ دسامبر و پس از کنترل‌های `docs/FOLDER_DISPOSITION_2026-12-23.fa.md` مجاز است.
 - مخزن مستقل بازیابی‌شده: `C:\Users\King-PC\Documents\Codex\paksho-pkota-independent-20261222` روی `91656f6` با فایل‌های محلی. این درخت نامزد محصول نیست.
 - محیط مستقل نسخه مرجع: `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` روی detached تمیز `0aa04be`. آن را تمیز نگه دار.
 - محیط مناسب ادامه توسعه: `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` روی detached تمیز `0aa04be` با origin گیت‌هاب.

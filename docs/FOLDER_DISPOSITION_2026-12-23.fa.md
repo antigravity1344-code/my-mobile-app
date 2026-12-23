@@ -1,94 +1,81 @@
 # تعیین تکلیف پوشه‌های پاک‌شو — ۲۳ دسامبر ۲۰۲۶
 
-این سند مسیر واحد توسعه و وضعیت آرشیو را ثبت می‌کند. ۲۳ دسامبر ۲۰۲۶ به دستور مالک **۹ پوشه به آرشیو منتقل شد و ۳ پوشهٔ فهرست‌شده سر جایشان ماندند**. هیچ پوشه‌ای حذف نشد. حذف هر پوشه فقط با حفظ کامل اطلاعات منحصربه‌فرد و تأیید جداگانهٔ مالک مجاز است.
+تصمیم مالک (۲۳ دسامبر): فقط یک مسیر توسعه فعال بماند و checkoutهای قدیمی **پس از حفاظت اطلاعات** حذف شوند. آرشیو و پشتیبان‌های محافظت‌شده حذف نمی‌شوند.
 
-## مسیر واحد توسعه و هویت نسخه
+**نتیجه:** ۱۱ checkout بازنشسته حذف شد. ۴ checkout باقی ماند، چون کنترل «نبود ارجاع فعال» را نگذراند.
 
-- مسیر معتبر ادامه توسعه: `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be`
-- HEAD: `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`
-- tree: `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`
-- parent روی GitHub: `6dfa541333573bd401247bd428beee3623c91101`
-- درخت تمیز، detached، origin رسمی `https://github.com/antigravity1344-code/my-mobile-app.git`
-- checkout کم‌عمق است؛ هویت با زنجیره SHA و درخت تمیز اثبات می‌شود، نه با نام شاخه.
-- مرجع محصول جدا از HEAD شاخه `main` است و همان `0aa04be` می‌ماند.
+## مسیر واحد توسعه
 
-محیط مستقل احراز مرجع، جدا از توسعه: `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` روی detached تمیز `0aa04be`.
+- `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be`
+- HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، detached و تمیز
+- مرجع محصول همان `0aa04be` است و تغییر نکرد.
 
-**وابستگی مهم:** `node_modules` محیط احراز مرجع یک junction به `...\Documents\Codex\paksho-pkota-independent-20261222\node_modules` است. مخزن بازیابی مستقل را جابه‌جا نکنید.
+## حذف‌شده‌ها (۱۱ مورد)
 
-## منتقل‌شده‌ها: مسیر قبلی و جدید
+`ARCHIVE` یعنی `C:\Users\King-PC\Paksho-Development-Archive\retired-checkouts-20261223` (محل میانی انتقال).
 
-مقصد: `C:\Users\King-PC\Paksho-Development-Archive\retired-checkouts-20261223` (در جدول: `ARCHIVE`).
-
-| مسیر قبلی | مسیر جدید | HEAD | فایل پیش از انتقال |
-|---|---|---|---|
-| `C:\PKOTA-SERVER-995107` | `ARCHIVE\PKOTA-SERVER-995107` | Git خراب | 659 |
-| `C:\Users\King-PC\AppData\Local\PakshoRecovery\review-49847259776-1` | `ARCHIVE\review-49847259776-1` | Git خراب | 50903 |
-| `C:\pkdev` | `ARCHIVE\pkdev` | `b6600a1` | 2464 |
-| `C:\pkdocs-dev` | `ARCHIVE\pkdocs-dev` | `54a8447` | 1383 |
-| `C:\Users\King-PC\my-mobile-app-identity-docs-20261210` | `ARCHIVE\my-mobile-app-identity-docs-20261210` | `d065474` | 51561 |
-| `C:\Users\King-PC\paksho-otp-staging-8e257cf` | `ARCHIVE\paksho-otp-staging-8e257cf` | `8e257cf` | 1844 |
-| `C:\Users\King-PC\cleaning-mobile` | `ARCHIVE\cleaning-mobile` | `71c09c6` | 128857 |
-| `C:\Users\King-PC\paksho-security-b67cf23` | `ARCHIVE\paksho-security-b67cf23` | `2cc28dd` | 51581 |
-| `C:\Users\King-PC\paksho-security-phase3-2cc28dd` | `ARCHIVE\paksho-security-phase3-2cc28dd` | `7d35a4c` | 50884 |
-
-- هر انتقال با `[System.IO.Directory]::Move` روی همان درایو انجام شد (rename، بدون کپی و حذف).
-- مانیفست پیش از انتقال (تعداد فایل، بایت، HEAD و اثر `git status` هر پوشه): `ARCHIVE\_pre-move-manifest.json`.
-- تطبیق پس از انتقال: HEAD و اثر `git status` هر ۹ پوشه برابر است. فایل و بایت `pkdev`، identity-docs و OTP staging با `robocopy /L` دقیقاً برابر مانیفست است. دو checkout امنیتی ۵۴ بایت بیشتر دارند، چون `git worktree repair` مسیر تازه را در فرادادهٔ Git نوشته است.
-- بعضی مسیرهای داخل آرشیو از ۲۶۰ نویسه بلندترند. ابزارهای قدیمی ویندوز آن‌ها را نمی‌شمارند؛ برای شمارش `robocopy /L` به کار ببرید.
-- `git worktree repair` برای سه worktree مخزن `my-mobile-app`، worktree دسکتاپ و worktree امنیتی اجرا شد. `git worktree prune` اجرا نشود.
-- junction `ARCHIVE\pkdocs-dev\node_modules` هنوز به `C:\pkdev\node_modules` اشاره می‌کند و تا بازگردانی کار نمی‌کند. مقصد junction `pkdev` (در `%TEMP%\paksho-ui-a77ff96`) در دسترس نیست؛ junction OTP staging (به دسکتاپ) برقرار است.
-
-## منتقل‌نشده‌ها و علت
-
-| مسیر | علت | کار لازم |
+| مسیر حذف‌شده | مسیر اولیه | شناسه آرشیو |
 |---|---|---|
-| `C:\Users\King-PC\Desktop\my-mobile-app` (با `my-cleaning-site` داخل آن) | ویندوز انتقال را رد کرد: پوشه در حال استفاده است. Cursor دو worker آن را دوباره راه می‌اندازد. | مالک Cursor را کامل ببندد (یا این workspaceها را از workerها بردارد)، سپس دستور پایین اجرا شود. |
-| `C:\PKOTA` | `android\keystore.properties` دارد (تنظیم امضای محرمانه). | تأیید صریح مالک برای جابه‌جایی. |
-| `C:\Users\King-PC\my-mobile-app` | `android\keystore.properties` دارد (تنظیم امضای انتشار). | تأیید صریح مالک برای جابه‌جایی. |
+| `ARCHIVE\cleaning-mobile` | `C:\Users\King-PC\cleaning-mobile` | `cleaning-mobile` |
+| `ARCHIVE\my-mobile-app-identity-docs-20261210` | `C:\Users\King-PC\my-mobile-app-identity-docs-20261210` | همان نام |
+| `ARCHIVE\paksho-otp-staging-8e257cf` | `C:\Users\King-PC\paksho-otp-staging-8e257cf` | همان نام |
+| `ARCHIVE\paksho-security-b67cf23` | `C:\Users\King-PC\paksho-security-b67cf23` | همان نام |
+| `ARCHIVE\paksho-security-phase3-2cc28dd` | `C:\Users\King-PC\paksho-security-phase3-2cc28dd` | همان نام |
+| `ARCHIVE\pkdev` | `C:\pkdev` | `pkdev` |
+| `ARCHIVE\pkdocs-dev` | `C:\pkdocs-dev` | `pkdocs-dev` |
+| `ARCHIVE\PKOTA-SERVER-995107` | `C:\PKOTA-SERVER-995107` | همان نام |
+| `ARCHIVE\review-49847259776-1` | `...\PakshoRecovery\review-49847259776-1` | همان نام |
+| `C:\PKGOV` | همان | `PKGOV` |
+| `C:\Users\King-PC\Desktop\PAKSHO_EXPO_CONFIG_REVIEW_20261212` | همان | همان نام |
 
-فایل‌های کلید امضا که این دو تنظیم به آن‌ها اشاره می‌کنند بیرون از این پوشه‌ها هستند و دست نخوردند. محتوای هیچ رمزی خوانده یا چاپ نشد.
+## باقی‌مانده‌ها (حذف نشدند)
 
-سایر پوشه‌های داخل `PakshoRecovery` (غیر از `review-49847259776-1` و candidate) جداگانه تعیین تکلیف نشده‌اند و دست نخوردند؛ یکی از آن‌ها پوشهٔ پشتیبان است. `my-cleaning-site` مخزن سایت تبلیغاتی پاک‌شو است، نه پروژه فروشگاه.
+| مسیر | کنترلی که رد شد |
+|---|---|
+| `C:\Users\King-PC\my-mobile-app` | worker فعال Cursor |
+| `C:\Users\King-PC\Desktop\my-mobile-app` (با `my-cleaning-site`) | workerهای فعال Cursor؛ ویندوز هم جابه‌جایی آن را به‌علت «در حال استفاده» رد کرد |
+| `C:\PKOTA` | worker فعال Cursor؛ `node_modules` پوشه `Documents\Codex\2026-12-16\new-chat-5\paksho-code-audit` به آن junction است |
+| `...\Documents\Codex\paksho-integration-docs-20261222` | worker فعال Cursor |
 
-انتقال بعدی دسکتاپ (پس از بستن Cursor، در PowerShell):
+این چهار مورد هم آرشیو شده‌اند و آزمایش بازیابی را گذرانده‌اند. Cursor workerهای متوقف‌شده را دوباره راه می‌اندازد. ثبت آن‌ها در تنظیم Cursor تغییر داده نشد.
+
+**کار مالک:** این چهار workspace را از workerهای Cursor بردارید. سپس اجرا شود:
 
 ```powershell
-$a='C:\Users\King-PC\Paksho-Development-Archive\retired-checkouts-20261223'
-[System.IO.Directory]::Move('C:\Users\King-PC\Desktop\my-mobile-app', "$a\Desktop-my-mobile-app")
-git -C "$a\Desktop-my-mobile-app" worktree repair "$a\paksho-otp-staging-8e257cf"
+$a='C:\Users\King-PC\Paksho-Development-Archive\retired-checkouts-cas-20261223'
+node "$a\delete-verified.cjs" PKOTA my-mobile-app Desktop-my-mobile-app paksho-integration-docs-20261222
 ```
 
-پس از آن junction `node_modules` در OTP staging تا بازگردانی کار نمی‌کند.
+اسکریپت اگر پوشه از زمان آرشیو تغییر کرده باشد، فرایندی به آن ارجاع دهد یا قفل باشد، حذف نمی‌کند. در صورت تغییر، ابتدا `node "$a\paksho-archive.cjs" backup <شناسه>` و `node "$a\restore-test.cjs" <شناسه>` اجرا شود.
 
-## روش بازگردانی
+## آرشیو محافظت‌شده
 
-1. مسیر قبلی نباید وجود داشته باشد.
-2. `[System.IO.Directory]::Move('<مسیر جدید>', '<مسیر قبلی>')`
-3. برای worktreeها پیوند Git را ترمیم کنید:
-   - `pkdev`، `pkdocs-dev`، identity-docs: `git -C C:\Users\King-PC\my-mobile-app worktree repair <مسیر قبلی>`
-   - OTP staging: `git -C C:\Users\King-PC\Desktop\my-mobile-app worktree repair C:\Users\King-PC\paksho-otp-staging-8e257cf`
-   - امنیت: هر دو پوشه را برگردانید، سپس `git -C C:\Users\King-PC\paksho-security-b67cf23 worktree repair C:\Users\King-PC\paksho-security-phase3-2cc28dd`
+`C:\Users\King-PC\Paksho-Development-Archive\retired-checkouts-cas-20261223` (دسترسی فقط مالک، SYSTEM و Administrators؛ خارج از GitHub)
 
-## اثرات جانبی
+- ۱۵ پوشه؛ ۲۶۶۶ فایل یکتا با SHA-256 (حدود ۱٫۰ گیگابایت)؛ مانیفست هر پوشه در `manifests`.
+- شامل `.git` کامل (کامیت، شاخه، stash، reflog)، فایل‌های تغییرکرده، ثبت‌نشده، مخفی و ignored از جمله `.env` و خروجی‌های APK.
+- **کنار گذاشته‌شده (قابل تولید دوباره):** `node_modules`، `.gradle`، `.cxx` و در `android\...\build` پوشه‌های `intermediates`، `tmp`، `generated` و `kotlin`.
+- آزمایش بازیابی هر ۱۵ مورد موفق: هش تک‌تک فایل‌ها برابر؛ برای مخزن‌ها HEAD، refها، stash، `git status` و خروجی `fsck` برابر مبدأ (`restore-test-results.json`). مخزن دسکتاپ از پیش یک `origin/HEAD` خراب داشت و همان وضع حفظ شده است.
+- پیش از حذف هر پوشه، مبدأ دوباره فایل‌به‌فایل با آرشیو تطبیق داده شد (`deletion-log.json`).
+- پس از حذف، هش همهٔ blobها دوباره بررسی شد: بدون خرابی.
+- `keystore.properties` دو پوشه جداگانه در `keystore-properties` هم نگه داشته شد؛ هش قبل و بعد برابر. فایل‌های کلید `.jks` و `.p12` بیرون از checkoutها و بدون تغییرند. هیچ محتوای محرمانه‌ای چاپ یا به GitHub فرستاده نشد.
+- بستهٔ قبلی `folder-disposition-20261223` (bundle چهار کامیت دسکتاپ و patchها) هم حفظ شده است.
+- worktreeهایی که مخزن اصلی‌شان (`PAKSHO_TEST_ONLY_20261211`) از پیش مفقود بود (`PKOTA`، `PKGOV` و سه مورد دیگر) فقط به‌صورت فایل حفظ شده‌اند.
 
-- چهار worker پوشه‌های قدیمی (`my-mobile-app`، دسکتاپ، سایت داخل دسکتاپ و `C:\PKOTA`) متوقف شدند، ولی Cursor آن‌ها را دوباره راه انداخت. توقف پایدار نیاز به اقدام مالک در Cursor دارد.
-- برای آزادکردن پوشهٔ دسکتاپ یک بار `adb kill-server` اجرا شد؛ سرور adb دوباره بالا آمد. قفل پوشه با آن رفع نشد.
+**بازیابی:** `node "$a\paksho-archive.cjs" restore <شناسه> <مسیر خالی>`. مسیر مبدأ هنگام آرشیو در `manifests\<شناسه>.json` است. برای worktree، مخزن اصلی را هم برگردانید و `git worktree repair` اجرا کنید. junctionها در مانیفست ثبت‌اند و بازسازی نمی‌شوند.
 
-## اطلاعات منحصربه‌فرد حفظ‌شده پیش از انتقال
+**ریسک:** این آرشیو فعلاً تنها یک نسخه روی همین دیسک است. نسخه دوم روی رسانه مستقل لازم است.
 
-نسخهٔ خصوصی خارج از GitHub در `C:\Users\King-PC\Paksho-Development-Archive\folder-disposition-20261223`:
+## پوشه‌هایی که checkout بازنشسته نیستند و دست نخوردند
 
-- بستهٔ چهار کامیت دسکتاپ که روی GitHub نیستند: `af3c93a`، `1272017`، `2053f2b`، `3f3de2d`. بازیابی آزمایشی موفق. SHA-256 بسته: `4CD6B1B67AAC6512B6F693D83B04FCFC375E25BE68E9B6EBDA00B802DE1832A6`
-- patch فایل‌های tracked تغییرکرده در `patches-utf8` (پوشهٔ `patches` با کدگذاری UTF-16 قابل اعمال نیست)
-- کپی شواهد تصویری/لاگ ثبت‌نشدهٔ پوشه قرنطینه
-- `.env` و کلیدها کپی نشدند؛ `.env`های داخل هر پوشه همراه همان پوشه می‌مانند.
+- محیط‌های فعال: `paksho-0aa04be-verify-20261222` (مرجع احراز)، `paksho-pkota-independent-20261222` (`node_modules` مرجع احراز به آن junction است)، `paksho-pr64-publish-20261223` (انتشار همین مستندات).
+- پشتیبان و انتشار: `paksho-backups`، `Paksho-Safety-Backups`، `paksho-snapshot-20261121`، `paksho-sync-backup-20261117-155905`، `PakshoPrivateBackups`، `Paksho-Release-Archive`، `Paksho-APK-Archive`، `Paksho-Activity-Archive`، `Paksho-Journal-Exchange`، `paksho-secrets`، `Paksho-release-key`، `Paksho-Diagnostics`، `PakshoProxy`.
+- پوشه‌های غیر Git که بررسی محتوایی کامل نشده‌اند: سایر زیرپوشه‌های `PakshoRecovery`، پوشه‌های تاریخ‌دار `Documents\Codex\2026-*`، `paksho-local-*`، `paksho-pkota-protect-20261222`، `C:\Paksho-Isolated-Verified-995107`، پوشه‌های APK/آزمون روی Desktop و پوشه‌های موقت `%TEMP%\paksho-*`.
+- خود `C:\Users\King-PC` یک مخزن Git محلی است؛ دست نخورد.
 
-## سلامت پس از انتقال
+## سلامت پس از حذف
 
-- candidate: HEAD `0aa04be`، tree `e943950`، درخت تمیز.
-- محیط احراز مرجع: `0aa04be`، تمیز، `node_modules` در دسترس.
+- candidate و مرجع احراز: `0aa04be`، تمیز، `git fsck` بدون خطا.
 - runner `actions.runner.antigravity1344-code-laptop-control.LENOVO-YOGA370`: Running.
-- ثبت پنج‌دقیقه‌ای: snapshot `2026-12-23T01-55Z` (پس از انتقال) HEAD `0aa04be` و درخت تمیز؛ نتیجهٔ وظیفه ۰.
-
-پوشه‌های عملیاتی که سر جایشان می‌مانند: `paksho-backups`، `Paksho-Release-Archive`، `Paksho-Activity-Archive`، `Paksho-Journal-Exchange`، `PakshoProxy`، `paksho-secrets`، `Documents\Paksho-release-key`.
+- ثبت پنج‌دقیقه‌ای: snapshotهای `02-10Z` و `02-15Z` با HEAD `0aa04be` و درخت تمیز.
+- **ایراد مستقل و ازپیش‌موجود:** `Paksho Backup Pull` با کد ۱ تمام می‌شود. `pull.log` دست‌کم از ۱۹ دسامبر می‌نویسد `no daily backup found on server`. آخرین پشتیبان دریافتی `daily-20261217` است. باید جداگانه پیگیری شود.
