@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadowNav, type } from '../../theme/customerHome';
 import {
@@ -8,6 +8,7 @@ import {
   IconTabUser,
   IconTabCalendar,
 } from './icons/CustomerIcons';
+import { AppText as Text } from '../../theme/AppText';
 
 export type WorkerTab = 'home' | 'new_orders' | 'my_jobs' | 'support' | 'profile';
 
@@ -62,14 +63,14 @@ export function WorkerTabBar({ active, onChange, newOrdersBadge }: Props) {
                 <TabIcon tab={tab.key} color={color} active={selected} />
                 {badge ? (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText} numberOfLines={1}>{badge}</Text>
+                    <Text style={styles.badgeText} numberOfLines={1} typographyRole="preserve">{badge}</Text>
                   </View>
                 ) : null}
               </View>
               <Text
                 style={[styles.label, selected ? styles.labelActive : styles.labelIdle]}
                 numberOfLines={1}
-              >
+               typographyRole="preserve">
                 {tab.label}
               </Text>
             </Pressable>

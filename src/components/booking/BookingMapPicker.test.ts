@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppText } from '../../theme/AppText';
 
 const harness = vi.hoisted(() => {
   type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
@@ -63,7 +64,7 @@ function nodes(tree: unknown): Node[] {
 }
 function button(tree: unknown, label: string) {
   const match = nodes(tree).find(node => node.type === 'Pressable' &&
-    (node.props.accessibilityLabel === label || nodes(node.props.children).some(child => child.type === 'Text' && child.props.children === label)));
+    (node.props.accessibilityLabel === label || nodes(node.props.children).some(child => (child.type === AppText || child.type === 'Text') && child.props.children === label)));
   if (!match) throw new Error('Missing button: ' + label);
   return match.props;
 }
@@ -191,7 +192,7 @@ describe('persistent manual location picker', () => {
     images.forEach(n=>(n.props.onLoad as ()=>void)());
     (images[0].props.onError as ()=>void)();
     tree = render();
-    expect(nodes(tree).some(n=>n.type==='Text' && n.props.children==='بارگیری نقشه کامل نشد.')).toBe(true);
+    expect(nodes(tree).some(n=>(n.type===AppText || n.type==='Text') && n.props.children==='بارگیری نقشه کامل نشد.')).toBe(true);
     (button(tree,'نمایش نقشه با جزئیات کمتر').onPress as ()=>void)();
     tree = render();
     expect(nodes(tree).filter(n=>n.type==='Image').every(n=>(n.props.source as {uri:string}).uri.includes('/15/'))).toBe(true);
@@ -240,7 +241,7 @@ describe('persistent manual location picker', () => {
     tree = render();
     nodes(tree).filter(n=>n.type==='Image').forEach(n=>(n.props.onError as ()=>void)());
     tree = render();
-    expect(nodes(tree).some(n=>n.type==='Text' && n.props.children==='انتخاب دوباره از مرکز تهران')).toBe(false);
+    expect(nodes(tree).some(n=>(n.type===AppText || n.type==='Text') && n.props.children==='انتخاب دوباره از مرکز تهران')).toBe(false);
   });
 
   it('keeps an unavailable map open with a clear fallback until the user cancels', async () => {
@@ -250,7 +251,7 @@ describe('persistent manual location picker', () => {
     render(); await flush();
     const tree = render();
     expect(nodes(tree).find(n=>n.type==='Modal')?.props.visible).toBe(true);
-    expect(nodes(tree).some(n=>n.type==='Text' && String([n.props.children].flat(Infinity).join('')).includes('نقشه در این سرور در دسترس نیست'))).toBe(true);
+    expect(nodes(tree).some(n=>(n.type===AppText || n.type==='Text') && String([n.props.children].flat(Infinity).join('')).includes('نقشه در این سرور در دسترس نیست'))).toBe(true);
     expect(button(tree,'تأیید موقعیت').disabled).toBe(true);
     expect(props.onClose).not.toHaveBeenCalled();
     (button(tree,'انصراف').onPress as ()=>void)();

@@ -4,7 +4,6 @@ import { previewActive } from './previewRuntime';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   Pressable,
   StyleSheet,
@@ -13,7 +12,7 @@ import {
   BackHandler,
   Alert,
   TextInput,
-  Keyboard,
+  Keyboard
 } from 'react-native';
 import {
   Briefcase,
@@ -51,6 +50,7 @@ import { WorkerIncomeReportNativePanel } from './WorkerIncomeReportNativePanel';
 import { WorkerWalletNativePanel } from './WorkerWalletNativePanel';
 import { WorkerAvailableOrderCard, WorkerAvailableOrderDetails } from './WorkerAvailableOrder';
 import { installWorkerContentBackNavigation, type WorkerContentBackRef } from './workerBackNavigation';
+import { AppText as Text } from '../../theme/AppText';
 
 export type SpecialistCategory = 'all' | 'cleaner' | 'hourly_laborer' | 'painter' | 'sofa_cleaner';
 
@@ -304,33 +304,33 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
       <View key={order.id} style={[styles.orderCard, active ? styles.myJobCard : styles.historyCard]}>
         <View style={styles.cardTop}>
           <View style={badgeStyleFor(tone)}>
-            <Text style={badgeTextStyleFor(tone)}>{workerStatusLabel(order.status)}</Text>
+            <Text style={badgeTextStyleFor(tone)} typographyRole="preserve">{workerStatusLabel(order.status)}</Text>
           </View>
           <View style={styles.titleArea}>
-            <Text style={styles.serviceTitle}>{order.serviceTitle}</Text>
+            <Text style={[styles.serviceTitle, { alignSelf: 'stretch' }]} typographyRole="heading">{order.serviceTitle}</Text>
           </View>
         </View>
 
         <View style={styles.infoRow}>
           <MapPin size={16} color={active ? '#059669' : '#94a3b8'} />
           {active ? (
-            <Text style={styles.infoText}>
-              {order.district ? <Text style={styles.boldText}>{order.district}: </Text> : null}
+            <Text style={styles.infoText} typographyRole="preserve">
+              {order.district ? <Text style={styles.boldText} typographyRole="preserve">{order.district}: </Text> : null}
               {order.address || 'بدون آدرس'}
             </Text>
           ) : (
-            <Text style={styles.infoText}>{order.district || 'محدوده نامشخص'}</Text>
+            <Text style={styles.infoText} typographyRole="preserve">{order.district || 'محدوده نامشخص'}</Text>
           )}
         </View>
         {active && order.orderLocation ? <OrderLocationButton point={order.orderLocation} /> : null}
 
         <View style={styles.infoRow}>
           <Clock size={16} color={active ? '#059669' : '#94a3b8'} />
-          <Text style={styles.infoText}>{order.date} | {order.timeSlot}</Text>
+          <Text style={styles.infoText} typographyRole="preserve">{order.date} | {order.timeSlot}</Text>
         </View>
 
         {order.status === 'CANCEL_REQUESTED' ? (
-          <Text style={styles.noteText}>درخواست لغو این سفارش در حال بررسی است. تا پایان بررسی کار را ادامه ندهید.</Text>
+          <Text style={styles.noteText} typographyRole="paragraph">درخواست لغو این سفارش در حال بررسی است. تا پایان بررسی کار را ادامه ندهید.</Text>
         ) : null}
 
         {canCallWorkerCustomer(order.status, order.phone) ? (
@@ -340,16 +340,16 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
               style={styles.callButton}
             >
               <Phone size={16} color="#fff" />
-              <Text style={styles.callButtonText}>تماس با مشتری ({toPersianDigits(order.phone || '')})</Text>
+              <Text style={styles.callButtonText} typographyRole="preserve">تماس با مشتری ({toPersianDigits(order.phone || '')})</Text>
             </Pressable>
           </View>
         ) : null}
 
-        {order.publicTierBadge ? <Text style={styles.noteText}>سطح مشتری: {order.publicTierBadge.label}</Text> : null}
-        {order.publicTierBadge?.summary ? <Text style={styles.noteText}>{order.publicTierBadge.summary}</Text> : null}
+        {order.publicTierBadge ? <Text style={styles.noteText} typographyRole="paragraph">سطح مشتری: {order.publicTierBadge.label}</Text> : null}
+        {order.publicTierBadge?.summary ? <Text style={styles.noteText} typographyRole="paragraph">{order.publicTierBadge.summary}</Text> : null}
         <View style={styles.cardFooter}>
           <View style={styles.wageBox}>
-            <Text style={styles.wageValue}>
+            <Text style={styles.wageValue} typographyRole="preserve">
               {workerPriceLine(order.serviceId, order.rawPrice, (amount) => formatStoredAmount(amount, order.currencyUnit), order.priceStatus)}
             </Text>
           </View>
@@ -363,49 +363,49 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             accessibilityLabel="ثبت شروع کار"
             accessibilityState={{ disabled: busy }}
           >
-            <Text style={styles.completeButtonText}>{busy ? 'در حال ثبت...' : 'ثبت شروع کار'}</Text>
+            <Text style={styles.completeButtonText} typographyRole="preserve">{busy ? 'در حال ثبت...' : 'ثبت شروع کار'}</Text>
           </Pressable>
         ) : active && order.startReported ? (
-          <Text style={styles.startStatusText}>شروع کار اعلام شده است.</Text>
+          <Text style={styles.startStatusText} typographyRole="paragraph">شروع کار اعلام شده است.</Text>
         ) : null}
         {order.extension && (deadlineNote || order.extension.pending || order.extension.approvedHours > 0) && !order.completion ? (
           <View>
-            {deadlineNote ? <Text style={[styles.noteText, styles.completionLabel]}>{deadlineNote}</Text> : null}
-            <Text style={[styles.noteText, styles.completionLabel]}>دستمزد ساعت اضافه: {formatStoredAmount(order.extension.rate, order.currencyUnit)}</Text>
-            {order.extension.approvedHours > 0 ? <Text style={[styles.noteText, styles.completionLabel]}>ساعت اضافهٔ تأییدشده: {toPersianDigits(order.extension.approvedHours)}</Text> : null}
+            {deadlineNote ? <Text style={[styles.noteText, styles.completionLabel]} typographyRole="paragraph">{deadlineNote}</Text> : null}
+            <Text style={[styles.noteText, styles.completionLabel]} typographyRole="preserve">دستمزد ساعت اضافه: {formatStoredAmount(order.extension.rate, order.currencyUnit)}</Text>
+            {order.extension.approvedHours > 0 ? <Text style={[styles.noteText, styles.completionLabel]} typographyRole="preserve">ساعت اضافهٔ تأییدشده: {toPersianDigits(order.extension.approvedHours)}</Text> : null}
             {order.extension.pending ? (
               <>
-                <Text style={[styles.noteText, styles.completionLabel]}>مشتری یک ساعت اضافه درخواست کرده است.</Text>
+                <Text style={[styles.noteText, styles.completionLabel]} typographyRole="paragraph">مشتری یک ساعت اضافه درخواست کرده است.</Text>
                 <View style={styles.extensionActions}>
                   <Pressable accessibilityRole="button" disabled={busy} onPress={() => void respondToExtension(order, "yes")} style={[styles.completeButtonFull, styles.extensionAction, busy && styles.buttonDisabled]}>
-                    <Text style={styles.completeButtonText}>پذیرش تمدید</Text>
+                    <Text style={styles.completeButtonText} typographyRole="preserve">پذیرش تمدید</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" disabled={busy} onPress={() => void respondToExtension(order, "no")} style={[styles.completeButtonFull, styles.extensionAction, styles.extensionDecline, busy && styles.buttonDisabled]}>
-                    <Text style={[styles.completeButtonText, styles.extensionDeclineText]}>رد تمدید</Text>
+                    <Text style={[styles.completeButtonText, styles.extensionDeclineText]} typographyRole="preserve">رد تمدید</Text>
                   </Pressable>
                 </View>
               </>
             ) : null}
           </View>
         ) : null}
-        {order.completion ? <Text style={styles.startStatusText}>{completionStatusText(order.completion.status)}</Text> : null}
+        {order.completion ? <Text style={styles.startStatusText} typographyRole="paragraph">{completionStatusText(order.completion.status)}</Text> : null}
         {canCompleteWorkerOrder(order.status, order.startStatus) && (!order.completion || order.completion.status === 'rejected') && order.completionAcceptanceKey ? (
           <View>
             {order.serviceId === STAIR_SERVICE ? (
-              <Text style={styles.noteText}>مبلغ نهایی طبق سفارش: {formatStoredAmount(order.rawPrice, order.currencyUnit)}</Text>
+              <Text style={styles.noteText} typographyRole="paragraph">مبلغ نهایی طبق سفارش: {formatStoredAmount(order.rawPrice, order.currencyUnit)}</Text>
             ) : <>
             {(order.durationHours || 0) > 0 ? (
               <>
-                <Text style={[styles.noteText, styles.completionLabel]}>ساعات واقعی کار</Text>
+                <Text style={[styles.noteText, styles.completionLabel]} typographyRole="heading">ساعات واقعی کار</Text>
                 <TextInput accessibilityLabel="ساعات واقعی کار" keyboardType="decimal-pad" editable={!busy}
                   onFocus={event => revealCompletionInput(event.nativeEvent.target)}
                   value={completionDrafts[order.id]?.hours || ''} onChangeText={value => setCompletionDraft(order.id, 'hours', value)} style={[styles.completionInput, styles.hoursInput]} />
               </>
             ) : null}
             {order.extension ? (
-              <Text style={[styles.noteText, styles.completionLabel]}>مبلغ محاسبه‌شده: {formatStoredAmount(order.extension.total, order.currencyUnit)}</Text>
+              <Text style={[styles.noteText, styles.completionLabel]} typographyRole="preserve">مبلغ محاسبه‌شده: {formatStoredAmount(order.extension.total, order.currencyUnit)}</Text>
             ) : <>
-            <Text style={[styles.noteText, styles.completionLabel]}>مبلغ نهایی کل کار ({displayCurrencyUnit(order.currencyUnit ?? '') || 'تومان'})، پیش از کسر کمیسیون</Text>
+            <Text style={[styles.noteText, styles.completionLabel]} typographyRole="preserve">مبلغ نهایی کل کار ({displayCurrencyUnit(order.currencyUnit ?? '') || 'تومان'})، پیش از کسر کمیسیون</Text>
             <TextInput accessibilityLabel="مبلغ نهایی کل کار" placeholder="مبلغ نهایی" keyboardType="number-pad" editable={!busy}
               onFocus={event => revealCompletionInput(event.nativeEvent.target)}
               value={completionDrafts[order.id]?.amount || ''} onChangeText={value => setCompletionDraft(order.id, 'amount', value)} style={styles.completionInput} />
@@ -419,7 +419,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             accessibilityLabel="اتمام کار"
             accessibilityState={{ disabled: busy }}
           >
-            <Text style={styles.completeButtonText}>{busy ? 'در حال ثبت...' : 'اتمام کار'}</Text>
+            <Text style={styles.completeButtonText} typographyRole="preserve">{busy ? 'در حال ثبت...' : 'اتمام کار'}</Text>
           </Pressable>
           </View>
         ) : null}
@@ -436,11 +436,11 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
   const listError = ordersState.sessionExpired ? ordersState.error : activeTab === 'available' ? ordersState.availableError : activeTab === 'my_jobs' ? ordersState.mineError : null;
   const ordersError = listError ? (
         <View style={styles.alertError}>
-          <Text style={styles.alertErrorText}>{listError}</Text>
+          <Text style={styles.alertErrorText} typographyRole="paragraph">{listError}</Text>
           {ordersState.sessionExpired ? (
             onSessionExpired ? (
               <Pressable onPress={onSessionExpired} style={styles.retryButton} accessibilityRole="button">
-                <Text style={styles.retryButtonText}>ورود دوباره</Text>
+                <Text style={styles.retryButtonText} typographyRole="preserve">ورود دوباره</Text>
               </Pressable>
             ) : null
           ) : (
@@ -450,7 +450,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
               style={[styles.retryButton, loading && styles.buttonDisabled]}
               accessibilityRole="button"
             >
-              <Text style={styles.retryButtonText}>تلاش دوباره</Text>
+              <Text style={styles.retryButtonText} typographyRole="preserve">تلاش دوباره</Text>
             </Pressable>
           )}
         </View>
@@ -466,13 +466,13 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
           </View>
           <View>
             <View style={styles.nameRow}>
-              <Text style={styles.workerName}>{user?.name || ''}</Text>
+              <Text style={styles.workerName} typographyRole="heading">{user?.name || ''}</Text>
               <View style={styles.onlineBadge}>
                 <View style={styles.onlineDot} />
-                <Text style={styles.onlineText} numberOfLines={1}>آمادهٔ کار</Text>
+                <Text style={styles.onlineText} numberOfLines={1} typographyRole="preserve">آمادهٔ کار</Text>
               </View>
             </View>
-            <Text style={styles.workerSub}>مشاهده و پذیرش سفارشات</Text>
+            <Text style={styles.workerSub} typographyRole="preserve">مشاهده و پذیرش سفارشات</Text>
           </View>
         </View>
 
@@ -480,12 +480,12 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
           {onSwitchToCustomer && (
             <Pressable onPress={onSwitchToCustomer} style={styles.switchButton}>
               <User size={14} color={colors.teal} />
-              <Text style={styles.switchButtonText}>رفتن به پنل مشتری</Text>
+              <Text style={styles.switchButtonText} typographyRole="preserve">رفتن به پنل مشتری</Text>
             </Pressable>
           )}
           {onLogout && (
             <Pressable onPress={onLogout} style={styles.logoutButton}>
-              <Text style={styles.logoutButtonText}>خروج</Text>
+              <Text style={styles.logoutButtonText} typographyRole="preserve">خروج</Text>
             </Pressable>
           )}
         </View>
@@ -494,7 +494,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
       {successAlert && (
         <View style={styles.alertSuccess} accessibilityLiveRegion="polite">
           <CheckCircle size={18} color="#059669" />
-          <Text style={styles.alertSuccessText}>{successAlert}</Text>
+          <Text style={styles.alertSuccessText} typographyRole="paragraph">{successAlert}</Text>
         </View>
       )}
 
@@ -508,7 +508,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
-          >
+           typographyRole="preserve">
             سفارش‌های جدید ({toPersianDigits(availableOrders.length)})
           </Text>
         </Pressable>
@@ -521,7 +521,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
-          >
+           typographyRole="preserve">
             کارهای من ({toPersianDigits(activeJobs.length)})
           </Text>
         </Pressable>
@@ -534,7 +534,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
-          >
+           typographyRole="preserve">
             کیف پول
           </Text>
         </Pressable>
@@ -565,7 +565,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
                   styles.categoryChipText,
                   activeCategory === cat.id && styles.categoryChipTextActive,
                 ]}
-              >
+               typographyRole="preserve">
                 {cat.label}
               </Text>
             </Pressable>
@@ -582,7 +582,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
           filteredOrders.length === 0 ? (
             listError ? null : <View style={styles.emptyBox}>
               <CheckCircle size={40} color={colors.teal} />
-              <Text style={styles.emptyTitle}>سفارشی برای پذیرش موجود نیست</Text>
+              <Text style={[[styles.emptyTitle, { alignSelf: 'stretch' }], { textAlign: 'auto' }]} typographyRole="iconHeading">سفارشی برای پذیرش موجود نیست</Text>
             </View>
           ) : (
             filteredOrders.map(order => (
@@ -593,7 +593,7 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
           myAcceptedOrders.length === 0 ? (
             listError ? null : <View style={styles.emptyBox}>
               <Briefcase size={40} color={colors.teal} />
-              <Text style={styles.emptyTitle}>هنوز سفارشی نپذیرفته‌اید</Text>
+              <Text style={[[styles.emptyTitle, { alignSelf: 'stretch' }], { textAlign: 'auto' }]} typographyRole="iconHeading">هنوز سفارشی نپذیرفته‌اید</Text>
             </View>
           ) : (
             <>
@@ -601,14 +601,14 @@ export const NativeWorkerPortal: React.FC<NativeWorkerPortalProps> = ({
               {activeJobs.length === 0 && reviewJobs.length === 0 ? (
                 <View style={styles.emptyBox}>
                   <Briefcase size={40} color={colors.teal} />
-                  <Text style={styles.emptyTitle}>کار فعالی ندارید</Text>
+                  <Text style={[[styles.emptyTitle, { alignSelf: 'stretch' }], { textAlign: 'auto' }]} typographyRole="iconHeading">کار فعالی ندارید</Text>
                 </View>
               ) : (
                 activeJobs.map(renderJobCard)
               )}
               {closedJobs.length > 0 ? (
                 <>
-                  <Text style={styles.historyTitle}>سوابق (انجام‌شده و لغوشده)</Text>
+                  <Text style={styles.historyTitle} typographyRole="heading">سوابق (انجام‌شده و لغوشده)</Text>
                   {closedJobs.map(renderJobCard)}
                 </>
               ) : null}
@@ -769,7 +769,8 @@ const styles = StyleSheet.create({
     ...type.bold,
     ...fa,
     fontWeight: '400',
-    color: colors.text, fontSize: 17, marginTop: 12, marginBottom: 6
+    color: colors.text, fontSize: 17, marginTop: 12, marginBottom: 6,
+    textAlign: 'center',
   },
   emptyDesc: {
     ...type.regular,
@@ -789,7 +790,7 @@ const styles = StyleSheet.create({
     ...type.bold,
     ...fa,
     fontWeight: '400',
-    fontSize: 14, color: colors.text, textAlign: 'right'
+    fontSize: 14, color: colors.text, textAlign: 'center'
   },
   badgeBox: { backgroundColor: colors.tealSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8
   },

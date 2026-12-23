@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native';
 import { Phone, Sparkles, ShieldCheck } from 'lucide-react-native';
 import { apiFetch } from '../../api/apiClient';
 import { RTL_SINGLE_LINE_INPUT } from './rtlInput';
 import { type, colors } from '../../theme';
+import { AppText as Text } from '../../theme/AppText';
 
 interface UserData {
   id: string;
@@ -99,8 +99,8 @@ export const CustomerAuthScreen: React.FC<CustomerAuthScreenProps> = ({ onLogin 
             <Sparkles size={26} color="#fff" />
           </View>
           <View>
-            <Text style={styles.brandTitle}>پاکشو</Text>
-            <Text style={styles.brandSubtitle}>سامانه هوشمند رزرو آنلاین خدمات نظافت</Text>
+            <Text style={[styles.brandTitle, { textAlign: 'right' }]} typographyRole="iconHeading">پاکشو</Text>
+            <Text style={[styles.brandSubtitle, { textAlign: 'right' }]} typographyRole="iconHeading">سامانه هوشمند رزرو آنلاین خدمات نظافت</Text>
           </View>
         </View>
 
@@ -108,11 +108,11 @@ export const CustomerAuthScreen: React.FC<CustomerAuthScreenProps> = ({ onLogin 
         <View style={styles.card}>
           <View style={styles.header}>
             <ShieldCheck size={24} color={colors.teal} />
-            <Text style={styles.title}>
+            <Text style={[[styles.title, { flex: 1 }], { textAlign: 'right' }]} typographyRole="iconHeading">
               {step === 1 ? 'ورود به حساب مشتری' : 'تایید شماره همراه'}
             </Text>
           </View>
-          <Text style={styles.subtitle}>
+          <Text style={styles.subtitle} typographyRole="paragraph">
             {step === 1
               ? 'شماره تماس خود را جهت احراز هویت وارد کنید.'
               : `کد تایید پیامک‌شده به شماره ${phoneNumber} را وارد کنید:`}
@@ -120,19 +120,19 @@ export const CustomerAuthScreen: React.FC<CustomerAuthScreenProps> = ({ onLogin 
 
           {errorMessage && (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text style={styles.errorText} typographyRole="paragraph">{errorMessage}</Text>
             </View>
           )}
           {infoMessage && !errorMessage ? (
             <View style={styles.hintBox}>
-              <Text style={styles.hintText}>{infoMessage}</Text>
+              <Text style={styles.hintText} typographyRole="paragraph">{infoMessage}</Text>
             </View>
           ) : null}
 
           {step === 1 ? (
             <>
               {/* شماره همراه */}
-              <Text style={styles.inputLabel}>شماره تلفن همراه:</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">شماره تلفن همراه:</Text>
               <View style={styles.inputWrapper}>
                 <Phone size={18} color="#64748b" />
                 <TextInput
@@ -150,13 +150,13 @@ export const CustomerAuthScreen: React.FC<CustomerAuthScreenProps> = ({ onLogin 
                 {loading ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.submitButtonText}>ارسال کد تایید پیامکی ←</Text>
+                  <Text style={styles.submitButtonText} typographyRole="preserve">ارسال کد تایید پیامکی ←</Text>
                 )}
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.inputLabel}>کد تایید ۴ رقمی:</Text>
+              <Text style={styles.inputLabel} typographyRole="heading">کد تایید ۴ رقمی:</Text>
               <TextInput
                 style={[styles.input, styles.otpInput]}
                 value={otpCode}
@@ -171,12 +171,12 @@ export const CustomerAuthScreen: React.FC<CustomerAuthScreenProps> = ({ onLogin 
                 {loading ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.submitButtonText}>تایید نهایی و ورود به پنل مشتری</Text>
+                  <Text style={styles.submitButtonText} typographyRole="preserve">تایید نهایی و ورود به پنل مشتری</Text>
                 )}
               </Pressable>
 
               <Pressable onPress={() => setStep(1)} style={styles.backButton}>
-                <Text style={styles.backButtonText}>← تغییر شماره همراه</Text>
+                <Text style={styles.backButtonText} typographyRole="preserve">← تغییر شماره همراه</Text>
               </Pressable>
             </>
           )}
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     ...type.bold,
     ...fa,
     fontWeight: '400',
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.text,
     fontSize: 24,
   },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     ...type.regular,
     ...fa,
     fontWeight: '400',
-    textAlign: 'right',
+    textAlign: 'center',
     color: colors.muted,
     fontSize: 11,
     marginTop: 2,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontSize: 17,
     color: '#0f172a',
-    textAlign: 'right',
+    textAlign: 'center',
   },
   subtitle: {
     ...type.regular,

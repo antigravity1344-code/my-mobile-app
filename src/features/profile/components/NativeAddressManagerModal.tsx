@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
-  Platform,
+  Platform
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
@@ -19,6 +18,7 @@ import { type, colors } from '../../../theme';
 import type { SavedAddress } from '../types/profile';
 import { AddressCityPicker } from '../../../components/booking/AddressCityPicker';
 import { addressCityFields, type CityAddress } from '../../../api/serviceAreas';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface Props {
   visible: boolean;
@@ -97,7 +97,7 @@ export const NativeAddressManagerModal: React.FC<Props> = ({ visible, onClose, m
       >
         <View style={[styles.card, { maxHeight: cardMaxHeight }]}>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>{mode === 'main' ? (editAddress ? 'ویرایش آدرس اصلی' : 'ثبت آدرس اصلی') : 'افزودن آدرس دیگر'}</Text>
+            <Text style={styles.headerTitle} typographyRole="heading">{mode === 'main' ? (editAddress ? 'ویرایش آدرس اصلی' : 'ثبت آدرس اصلی') : 'افزودن آدرس دیگر'}</Text>
             <Pressable onPress={resetAndClose} style={styles.closeBtn}>
               <X size={20} color="#64748b" />
             </Pressable>
@@ -112,39 +112,39 @@ export const NativeAddressManagerModal: React.FC<Props> = ({ visible, onClose, m
             nestedScrollEnabled
           >
             <View style={styles.field}>
-              <Text style={styles.label}>عنوان آدرس</Text>
+              <Text style={styles.label} typographyRole="heading">عنوان آدرس</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={title} onChangeText={setTitle} placeholder="مثلاً خانه" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             {visible && <AddressCityPicker value={{ ...cityFields, district, fullAddress }} onSelectCity={city => {
               setCityFields({ cityId: city.id, city: city.name }); if (cityFields.cityId !== city.id) setDistrict('');
             }} onSelectDistrict={setDistrict} />}
             <View style={styles.field}>
-              <Text style={styles.label}>محله</Text>
+              <Text style={styles.label} typographyRole="heading">محله</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={district} onChangeText={setDistrict} placeholder="مثلاً سعادت‌آباد" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>نشانی دقیق</Text>
+              <Text style={styles.label} typographyRole="heading">نشانی دقیق</Text>
               <TextInput multiline value={fullAddress} onChangeText={setFullAddress} placeholder="مثلاً خیابان آزادی، کوچه ۵" placeholderTextColor="#94a3b8" style={[styles.input, styles.textArea]} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>پلاک</Text>
+              <Text style={styles.label} typographyRole="heading">پلاک</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={plaque} onChangeText={setPlaque} placeholder="مثلاً ۱۲" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>واحد</Text>
+              <Text style={styles.label} typographyRole="heading">واحد</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={unit} onChangeText={setUnit} placeholder="مثلاً ۳" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>نام مشتری</Text>
+              <Text style={styles.label} typographyRole="heading">نام مشتری</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={recipientName} onChangeText={setRecipientName} placeholder="مثلاً علی رضایی" placeholderTextColor="#94a3b8" style={styles.input} />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>موبایل مشتری</Text>
+              <Text style={styles.label} typographyRole="heading">موبایل مشتری</Text>
               <TextInput {...RTL_SINGLE_LINE_INPUT} value={contactPhone} onChangeText={setContactPhone} placeholder="مثلاً ۰۹۱۲۳۴۵۶۷۸۹" placeholderTextColor="#94a3b8" style={styles.input} keyboardType="phone-pad" />
             </View>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text style={styles.error} typographyRole="paragraph">{error}</Text> : null}
             <Pressable onPress={handleSubmit} style={styles.submit}>
-              <Text style={styles.submitText}>ذخیره آدرس</Text>
+              <Text style={styles.submitText} typographyRole="preserve">ذخیره آدرس</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'flex-end' },
   card: { maxHeight: '92%', backgroundColor: '#f8fafc', borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   header: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
-  headerTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 16, textAlign: 'right', flex: 1 },
+  headerTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 16, textAlign: 'center', flex: 1 },
   closeBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   body: { padding: 16, gap: 12 },
   field: { gap: 6 },

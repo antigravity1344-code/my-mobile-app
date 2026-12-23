@@ -41,7 +41,7 @@ describe('placeholders read as examples (مثلاً + Persian digits), labels st
       expect(sheet).toContain(`placeholder="${p}"`);
     }
     for (const l of ['عنوان آدرس', 'محله', 'نشانی دقیق', 'پلاک', 'واحد', 'نام مشتری', 'موبایل مشتری']) {
-      expect(sheet).toContain(`<Text style={styles.label}>${l}</Text>`);
+      expect(sheet).toContain(`<Text style={styles.label} typographyRole="heading">${l}</Text>`);
     }
     expect(sheet).not.toContain('0912...');
   });

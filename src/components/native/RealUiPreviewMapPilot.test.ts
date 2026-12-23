@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppText } from '../../theme/AppText';
 
 const harness = vi.hoisted(() => {
   let slots: unknown[] = [];
@@ -44,7 +45,7 @@ function nodes(tree: unknown): Node[] {
   const node = tree as Node;
   return [node, ...nodes(node.props?.children)];
 }
-const text = (tree: unknown) => nodes(tree).filter(n => n.type === 'Text')
+const text = (tree: unknown) => nodes(tree).filter(n => (n.type === AppText || n.type === 'Text'))
   .map(n => [n.props.children].flat(Infinity).filter(v => typeof v === 'string').join('')).join(' ');
 const render = (role: 'customer' | 'worker' = 'customer') =>
   harness.render(() => RealUiPreview({ role, onExit: vi.fn(), renderApp: () => null }));

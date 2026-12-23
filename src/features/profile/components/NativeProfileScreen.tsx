@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, ActivityIndicator, Image } from 'react-native';
+import { View, Pressable, StyleSheet, ScrollView, TextInput, ActivityIndicator, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { RTL_SINGLE_LINE_INPUT } from '../../../components/native/rtlInput';
 import { type, colors } from '../../../theme';
@@ -16,6 +16,7 @@ import { appStorage } from '../../../utils/storage';
 import { toPersianDigits } from '../../../utils/jalaliDateOptions';
 import { CUSTOMER_TOKEN_KEY, saveCustomerSession } from '../../../components/native/customerLoginStorage';
 import { resolveAssetBase64 } from '../../../utils/imagePickerBase64';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface Props {
   onLogout: () => void;
@@ -144,23 +145,23 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
             {profile.avatarUrl ? (
               <Image source={{ uri: profile.avatarUrl }} style={styles.avatarImage} />
             ) : (
-              <Text style={styles.avatarText}>{profile.fullName ? profile.fullName.charAt(0) : 'ک'}</Text>
+              <Text style={styles.avatarText} typographyRole="preserve">{profile.fullName ? profile.fullName.charAt(0) : 'ک'}</Text>
             )}
             <View style={styles.avatarBadge}>
               {avatarUploading ? <ActivityIndicator size="small" color="#fff" /> : <Camera size={12} color="#fff" />}
             </View>
           </Pressable>
           <View style={styles.userMeta}>
-            <Text style={styles.name}>{profile.fullName || ''}</Text>
-            <Text style={styles.phone}>{toPersianDigits(profile.phoneNumber || '')}</Text>
-            {avatarMessage ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{avatarMessage}</Text> : null}
+            <Text style={styles.name} typographyRole="preserve">{profile.fullName || ''}</Text>
+            <Text style={styles.phone} typographyRole="preserve">{toPersianDigits(profile.phoneNumber || '')}</Text>
+            {avatarMessage ? <Text accessibilityLiveRegion="polite" style={styles.muted} typographyRole="paragraph">{avatarMessage}</Text> : null}
           </View>
         </View>
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <UserRound size={16} color={colors.teal} />
-            <Text style={styles.sectionTitle}>ویرایش اطلاعات هویتی</Text>
+            <Text style={[[styles.sectionTitle, { flex: 1 }], { textAlign: 'right' }]} typographyRole="iconHeading">ویرایش اطلاعات هویتی</Text>
           </View>
           <TextInput
             {...RTL_SINGLE_LINE_INPUT}
@@ -180,7 +181,7 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
             keyboardType="number-pad"
             maxLength={10}
           />
-          <Text style={styles.muted}>اگر کد ملی را قبلاً ثبت کرده‌اید، وارد کردن دوبارهٔ آن اختیاری است.</Text>
+          <Text style={styles.muted} typographyRole="paragraph">اگر کد ملی را قبلاً ثبت کرده‌اید، وارد کردن دوبارهٔ آن اختیاری است.</Text>
           <TextInput
             {...RTL_SINGLE_LINE_INPUT}
             style={styles.input}
@@ -193,55 +194,55 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
           <View style={styles.mainAddressBlock}>
             <View style={styles.sectionHeader}>
               <MapPin size={16} color={colors.teal} />
-              <Text style={styles.sectionTitle}>آدرس اصلی</Text>
+              <Text style={[[styles.sectionTitle, { flex: 1 }], { textAlign: 'right' }]} typographyRole="iconHeading">آدرس اصلی</Text>
             </View>
             {mainAddress ? (
               <View style={[styles.addressCard, styles.addressDefault]}>
                 <View style={styles.addressTop}>
-                  <Text style={styles.addressTitle}>{mainAddress.title}</Text>
+                  <Text style={[styles.addressTitle, { flex: 1 }]} typographyRole="heading">{mainAddress.title}</Text>
                   <Pressable onPress={() => openAddressModal('main', mainAddress)} style={styles.secondaryBtn}>
-                    <Text style={styles.secondaryBtnText}>ویرایش</Text>
+                    <Text style={styles.secondaryBtnText} typographyRole="preserve">ویرایش</Text>
                   </Pressable>
                 </View>
-                <Text style={styles.addressLine}>{mainAddress.city ? `${mainAddress.city} · ` : ''}{mainAddress.district} · {mainAddress.fullAddress}</Text>
-                <Text style={styles.addressLine}>پلاک {mainAddress.plaque}{mainAddress.unit ? ` · واحد ${mainAddress.unit}` : ''}</Text>
-                <Text style={styles.addressLine}>{mainAddress.recipientName} · {toPersianDigits(mainAddress.contactPhone || '')}</Text>
+                <Text style={styles.addressLine} typographyRole="paragraph">{mainAddress.city ? `${mainAddress.city} · ` : ''}{mainAddress.district} · {mainAddress.fullAddress}</Text>
+                <Text style={styles.addressLine} typographyRole="paragraph">پلاک {mainAddress.plaque}{mainAddress.unit ? ` · واحد ${mainAddress.unit}` : ''}</Text>
+                <Text style={styles.addressLine} typographyRole="paragraph">{mainAddress.recipientName} · {toPersianDigits(mainAddress.contactPhone || '')}</Text>
               </View>
             ) : (
               <Pressable onPress={() => openAddressModal('main')} style={styles.mainAddressBtn}>
-                <Text style={styles.mainAddressBtnText}>ثبت آدرس اصلی</Text>
+                <Text style={styles.mainAddressBtnText} typographyRole="preserve">ثبت آدرس اصلی</Text>
               </Pressable>
             )}
           </View>
-          {profileMessage ? <Text style={styles.muted}>{profileMessage}</Text> : null}
+          {profileMessage ? <Text style={styles.muted} typographyRole="paragraph">{profileMessage}</Text> : null}
           <Pressable onPress={() => void saveIdentity()} disabled={savingProfile} style={styles.saveBtn}>
-            {savingProfile ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveBtnText}>ذخیره اطلاعات</Text>}
+            {savingProfile ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveBtnText} typographyRole="preserve">ذخیره اطلاعات</Text>}
           </Pressable>
         </View>
 
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.subSectionTitle}>آدرس‌های دیگر</Text>
+            <Text style={[styles.subSectionTitle, { flex: 1 }]} typographyRole="heading">آدرس‌های دیگر</Text>
             <Pressable onPress={() => openAddressModal('extra')} style={styles.addBtn}>
               <Plus size={14} color="#fff" />
-              <Text style={styles.addBtnText}>افزودن</Text>
+              <Text style={styles.addBtnText} typographyRole="preserve">افزودن</Text>
             </Pressable>
           </View>
           {otherAddresses.length === 0 ? (
-            <Text style={styles.muted}>آدرس دیگری ثبت نشده است.</Text>
+            <Text style={styles.muted} typographyRole="paragraph">آدرس دیگری ثبت نشده است.</Text>
           ) : (
             otherAddresses.map((addr) => (
               <View key={addr.id} style={styles.addressCard}>
-                <Text style={styles.addressTitle}>{addr.title}</Text>
-                <Text style={styles.addressLine}>{addr.city ? `${addr.city} · ` : ''}{addr.district} · {addr.fullAddress}</Text>
-                <Text style={styles.addressLine}>پلاک {addr.plaque}{addr.unit ? ` · واحد ${addr.unit}` : ''}</Text>
+                <Text style={styles.addressTitle} typographyRole="heading">{addr.title}</Text>
+                <Text style={styles.addressLine} typographyRole="paragraph">{addr.city ? `${addr.city} · ` : ''}{addr.district} · {addr.fullAddress}</Text>
+                <Text style={styles.addressLine} typographyRole="paragraph">پلاک {addr.plaque}{addr.unit ? ` · واحد ${addr.unit}` : ''}</Text>
                 <View style={styles.addressActions}>
                   <Pressable onPress={() => setDefaultAddress(addr.id)} style={styles.secondaryBtn}>
-                    <Text style={styles.secondaryBtnText}>اصلی شود</Text>
+                    <Text style={styles.secondaryBtnText} typographyRole="preserve">اصلی شود</Text>
                   </Pressable>
                   <Pressable onPress={() => removeSavedAddress(addr.id)} style={styles.dangerBtn}>
                     <Trash2 size={14} color="#b91c1c" />
-                    <Text style={styles.dangerBtnText}>حذف</Text>
+                    <Text style={styles.dangerBtnText} typographyRole="preserve">حذف</Text>
                   </Pressable>
                 </View>
               </View>
@@ -252,10 +253,10 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Crown size={16} color={colors.teal} />
-            <Text style={styles.sectionTitle}>باشگاه مشتریان</Text>
+            <Text style={[[styles.sectionTitle, { flex: 1 }], { textAlign: 'right' }]} typographyRole="iconHeading">باشگاه مشتریان</Text>
           </View>
-          <Text style={styles.loyaltyTitle}>{profile.loyalty.title}</Text>
-          <Text style={styles.muted}>
+          <Text style={styles.loyaltyTitle} typographyRole="heading">{profile.loyalty.title}</Text>
+          <Text style={styles.muted} typographyRole="paragraph">
             {toPersianDigits(profile.loyalty.completedOrdersCount)} سفارش تکمیل‌شده
           </Text>
         </View>
@@ -263,17 +264,17 @@ export const NativeProfileScreen: React.FC<Props> = ({ onLogout }) => {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Wallet size={16} color={colors.teal} />
-            <Text style={styles.sectionTitle}>کیف پول</Text>
+            <Text style={[[styles.sectionTitle, { flex: 1 }], { textAlign: 'right' }]} typographyRole="iconHeading">کیف پول</Text>
           </View>
-          <Text style={styles.wallet}>{formatCurrency(profile.walletBalance || 0)}</Text>
-          <Text style={styles.muted}>
+          <Text style={styles.wallet} typographyRole="preserve">{formatCurrency(profile.walletBalance || 0)}</Text>
+          <Text style={styles.muted} typographyRole="paragraph">
             امکان شارژ کیف پول به‌زودی فعال می‌شود.
           </Text>
         </View>
 
         <Pressable onPress={onLogout} style={styles.logoutBtn}>
           <LogOut size={16} color="#b91c1c" />
-          <Text style={styles.logoutText}>خروج از حساب</Text>
+          <Text style={styles.logoutText} typographyRole="preserve">خروج از حساب</Text>
         </Pressable>
       </ScrollView>
 
@@ -302,9 +303,9 @@ const styles = StyleSheet.create({
   section: { backgroundColor: '#fff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', gap: 8 },
   sectionHeaderRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
   sectionHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
-  sectionTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 14, textAlign: 'right' },
+  sectionTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', fontSize: 14, textAlign: 'center' },
   muted: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#64748b', fontSize: 12 },
-  loyaltyTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'right', color: '#0f172a', fontSize: 16 },
+  loyaltyTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'center', color: '#0f172a', fontSize: 16 },
   wallet: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'right', color: '#059669', fontSize: 20 },
   input: {
     ...type.regular,
@@ -334,11 +335,11 @@ const styles = StyleSheet.create({
   mainAddressBlock: { marginTop: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#e2e8f0', gap: 8 },
   mainAddressBtn: { alignSelf: 'stretch', minHeight: 48, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.tealSoft, borderWidth: 1, borderColor: '#7dd3fc', paddingVertical: 13, borderRadius: 12 },
   mainAddressBtnText: { ...type.bold, ...fa, fontWeight: '400', color: colors.tealDark, fontSize: 14 },
-  subSectionTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'right', color: '#334155', fontSize: 13 },
+  subSectionTitle: { ...type.bold, ...fa, fontWeight: '400', textAlign: 'center', color: '#334155', fontSize: 13 },
   addressCard: { backgroundColor: '#f8fafc', borderRadius: 12, padding: 12, gap: 4, borderWidth: 1, borderColor: '#e2e8f0' },
   addressDefault: { borderColor: colors.teal, backgroundColor: colors.tealSoft },
   addressTop: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' },
-  addressTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', textAlign: 'right' },
+  addressTitle: { ...type.bold, ...fa, fontWeight: '400', color: '#0f172a', textAlign: 'center' },
   defaultBadge: { ...type.bold, ...fa, fontWeight: '400', color: colors.tealDark, backgroundColor: colors.tealSoft, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, fontSize: 10 },
   addressLine: { ...type.regular, ...fa, fontWeight: '400', textAlign: 'right', color: '#475569', fontSize: 12 },
   addressActions: { flexDirection: 'row-reverse', gap: 8, marginTop: 8 },

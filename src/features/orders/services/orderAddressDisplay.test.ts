@@ -50,6 +50,6 @@ it('offers a per-order optional floor and uses the submitted address in customer
 
 it('centers the successful order submission heading', () => {
   const wizard = readFileSync(join(__dirname, '../../../components/booking/NativeBookingWizard.tsx'), 'utf8');
-  expect(wizard).toContain('<Text style={styles.successTitle}>سفارش ثبت شد</Text>');
+  expect(wizard).toContain('<Text style={styles.successTitle} typographyRole="heading">سفارش ثبت شد</Text>');
   expect(wizard).toContain("successTitle: { textAlign: 'center',");
 });

@@ -68,7 +68,7 @@ vi.mock('react/jsx-runtime', () => ({
 vi.mock('react-native', () => ({
   Keyboard: { addListener: vi.fn(() => ({ remove: vi.fn() })) },
   View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput',
-  ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (value: unknown) => value },
+  ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (value: unknown) => value, flatten: (value: unknown): object => Array.isArray(value) ? Object.assign({}, ...value.flat(Infinity).filter(item => item && typeof item === 'object')) : (value && typeof value === 'object' ? value : {}) },
   Linking: { openURL: vi.fn() }, Alert: { alert: harness.alert },
   BackHandler: { addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
 }));

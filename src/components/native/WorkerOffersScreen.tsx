@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useServiceAvailability } from '../../config/serviceAvailability';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, type } from '../../theme/customerHome';
 import { buildJalaliDateOptions, toPersianDigits } from '../../utils/jalaliDateOptions';
 import { formatJalaliDateTime } from '../../utils/jalaliDisplay';
@@ -12,6 +12,7 @@ import {
 } from './workerOffers';
 import { previewActive } from './previewRuntime';
 import { WorkerCustomerRequests } from '../../features/customerRequests/WorkerCustomerRequests';
+import { AppText as Text } from '../../theme/AppText';
 
 const STATUS_LABEL: Record<WorkerOffer['status'], string> = { OPEN: 'باز', BOOKED: 'رزرو شد', CANCELLED: 'لغو شد' };
 const hourLabel = (hour: number) => toPersianDigits(`${String(hour).padStart(2, '0')}:00`);
@@ -80,62 +81,62 @@ export function WorkerOffersScreen({ onBack }: { onBack: () => void }) {
   const max = data?.maxBasisPoints ?? 10000;
   const titleOf = (id: string) => services.find(row => row.id === id)?.title || id;
   return <ScrollView contentContainerStyle={styles.content}>
-    <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link}>بازگشت به حساب متخصص</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={onBack}><Text style={styles.link} typographyRole="preserve">بازگشت به حساب متخصص</Text></Pressable>
     <WorkerCustomerRequests />
-    <Text style={styles.title}>درخواست خودم</Text>
-    <Text style={styles.note}>بازهٔ هزینهٔ خدمت را حتی‌المقدور کمتر انتخاب کنید تا مشتری به قبول خدمت تشویق شود. حداقل و حداکثر تعیین قیمت توسط متخصص و حتی مشتری در سند ذکر شده است.</Text>
-    {preview && <Text style={styles.note}>این بخش در پیش‌نمایش فقط نمایشی است؛ ثبت غیرفعال است.</Text>}
-    {!!data && !data.enabled && <Text accessibilityLiveRegion="polite" style={styles.note}>{data.disabledMessage || 'ثبت قیمت پیشنهاد برای حساب شما غیرفعال است.'}</Text>}
+    <Text style={styles.title} typographyRole="heading">درخواست خودم</Text>
+    <Text style={styles.note} typographyRole="paragraph">بازهٔ هزینهٔ خدمت را حتی‌المقدور کمتر انتخاب کنید تا مشتری به قبول خدمت تشویق شود. حداقل و حداکثر تعیین قیمت توسط متخصص و حتی مشتری در سند ذکر شده است.</Text>
+    {preview && <Text style={styles.note} typographyRole="paragraph">این بخش در پیش‌نمایش فقط نمایشی است؛ ثبت غیرفعال است.</Text>}
+    {!!data && !data.enabled && <Text accessibilityLiveRegion="polite" style={styles.note} typographyRole="paragraph">{data.disabledMessage || 'ثبت قیمت پیشنهاد برای حساب شما غیرفعال است.'}</Text>}
     {phase === 'loading' && <ActivityIndicator color={colors.teal} />}
     {!!data && <>
-      <Text style={styles.label}>خدمت</Text>
+      <Text style={styles.label} typographyRole="heading">خدمت</Text>
       <View style={styles.serviceGrid}>{services.map(row => <Pressable key={row.id} accessibilityRole="button" disabled={!editable}
         accessibilityState={{ selected: row.id === serviceId, disabled: !editable }} onPress={() => setServiceId(row.id)}
-        style={[styles.chip, styles.serviceChip, row.id === serviceId && styles.selected]}><Text style={styles.serviceText} numberOfLines={2}>{row.title}</Text></Pressable>)}</View>
-      <Text style={styles.label}>روز</Text>
+        style={[styles.chip, styles.serviceChip, row.id === serviceId && styles.selected]}><Text style={styles.serviceText} numberOfLines={2} typographyRole="preserve">{row.title}</Text></Pressable>)}</View>
+      <Text style={styles.label} typographyRole="heading">روز</Text>
       <ScrollView horizontal contentContainerStyle={styles.row}>{dates.slice(1).map(day => <Pressable key={day.dateString} accessibilityRole="button" disabled={!editable}
         accessibilityState={{ selected: day.dateString === dateString, disabled: !editable }} onPress={() => setDateString(day.dateString)}
         style={[styles.chip, day.dateString === dateString && styles.selected]}>
-        <Text style={styles.text}>{day.dayOfWeek} {toPersianDigits(day.dayOfMonth)}</Text></Pressable>)}</ScrollView>
-      <Text style={styles.label}>ساعت شروع</Text>
+        <Text style={styles.text} typographyRole="preserve">{day.dayOfWeek} {toPersianDigits(day.dayOfMonth)}</Text></Pressable>)}</ScrollView>
+      <Text style={styles.label} typographyRole="heading">ساعت شروع</Text>
       <View style={styles.wrap}>{OFFER_START_HOURS.map(hour => <Pressable key={hour} accessibilityRole="button" disabled={!editable}
         accessibilityState={{ selected: hour === startHour, disabled: !editable }} onPress={() => setStartHour(hour)}
-        style={[styles.chip, hour === startHour && styles.selected]}><Text style={styles.text}>{hourLabel(hour)}</Text></Pressable>)}</View>
-      <Text style={styles.label}>مدت بازه (ساعت)</Text>
+        style={[styles.chip, hour === startHour && styles.selected]}><Text style={styles.text} typographyRole="preserve">{hourLabel(hour)}</Text></Pressable>)}</View>
+      <Text style={styles.label} typographyRole="heading">مدت بازه (ساعت)</Text>
       <View style={styles.wrap}>{OFFER_DURATIONS.map(hours => <Pressable key={hours} accessibilityRole="button" disabled={!editable}
         accessibilityState={{ selected: hours === duration, disabled: !editable }} onPress={() => setDuration(hours)}
-        style={[styles.chip, hours === duration && styles.selected]}><Text style={styles.text}>{toPersianDigits(hours)}</Text></Pressable>)}</View>
-      <Text style={styles.label}>قیمت نسبت به تعرفه</Text>
+        style={[styles.chip, hours === duration && styles.selected]}><Text style={styles.text} typographyRole="preserve">{toPersianDigits(hours)}</Text></Pressable>)}</View>
+      <Text style={styles.label} typographyRole="heading">قیمت نسبت به تعرفه</Text>
       <View style={styles.stepper}>
         <Pressable accessibilityRole="button" accessibilityLabel="افزایش درصد" disabled={!editable || basisPoints >= max}
-          onPress={() => setBasisPoints(stepBasisPoints(basisPoints, 1, min, max))} style={[styles.stepButton, (!editable || basisPoints >= max) && styles.disabled]}><Text style={styles.stepText}>+</Text></Pressable>
+          onPress={() => setBasisPoints(stepBasisPoints(basisPoints, 1, min, max))} style={[styles.stepButton, (!editable || basisPoints >= max) && styles.disabled]}><Text style={styles.stepText} typographyRole="preserve">+</Text></Pressable>
         <View style={styles.stepValue}>
-          <Text style={styles.percent}>{toPersianDigits(Math.round(basisPoints / 100))}٪ تعرفه</Text>
-          <Text style={styles.note}>{priceDeltaLabel(basisPoints)}</Text>
+          <Text style={styles.percent} typographyRole="preserve">{toPersianDigits(Math.round(basisPoints / 100))}٪ تعرفه</Text>
+          <Text style={styles.note} typographyRole="paragraph">{priceDeltaLabel(basisPoints)}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="کاهش درصد" disabled={!editable || basisPoints <= min}
-          onPress={() => setBasisPoints(stepBasisPoints(basisPoints, -1, min, max))} style={[styles.stepButton, (!editable || basisPoints <= min) && styles.disabled]}><Text style={styles.stepText}>−</Text></Pressable>
+          onPress={() => setBasisPoints(stepBasisPoints(basisPoints, -1, min, max))} style={[styles.stepButton, (!editable || basisPoints <= min) && styles.disabled]}><Text style={styles.stepText} typographyRole="preserve">−</Text></Pressable>
       </View>
       <Pressable accessibilityRole="button" disabled={!canSave} onPress={() => void save()} style={[styles.button, !canSave && styles.disabled]}>
-        {phase === 'saving' ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>ثبت پیشنهاد</Text>}
+        {phase === 'saving' ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText} typographyRole="preserve">ثبت پیشنهاد</Text>}
       </Pressable>
-      <Text style={styles.label}>پیشنهادهای ثبت‌شده</Text>
-      {!data.offers.length && <Text style={styles.note}>هنوز پیشنهادی ثبت نکرده‌اید.</Text>}
+      <Text style={styles.label} typographyRole="heading">پیشنهادهای ثبت‌شده</Text>
+      {!data.offers.length && <Text style={styles.note} typographyRole="paragraph">هنوز پیشنهادی ثبت نکرده‌اید.</Text>}
       {data.offers.map(offer => <View key={offer.id} style={styles.card}>
-        <Text style={styles.heading}>{titleOf(offer.serviceId)}</Text>
-        <Text style={styles.note}>{formatJalaliDateTime(offer.startAt, { withTime: true })} تا {toPersianDigits(formatJalaliDateTime(offer.endAt, { withTime: true }).split('،').pop()?.trim() || '')}</Text>
-        <Text style={styles.note}>{toPersianDigits(Math.round(offer.adjustmentBasisPoints / 100))}٪ تعرفه · {STATUS_LABEL[offer.status]}</Text>
-        {offer.status === 'OPEN' && <Pressable accessibilityRole="button" disabled={!editable} onPress={() => void cancel(offer.id)}><Text style={styles.link}>لغو پیشنهاد</Text></Pressable>}
+        <Text style={styles.heading} typographyRole="heading">{titleOf(offer.serviceId)}</Text>
+        <Text style={styles.note} typographyRole="paragraph">{formatJalaliDateTime(offer.startAt, { withTime: true })} تا {toPersianDigits(formatJalaliDateTime(offer.endAt, { withTime: true }).split('،').pop()?.trim() || '')}</Text>
+        <Text style={styles.note} typographyRole="paragraph">{toPersianDigits(Math.round(offer.adjustmentBasisPoints / 100))}٪ تعرفه · {STATUS_LABEL[offer.status]}</Text>
+        {offer.status === 'OPEN' && <Pressable accessibilityRole="button" disabled={!editable} onPress={() => void cancel(offer.id)}><Text style={styles.link} typographyRole="preserve">لغو پیشنهاد</Text></Pressable>}
       </View>)}
     </>}
-    {!!message && <Text accessibilityLiveRegion="polite" style={styles.note}>{message}</Text>}
-    {phase === 'error' && <Pressable accessibilityRole="button" onPress={() => void load()}><Text style={styles.link}>تلاش دوباره</Text></Pressable>}
+    {!!message && <Text accessibilityLiveRegion="polite" style={styles.note} typographyRole="paragraph">{message}</Text>}
+    {phase === 'error' && <Pressable accessibilityRole="button" onPress={() => void load()}><Text style={styles.link} typographyRole="preserve">تلاش دوباره</Text></Pressable>}
   </ScrollView>;
 }
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 16 }, title: { ...type.bold, fontSize: 22, textAlign: 'center', color: colors.text },
   label: { ...type.semibold, textAlign: 'center', color: colors.text }, note: { ...type.regular, textAlign: 'right', color: colors.muted, lineHeight: 24 },
-  heading: { ...type.semibold, textAlign: 'right', color: colors.text },
+  heading: { ...type.semibold, textAlign: 'center', color: colors.text },
   link: { ...type.medium, textAlign: 'right', color: colors.teal }, row: { flexDirection: 'row-reverse', gap: 8, flexGrow: 1 },
   wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
   serviceGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },

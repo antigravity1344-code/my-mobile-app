@@ -9,7 +9,8 @@ vi.mock('react-native', async () => {
 
 vi.mock('../../theme/customerHome', () => ({ colors: {}, type: {}, shadowSm: {} }));
 
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { AppText as Text } from '../../theme/AppText';
 import type { ApiOrder } from '../../api/types';
 import { formatStoredAmount } from '../../features/orders/services/money';
 import { WorkerAvailableOrderCard, WorkerAvailableOrderDetails } from './WorkerAvailableOrder';

@@ -1,9 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Check, Clock, CircleDot, AlertCircle } from 'lucide-react-native';
 import type { OrderTimelineEvent } from '../types/order';
 import { formatJalaliDateTime } from '../../../utils/jalaliDisplay';
 import { colors, fontFamily, ui } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface OrderTrackingTimelineProps {
   events: OrderTimelineEvent[];
@@ -54,18 +55,18 @@ export const OrderTrackingTimeline: React.FC<OrderTrackingTimelineProps> = ({ ev
             <View style={styles.contentCol}>
               <View style={styles.titleRow}>
                 <Text
-                  style={[
+                  style={[[[
                     styles.title,
                     event.isCurrent && styles.titleCurrent,
                     isCancelled && styles.titleCancelled,
-                  ]}
-                >
+                  ], { flex: 1 }], { textAlign: 'right' }]}
+                 typographyRole="iconHeading">
                   {event.title}
                 </Text>
-                <Text style={styles.timestamp}>{formatJalaliDateTime(event.timestamp, { withTime: true }) || event.timestamp}</Text>
+                <Text style={styles.timestamp} typographyRole="preserve">{formatJalaliDateTime(event.timestamp, { withTime: true }) || event.timestamp}</Text>
               </View>
               {Boolean(event.description) && (
-                <Text style={styles.description}>{event.description}</Text>
+                <Text style={styles.description} typographyRole="paragraph">{event.description}</Text>
               )}
             </View>
           </View>
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: fontFamily.bold,
     color: colors.text,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   titleCurrent: {
     color: colors.teal,

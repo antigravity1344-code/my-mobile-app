@@ -597,6 +597,10 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ success: true });
 });
 
+app.get('/api/qa/connection-receipt', require('./isolatedConnectionReceipt').createIsolatedConnectionReceipt({
+  env: process.env, requireUser, commit: SOURCE_IDENTITY.commit,
+}));
+
 app.get('/api/users/me', (req, res) => {
   const authUser = requireUser(req, res);
   if (!authUser) return;
@@ -2799,6 +2803,10 @@ function sendTariffPublication(res, result) {
 
 app.post('/api/admin/tariff-setup', (req, res) => {
   const body = req.body || {};
+  const currentTariff = readAdminTariff();
+  if (!currentTariff.ok && currentTariff.code !== 'TARIFF_NOT_CONFIGURED') {
+    return sendTariffPublication(res, currentTariff);
+  }
   const baseRate = body.rates?.[STAIR_SERVICE];
   const staircaseKey = Number.isSafeInteger(baseRate) && baseRate > 0
     ? store.staircaseTariffs.save({ ...store.staircaseTariffs.read(store.staircaseTariffs.defaultId), baseRate }) : null;
@@ -2817,6 +2825,8 @@ app.post('/api/admin/tariff-versions', (req, res) => {
   if (stairs && typeof stairs === 'object') {
     delete stairs.stairLabels;
     if (stairs.staircaseEnabled === true || (stairs.staircaseKey && stairs.staircaseRates != null)) {
+      const currentTariff = readAdminTariff();
+      if (!currentTariff.ok) return sendTariffPublication(res, currentTariff);
       if (stairs.model !== 'fixed' || !validStairRates(stairs.staircaseRates)) {
         return sendTariffPublication(res, { ok: false, code: 'INPUT_INVALID' });
       }

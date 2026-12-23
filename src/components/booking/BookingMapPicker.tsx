@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MapPin } from 'lucide-react-native';
 import { API_BASE_URL, apiFetch } from '../../api/apiClient';
@@ -7,6 +7,7 @@ import type { AddressCoordinates } from '../../types/booking';
 import { canConfirmMapSelection, DEFAULT_MAP_CENTER, mapViewportTiles, MAX_MAP_ZOOM, MIN_MAP_ZOOM,
   moveMapCenter, normalizeSelectedLocation, readBookingMapConfig, tileImageUrl, TILE_SIZE, MIN_CONFIRM_ZOOM,
   type BookingMapConfig } from '../../services/bookingMapModel';
+import { AppText as Text } from '../../theme/AppText';
 
 type Props = {
   initial: AddressCoordinates;
@@ -86,20 +87,20 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
           <Pressable onPress={onClose} accessibilityRole="button" style={styles.secondary}>
-            <Text style={styles.secondaryText}>{readOnly ? 'بستن' : 'انصراف'}</Text>
+            <Text style={styles.secondaryText} typographyRole="preserve">{readOnly ? 'بستن' : 'انصراف'}</Text>
           </Pressable>
-          <Text style={styles.heading}>{readOnly ? 'محل خدمات' : 'انتخاب محل خدمات روی نقشه'}</Text>
+          <Text style={styles.heading} typographyRole="heading">{readOnly ? 'محل خدمات' : 'انتخاب محل خدمات روی نقشه'}</Text>
         </View>
         {config === undefined ? (
-          <View style={styles.notice}><ActivityIndicator color="#087e75" /><Text style={styles.text}>در حال آماده‌سازی نقشه…</Text></View>
+          <View style={styles.notice}><ActivityIndicator color="#087e75" /><Text style={styles.text} typographyRole="paragraph">در حال آماده‌سازی نقشه…</Text></View>
         ) : config === null ? (
           <View style={styles.notice}>
-            <Text style={styles.text}>نقشه در این سرور در دسترس نیست. {readOnly ? 'نشانی متنی سفارش را بررسی کنید.' : 'می‌توانید برگردید و نشانی را دستی وارد کنید.'}</Text>
-            <Pressable accessibilityRole="button" onPress={retry} style={styles.secondary}><Text style={styles.secondaryText}>تلاش دوباره</Text></Pressable>
+            <Text style={styles.text} typographyRole="paragraph">نقشه در این سرور در دسترس نیست. {readOnly ? 'نشانی متنی سفارش را بررسی کنید.' : 'می‌توانید برگردید و نشانی را دستی وارد کنید.'}</Text>
+            <Pressable accessibilityRole="button" onPress={retry} style={styles.secondary}><Text style={styles.secondaryText} typographyRole="preserve">تلاش دوباره</Text></Pressable>
           </View>
         ) : (
           <>
-            <Text style={styles.text}>{readOnly ? 'نشانگر محل تأییدشدهٔ مشتری را نشان می‌دهد.' : 'نقشه را جابه‌جا کنید یا روی محل دلخواه بزنید؛ سپس نقطهٔ زیر نشانگر را تأیید کنید.'}</Text>
+            <Text style={styles.text} typographyRole="paragraph">{readOnly ? 'نشانگر محل تأییدشدهٔ مشتری را نشان می‌دهد.' : 'نقشه را جابه‌جا کنید یا روی محل دلخواه بزنید؛ سپس نقطهٔ زیر نشانگر را تأیید کنید.'}</Text>
             <View style={styles.map} onLayout={event => {
               const { width, height } = event.nativeEvent.layout;
               setSize(old => old.width === width && old.height === height ? old : { width, height });
@@ -115,16 +116,16 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
                 })}
               </View>
               <View pointerEvents="none" style={styles.pin}><MapPin size={42} color="#b91c1c" fill="#ffffff" /></View>
-              {(!centerLoaded || hasTileError) && <View pointerEvents="none" style={styles.mapMessage}><Text style={styles.text}>{hasTileError ? 'بارگیری نقشه کامل نشد.' : 'در حال بارگیری نقشه…'}</Text></View>}
+              {(!centerLoaded || hasTileError) && <View pointerEvents="none" style={styles.mapMessage}><Text style={styles.text} typographyRole="paragraph">{hasTileError ? 'بارگیری نقشه کامل نشد.' : 'در حال بارگیری نقشه…'}</Text></View>}
             </View>
             <View style={styles.controls}>
-              <Text style={styles.text} accessibilityLiveRegion="polite">{`بزرگ‌نمایی: ${zoom}`}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="بزرگ‌نمایی نقشه" disabled={zoom >= MAX_MAP_ZOOM} onPress={() => zoomBy(1)} style={styles.secondary}><Text style={styles.zoom}>+</Text></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="کوچک‌نمایی نقشه" disabled={zoom <= MIN_MAP_ZOOM} onPress={() => zoomBy(-1)} style={styles.secondary}><Text style={styles.zoom}>−</Text></Pressable>
-              {hasTileError && <Pressable accessibilityRole="button" onPress={retry} style={styles.secondary}><Text style={styles.secondaryText}>بارگیری دوباره</Text></Pressable>}
+              <Text style={styles.text} accessibilityLiveRegion="polite" typographyRole="paragraph">{`بزرگ‌نمایی: ${zoom}`}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="بزرگ‌نمایی نقشه" disabled={zoom >= MAX_MAP_ZOOM} onPress={() => zoomBy(1)} style={styles.secondary}><Text style={styles.zoom} typographyRole="preserve">+</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="کوچک‌نمایی نقشه" disabled={zoom <= MIN_MAP_ZOOM} onPress={() => zoomBy(-1)} style={styles.secondary}><Text style={styles.zoom} typographyRole="preserve">−</Text></Pressable>
+              {hasTileError && <Pressable accessibilityRole="button" onPress={retry} style={styles.secondary}><Text style={styles.secondaryText} typographyRole="preserve">بارگیری دوباره</Text></Pressable>}
             </View>
             {hasTileError && zoom > MIN_CONFIRM_ZOOM && <Pressable accessibilityRole="button" onPress={() => zoomBy((zoom > 16 ? 16 : MIN_CONFIRM_ZOOM) - zoom)} style={styles.secondary}>
-              <Text style={styles.secondaryText}>نمایش نقشه با جزئیات کمتر</Text>
+              <Text style={styles.secondaryText} typographyRole="preserve">نمایش نقشه با جزئیات کمتر</Text>
             </Pressable>}
             {!readOnly && hasTileError && !centerLoaded && <Pressable accessibilityRole="button" onPress={() => {
               setCenter(DEFAULT_MAP_CENTER);
@@ -133,17 +134,17 @@ export function BookingMapPicker({ initial, onClose, onConfirm }: Props) {
               setDrag({ x: 0, y: 0 });
               refreshTiles();
             }} style={styles.secondary}>
-              <Text style={styles.secondaryText}>انتخاب دوباره از مرکز تهران</Text>
+              <Text style={styles.secondaryText} typographyRole="preserve">انتخاب دوباره از مرکز تهران</Text>
             </Pressable>}
             <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(config.attributionUrl).catch(() => {}); }}>
-              <Text style={styles.credits}>{config.attribution}</Text>
+              <Text style={styles.credits} typographyRole="preserve">{config.attribution}</Text>
             </Pressable>
-            {!readOnly && <Text style={styles.text}>{confirmEnabled ? 'موقعیت نشانگر آمادهٔ تأیید است.' : 'برای انتخاب دقیق، نزدیک شوید و محل را روی نقشه مشخص کنید.'}</Text>}
+            {!readOnly && <Text style={styles.text} typographyRole="paragraph">{confirmEnabled ? 'موقعیت نشانگر آمادهٔ تأیید است.' : 'برای انتخاب دقیق، نزدیک شوید و محل را روی نقشه مشخص کنید.'}</Text>}
           </>
         )}
         {!readOnly && <Pressable accessibilityRole="button" accessibilityState={{ disabled:!confirmEnabled }} disabled={!confirmEnabled}
           onPress={() => { if (confirmEnabled) onConfirm?.(center); }} style={[styles.primary, !confirmEnabled && styles.disabled]}>
-          <Text style={styles.primaryText}>تأیید موقعیت</Text>
+          <Text style={styles.primaryText} typographyRole="preserve">تأیید موقعیت</Text>
         </Pressable>}
       </SafeAreaView>
     </Modal>
@@ -155,7 +156,7 @@ export function OrderLocationButton({ point }: { point: AddressCoordinates }) {
   const [open, setOpen] = useState(false);
   return <>
     <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.secondary}>
-      <Text style={styles.secondaryText}>نمایش محل خدمات روی نقشه</Text>
+      <Text style={styles.secondaryText} typographyRole="preserve">نمایش محل خدمات روی نقشه</Text>
     </Pressable>
     {open && <BookingMapPicker initial={point} onClose={() => setOpen(false)} />}
   </>;
@@ -164,7 +165,7 @@ export function OrderLocationButton({ point }: { point: AddressCoordinates }) {
 const styles = StyleSheet.create({
   screen:{flex:1,padding:16,backgroundColor:'#fff',gap:12},
   header:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10},
-  heading:{flex:1,textAlign:'right',fontSize:18,fontWeight:'bold',color:'#17343b'},
+  heading:{flex:1,textAlign:'center',fontSize:18,fontWeight:'bold',color:'#17343b'},
   text:{fontSize:14,lineHeight:22,color:'#334155',textAlign:'right'},
   map:{flex:1,minHeight:180,overflow:'hidden',backgroundColor:'#e2e8f0',borderRadius:12,...(Platform.OS === 'web' ? { writingDirection:'ltr' as const } : { direction:'ltr' as const })},
   tile:{position:'absolute',width:TILE_SIZE,height:TILE_SIZE},

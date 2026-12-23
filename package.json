@@ -1,7 +1,7 @@
 {
   "name": "my-mobile-app",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "index.isolated.ts",
   "scripts": {
     "start": "expo start",
     "dev": "expo start",

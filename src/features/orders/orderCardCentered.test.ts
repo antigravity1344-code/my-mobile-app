@@ -30,7 +30,7 @@ describe('OrderCard text is centred', () => {
 
 it('centres the orders screen heading while keeping refresh available', () => {
   const screen = readFileSync(join(__dirname, 'components', 'OrdersScreen.tsx'), 'utf8');
-  expect(screen).toContain('<Text style={styles.title}>سفارش‌های من</Text>');
+  expect(screen).toContain('<Text style={styles.title} typographyRole="heading">سفارش‌های من</Text>');
   expect(screen.match(/\n  title: \{([^}]*)\}/)?.[1]).toContain("textAlign: 'center'");
   expect(screen.match(/\n  headerTitleCol: \{([^}]*)\}/)?.[1]).toContain("alignItems: 'center'");
   expect(screen).toContain('<View pointerEvents="none" style={styles.headerSpacer} />');
@@ -41,6 +41,6 @@ it('centres the orders screen heading while keeping refresh available', () => {
 
 it('places the full subtitle below the refresh row', () => {
   const screen = readFileSync(join(__dirname, 'components', 'OrdersScreen.tsx'), 'utf8');
-  expect(screen).toMatch(/<\/Pressable>\s*<\/View>\s*<Text style=\{styles.subtitle\}>پیگیری وضعیت زنده، مشاهده فاکتورها و ارسال بازخورد<\/Text>/);
+  expect(screen).toMatch(/<\/Pressable>\s*<\/View>\s*<Text style=\{styles.subtitle\} typographyRole="paragraph">پیگیری وضعیت زنده، مشاهده فاکتورها و ارسال بازخورد<\/Text>/);
   expect(screen.match(/\n  header: \{([^}]*)\}/)?.[1]).not.toContain('flexDirection');
 });

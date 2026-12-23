@@ -640,6 +640,7 @@
   - اپ مشتری: `npm run android:customer`
   - اپ متخصص: `npm run android:worker`
   - طعم اندروید از variant گریدل است: `com.paksho.customer` و `com.paksho.worker`
+  - ثبت ۲۳ دسامبر ۲۰۲۶: همین دو شناسه هویت واحد منبع‌اند. بسته‌های ایزوله هویت APK تاریخی‌اند. snapshot `0aa04be` محفوظ است. پس از هر اصلاح جاوااسکریپت APK ساخته نمی‌شود.
   - داشبورد وب، که اپ بومی نیست: `npm run web`
   - تست: `npm test` و `npm run typecheck` و در `server` دستور `node --test *.test.js`
 

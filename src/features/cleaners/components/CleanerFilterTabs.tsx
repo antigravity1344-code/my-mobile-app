@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { CleanerMarketplaceStats } from '../utils';
 import { CLEANER_FILTER_TABS, type CleanerFilterTab } from '../utils';
 import { colors } from '../../../theme';
+import { AppText as Text } from '../../../theme/AppText';
 
 interface CleanerFilterTabsProps {
   activeTab: CleanerFilterTab;
@@ -31,9 +32,9 @@ export const CleanerFilterTabs: React.FC<CleanerFilterTabsProps> = ({
           onPress={() => onTabChange(tab.key)}
           style={[styles.tab, isActive && styles.tabActive]}
         >
-          <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{tab.label}</Text>
+          <Text style={[styles.tabText, isActive && styles.tabTextActive]} typographyRole="preserve">{tab.label}</Text>
           <View style={[styles.countBadge, isActive && styles.countBadgeActive]}>
-            <Text style={[styles.countText, isActive && styles.countTextActive]}>
+            <Text style={[styles.countText, isActive && styles.countTextActive]} typographyRole="preserve">
               {countForTab(tab.key, stats).toLocaleString('fa-IR')}
             </Text>
           </View>

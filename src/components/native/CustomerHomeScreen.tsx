@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, AppState, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SERVICES_CATALOG } from '../../config/servicesData';
 import { isServiceEnabled, isServiceListed, isServiceUnavailable, useServiceAvailability } from '../../config/serviceAvailability';
@@ -30,6 +30,7 @@ import {
   IconTabUser,
 } from './icons/CustomerIcons';
 import { displayServiceTitle } from '../../features/orders/serviceTitleDisplay';
+import { AppText as Text } from '../../theme/AppText';
 
 const STATUS_LABEL: Record<OrderStatus, string> = CUSTOMER_ORDER_STATUS_LABELS;
 
@@ -205,12 +206,12 @@ export function CustomerHomeScreen({
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
           ) : initial ? (
-            <Text style={styles.avatarLetter}>{initial}</Text>
+            <Text style={styles.avatarLetter} typographyRole="preserve">{initial}</Text>
           ) : (
             <IconTabUser size={20} color={colors.teal} strokeWidth={1.7} />
           )}
         </Pressable>
-        <Text style={styles.wordmark}>پاکشو</Text>
+        <Text style={styles.wordmark} typographyRole="preserve">پاکشو</Text>
         <View style={styles.headerSpacer} />
         <View style={styles.headerActions}>
           <Pressable
@@ -236,14 +237,14 @@ export function CustomerHomeScreen({
       {hero.kind === 'loading' ? <HeroSkeleton /> : null}
       {hero.kind === 'error' ? (
         <View style={styles.heroError}>
-          <Text style={styles.heroErrorTitle}>خواندن سفارش‌ها انجام نشد</Text>
-          <Text style={styles.heroErrorText}>لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید</Text>
+          <Text style={styles.heroErrorTitle} typographyRole="heading">خواندن سفارش‌ها انجام نشد</Text>
+          <Text style={styles.heroErrorText} typographyRole="paragraph">لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => void refreshOrders()}
             style={({ pressed }) => [styles.heroRetry, pressed && styles.pressed]}
           >
-            <Text style={styles.heroRetryText}>تلاش دوباره</Text>
+            <Text style={styles.heroRetryText} typographyRole="preserve">تلاش دوباره</Text>
           </Pressable>
         </View>
       ) : null}
@@ -263,7 +264,7 @@ export function CustomerHomeScreen({
 
       <View style={[styles.section, styles.servicesSection]}>
         <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, styles.servicesTitle]}>خدمات پاکشو</Text>
+          <Text style={[[styles.sectionTitle, styles.servicesTitle], { flex: 1 }]} typographyRole="heading">خدمات پاکشو</Text>
         </View>
         <View style={styles.serviceGrid}>
           {(() => { const active = SERVICE_SHORTCUTS.filter((item) => isServiceListed(item.serviceId)); const rows: Shortcut[][] = []; for (let i = 0; i < active.length; i += 3) rows.push(active.slice(i, i + 3)); return rows; })().map((row) => (
@@ -283,7 +284,7 @@ export function CustomerHomeScreen({
                   <View style={styles.serviceIcon}>
                     <item.Icon size={18} />
                   </View>
-                  <Text style={styles.serviceName} numberOfLines={2}>
+                  <Text style={styles.serviceName} numberOfLines={2} typographyRole="heading">
                     {item.label}
                   </Text>
                 </Pressable>
@@ -299,17 +300,17 @@ export function CustomerHomeScreen({
       <View style={styles.trustRow}>
         <View style={styles.trustItem}>
           <IconShield />
-          <Text style={styles.trustText}>متخصص تأییدشده</Text>
+          <Text style={styles.trustText} typographyRole="paragraph">متخصص تأییدشده</Text>
         </View>
         <View style={styles.trustDivider} />
         <View style={styles.trustItem}>
           <IconPriceTag />
-          <Text style={styles.trustText}>قیمت شفاف</Text>
+          <Text style={styles.trustText} typographyRole="paragraph">قیمت شفاف</Text>
         </View>
         <View style={styles.trustDivider} />
         <View style={styles.trustItem}>
           <IconHeadsetCompact />
-          <Text style={styles.trustText}>پشتیبانی سریع</Text>
+          <Text style={styles.trustText} typographyRole="paragraph">پشتیبانی سریع</Text>
         </View>
       </View>
     </ScrollView>
@@ -357,46 +358,46 @@ function ActiveOrderHero({
         </Svg>
       </View>
       <View style={styles.heroTop}>
-        <Text style={styles.heroTitle} numberOfLines={2}>
+        <Text style={styles.heroTitle} numberOfLines={2} typographyRole="heading">
           {displayServiceTitle(order.serviceTitle)}
         </Text>
         <View style={[styles.statusPill, styles.heroStatusPill, { backgroundColor: tone.bg }]}>
           <IconStatusClock color={tone.icon} />
-          <Text style={[styles.statusText, { color: tone.text }]}>{STATUS_LABEL[order.status]}</Text>
+          <Text style={[styles.statusText, { color: tone.text }]} typographyRole="preserve">{STATUS_LABEL[order.status]}</Text>
         </View>
       </View>
-      <Text style={styles.heroLine}>{statusLine(order.status)}</Text>
+      <Text style={styles.heroLine} typographyRole="paragraph">{statusLine(order.status)}</Text>
       {time || place ? (
         <View style={styles.orderMeta}>
           {time ? (
             <>
               <IconClock color="rgba(255,255,255,0.8)" />
-              <Text style={[styles.heroMeta, styles.heroTime]} numberOfLines={1}>{time}</Text>
+              <Text style={[styles.heroMeta, styles.heroTime]} numberOfLines={1} typographyRole="preserve">{time}</Text>
             </>
           ) : null}
           {time && place ? <View style={styles.heroDot} /> : null}
           {place ? (
             <>
               <IconPin color="rgba(255,255,255,0.8)" />
-              <Text style={styles.heroMeta} numberOfLines={1}>
+              <Text style={styles.heroMeta} numberOfLines={1} typographyRole="preserve">
                 {place}
               </Text>
             </>
           ) : null}
         </View>
       ) : null}
-      <Text style={styles.heroAmount}>{amount}</Text>
+      <Text style={styles.heroAmount} typographyRole="preserve">{amount}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="پیگیری سفارش"
         onPress={onOpen}
         style={({ pressed }) => [styles.ctaBtn, styles.heroCtaBtn, pressed && styles.pressed]}
       >
-        <Text style={styles.ctaBtnText}>پیگیری سفارش</Text>
+        <Text style={styles.ctaBtnText} typographyRole="preserve">پیگیری سفارش</Text>
       </Pressable>
       {otherActiveCount > 0 ? (
         <Pressable accessibilityRole="button" onPress={onOpenAll} hitSlop={8} style={styles.heroMore}>
-          <Text style={styles.heroMoreText}>{`+${others} سفارش فعال دیگر · مشاهده همه`}</Text>
+          <Text style={styles.heroMoreText} typographyRole="paragraph">{`+${others} سفارش فعال دیگر · مشاهده همه`}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -414,11 +415,11 @@ function ReorderHero({ order, onReorder }: { order: OrderItem; onReorder: () => 
           <ServiceIcon size={22} />
         </View>
         <View style={styles.reorderCopy}>
-          <Text style={styles.reorderLabel}>آخرین خدمت</Text>
-          <Text style={styles.reorderTitle} numberOfLines={2}>
+          <Text style={styles.reorderLabel} typographyRole="heading">آخرین خدمت</Text>
+          <Text style={styles.reorderTitle} numberOfLines={2} typographyRole="heading">
             {displayServiceTitle(order.serviceTitle)}
           </Text>
-          {when ? <Text style={styles.reorderDate}>{`آخرین سفارش: ${when}`}</Text> : null}
+          {when ? <Text style={styles.reorderDate} typographyRole="preserve">{`آخرین سفارش: ${when}`}</Text> : null}
         </View>
       </View>
       <Pressable
@@ -427,7 +428,7 @@ function ReorderHero({ order, onReorder }: { order: OrderItem; onReorder: () => 
         onPress={onReorder}
         style={({ pressed }) => [styles.reorderBtn, pressed && styles.pressed]}
       >
-        <Text style={styles.reorderBtnText}>سفارش مجدد</Text>
+        <Text style={styles.reorderBtnText} typographyRole="preserve">سفارش مجدد</Text>
       </Pressable>
     </View>
   );
@@ -449,10 +450,10 @@ function WelcomeHero() {
           <Circle cx="20%" cy="100%" r="40" fill="#FFFFFF" fillOpacity={0.04} />
         </Svg>
       </View>
-      <Text style={styles.welcomeTitle}>به پاکشو خوش آمدید!</Text>
-      <Text style={styles.welcomeDesc}>متخصصین متعهد برای نظافت و خدمات منزل شما.</Text>
+      <Text style={styles.welcomeTitle} typographyRole="heading">به پاکشو خوش آمدید!</Text>
+      <Text style={styles.welcomeDesc} typographyRole="paragraph">متخصصین متعهد برای نظافت و خدمات منزل شما.</Text>
       <View style={styles.welcomeDivider} />
-      <Text style={styles.welcomeHint}>خدمت مورد نظرتان را از لیست زیر انتخاب کنید ↓</Text>
+      <Text style={styles.welcomeHint} typographyRole="paragraph">خدمت مورد نظرتان را از لیست زیر انتخاب کنید ↓</Text>
     </View>
   );
 }
@@ -652,7 +653,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 21,
     color: colors.text,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   servicesTitle: {
     width: '100%',
@@ -981,7 +982,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.text,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   heroErrorText: {
     ...type.regular,
@@ -1050,7 +1051,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     color: colors.text,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   reorderDate: {
     ...type.regular,
@@ -1082,7 +1083,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
     color: colors.white,
-    textAlign: 'right',
+    textAlign: 'center',
     marginBottom: 8,
   },
   welcomeDesc: {
