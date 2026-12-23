@@ -1,13 +1,21 @@
 # Paksho — Cursor Bot Rules
 
+مرجع الزامی: `AGENTS.md` و `docs/PROJECT_GOVERNANCE.fa.md`، به‌ویژه سیاست مشترک ۲۰ دسامبر ۲۰۲۶. دستورهای تاریخی زیر فقط برای سابقه‌اند و اجرایی نیستند؛ مسیر، شاخه و SHA را ناظر تعیین و مجری احراز کند. push مستقیم main ممنوع؛ Metro فقط در محیط توسعه خصوصی مجاز و نه پذیرش مالک.
+
 ## مسیر فعلی — ۲۳ دسامبر ۲۰۲۶
-- مسیر فعلی یکپارچه‌سازی: شاخهٔ `cursor/paksho-recovery-docs-path-roles-93ac` (PR #64)، checkout `C:\Users\King-PC\Documents\Codex\paksho-pr64-publish-20261223`.
+- نتیجهٔ یکپارچه‌سازی پس از ادغام PR #64 روی شاخهٔ `integration/paksho-recovery-20261217` در کامیت `2a52da592e05e791f89a51011bf5b869d3ba12f4` است.
 - `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` فقط snapshot تاریخی محفوظ است.
 - `C:\Users\King-PC\my-mobile-app` و `C:\Users\King-PC\Desktop\my-mobile-app` مسیر توسعه نیستند.
 - جزئیات نقش پوشه‌ها: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`
 - اگر این بخش با مسیرهای تاریخی پایین تضاد داشت، همین بخش معتبر است.
 - مرجع تاریخی `0aa04be` محفوظ است. هویت واحد برنامه `com.paksho.customer` و `com.paksho.worker` است. پس از هر اصلاح جاوااسکریپت APK ساخته نمی‌شود. سیاست: `docs/PROJECT_GOVERNANCE.fa.md`.
 - ساختار تک‌مالک همان سیاست است. بازبینی ایجنتی Approve انسانی GitHub نیست.
+- انتقال نتیجهٔ یکپارچه‌سازی به `main` فقط با مجوز مالک انجام می‌شود. مسیر توسعه پس از آن را ناظر تعیین می‌کند.
+
+<details>
+<summary>قوانین تاریخی (غیراجرایی)</summary>
+
+# Paksho — Cursor Bot Rules
 
 ## قانون اصلی (از ۲ آبان ۱۴۰۵)
 - شاخه کار: `main` (دیگر `ui/customer-home-redesign` نه).
@@ -54,3 +62,5 @@ npx expo start --port 8081 --clear
 
 ## سند تصمیم‌ها (الزامی)
 - قبل از هر تغییر در کد، فایل docs/ARCHITECTURE_DECISIONS.md را بخوان و از آن پیروی کن. اگر تغییر با تصمیمی تناقض دارد، اول گزارش بده و بعد از تأیید مالک، سند را به‌روز کن.
+
+</details>
