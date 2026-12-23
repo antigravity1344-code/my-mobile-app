@@ -51,6 +51,13 @@ jobs:
               sys.exit('Runtime change requires a related documentation update.')
           print('Governance references and change documentation check passed.')
           PY
+      - name: Enforce product regression register
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          node scripts/check-product-regression-register.cjs --self-test
+          node scripts/check-product-regression-register.cjs "$BASE_SHA" "$HEAD_SHA"
       - name: Validate independent diagnosis report
         if: github.event_name == 'pull_request'
         run: |
