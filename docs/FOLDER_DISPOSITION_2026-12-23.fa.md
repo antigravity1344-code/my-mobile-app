@@ -4,7 +4,9 @@
 
 **نتیجه:** ۱۱ checkout بازنشسته حذف شد. ۴ checkout باقی ماند، چون کنترل «نبود ارجاع فعال» را نگذراند.
 
-## مسیر واحد توسعه
+## snapshot تاریخی محفوظ
+
+مسیر فعلی یکپارچه‌سازی شاخهٔ `cursor/paksho-recovery-docs-path-roles-93ac` (PR #64) است؛ پوشهٔ زیر مسیر توسعهٔ جاری نیست.
 
 - `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be`
 - HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، detached و تمیز

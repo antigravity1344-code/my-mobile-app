@@ -13,9 +13,9 @@ APK یا خروجی وب قدیمی، شناسه ثبت‌شده خودش را �
 این نشان مسیر محلی، URL، query، رمز و توکن را نمایش نمی‌دهد، شبکه تازه‌ای ندارد و دسترسی/نقش تازه ایجاد نمی‌کند.
 
 
-## مسیر واحد توسعه — ۲۳ دسامبر ۲۰۲۶
+## snapshot تاریخی و مسیر فعلی — ۲۳ دسامبر ۲۰۲۶
 
-مسیر معتبر ادامه توسعه `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` است. هویت با HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز و origin رسمی اثبات می‌شود. مسیرهای `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` snapshot تاریخی‌اند و مسیر توسعه جاری نیستند. جزئیات: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
+مسیر فعلی یکپارچه‌سازی شاخهٔ `cursor/paksho-recovery-docs-path-roles-93ac` (PR #64) است. `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` فقط snapshot تاریخی محفوظ است. هویت آن با HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز و origin رسمی اثبات می‌شود. مسیرهای `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` snapshot تاریخی‌اند و مسیر توسعه جاری نیستند. جزئیات: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
 شناسایی ۲۳ دسامبر ۲۰۲۶: هیچ‌یک از چهار اپ نصب‌شده روی گوشی مالک اجرای `0aa04be` را اثبات نمی‌کند. تا دستور بعدی مالک، آزمایش نسخه‌های قدیمی و ساخت APK جدید متوقف است.
 
 ### دو هویت جدا؛ یکی را به‌جای دیگری گزارش نکن
@@ -31,7 +31,7 @@ APK یا خروجی وب قدیمی، شناسه ثبت‌شده خودش را �
 
 - snapshot تاریخی بازنویسی نمی‌شود و شناسه‌های اصلی را ندارد.
 - هویت معتبر برنامه، ستون مسیر یکپارچه‌سازی است. این هویت تا ادغام با تأیید ناظر در `integration/paksho-recovery-20261217` و `main` تثبیت‌شده محسوب نمی‌شود.
-- checkout `candidate-0aa04be` هنوز روی `0aa04be` است. انتقال مسیر توسعه به کامیتی که شناسه‌های اصلی را دارد انجام نشده و تصمیم ناظر است.
+- checkout `candidate-0aa04be` روی `0aa04be` می‌ماند و جلو برده نمی‌شود. مسیر توسعه پس از ادغام PR #64 را ناظر تعیین می‌کند.
 - هیچ‌یک از دو ستون، هویت APK نصب‌شده روی گوشی را اثبات نمی‌کند.
 
 ## روش ثابت اثبات نسخه و تحویل — ۲۰۲۶-۱۰-۲۱
