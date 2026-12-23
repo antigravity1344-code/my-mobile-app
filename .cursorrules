@@ -1,66 +1,13 @@
 # Paksho — Cursor Bot Rules
 
-مرجع الزامی: `AGENTS.md` و `docs/PROJECT_GOVERNANCE.fa.md`، به‌ویژه سیاست مشترک ۲۰ دسامبر ۲۰۲۶. دستورهای تاریخی زیر فقط برای سابقه‌اند و اجرایی نیستند؛ مسیر، شاخه و SHA را ناظر تعیین و مجری احراز کند. push مستقیم main ممنوع؛ Metro فقط در محیط توسعه خصوصی مجاز و نه پذیرش مالک.
+قواعد عمومی در `AGENTS.md`، `docs/PROJECT_GOVERNANCE.fa.md` و `docs/SOURCE_IDENTITY.md` هستند. این فایل فقط رفتار اختصاصی Cursor را مشخص می‌کند.
 
-## مسیر فعلی — ۲۳ دسامبر ۲۰۲۶
-- نتیجهٔ یکپارچه‌سازی پس از ادغام PR #64 روی شاخهٔ `integration/paksho-recovery-20261217` در کامیت `2a52da592e05e791f89a51011bf5b869d3ba12f4` است.
-- `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` فقط snapshot تاریخی محفوظ است.
-- `C:\Users\King-PC\my-mobile-app` و `C:\Users\King-PC\Desktop\my-mobile-app` مسیر توسعه نیستند.
-- جزئیات نقش پوشه‌ها: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`
-- اگر این بخش با مسیرهای تاریخی پایین تضاد داشت، همین بخش معتبر است.
-- مرجع تاریخی `0aa04be` محفوظ است. هویت واحد برنامه `com.paksho.customer` و `com.paksho.worker` است. پس از هر اصلاح جاوااسکریپت APK ساخته نمی‌شود. سیاست: `docs/PROJECT_GOVERNANCE.fa.md`.
-- ساختار تک‌مالک همان سیاست است. بازبینی ایجنتی Approve انسانی GitHub نیست.
-- انتقال نتیجهٔ یکپارچه‌سازی به `main` فقط با مجوز مالک انجام می‌شود. مسیر توسعه پس از آن را ناظر تعیین می‌کند.
+- پیش از هر مأموریت ترتیب مطالعهٔ `AGENTS.md` را اجرا کن و اسناد را از `main` راه‌دور بخوان.
+- مسیر، شاخه و SHA را از `docs/SOURCE_IDENTITY.md` و GitHub زنده احراز کن. مسیر توسعهٔ نهایی تا تصویب ناظر قطعی معرفی نمی‌شود.
+- Push مستقیم به `main` ممنوع است. ادغام فقط با مجوز مالک و از مسیر Pull Request انجام می‌شود.
+- Metro فقط در محیط توسعهٔ خصوصی مجاز است و پذیرش مالک محسوب نمی‌شود.
+- `adb` در PATH نیست؛ از platform-tools داخل Android SDK صدایش بزن.
+- هر دستور با timeout ۶۰ ثانیه. دستور گیرکرده را رها کن و راه دیگر برو.
+- رمزها را در چت یا لاگ چاپ نکن؛ از `.env` محلی بخوان.
 
-<details>
-<summary>قوانین تاریخی (غیراجرایی)</summary>
-
-# Paksho — Cursor Bot Rules
-
-## قانون اصلی (از ۲ آبان ۱۴۰۵)
-- شاخه کار: `main` (دیگر `ui/customer-home-redesign` نه).
-- پوشه واقعی: `C:\Users\mohammad\Desktop\my-mobile-app` — نه `my-mobile-app-ui`.
-- همه تغییرات را روی `main` کامیت و `git push origin main` کنید.
-- اگر این قانون با متن پایین تضاد داشت، این قانون معتبر است.
-
-
-## شاخه اصلی
-شاخه پیش‌فرض و مرجع توسعه `ui/customer-home-redesign` است، نه `main`.
-قبل از هر کاری تأیید کن روی این شاخه هستی:
-```
-git branch --show-current
-```
-اگر نبودی:
-```
-git checkout ui/customer-home-redesign
-git pull origin ui/customer-home-redesign
-```
-
-## راه‌اندازی Metro
-برای تست روی گوشی **همیشه** با این دستور Metro را start کن:
-```powershell
-adb reverse tcp:8081 tcp:8081
-$env:EXPO_PUBLIC_PAKSHO_UI_PREVIEW="1"
-npx expo start --port 8081 --clear
-```
-
-بدون `EXPO_PUBLIC_PAKSHO_UI_PREVIEW="1"` اپ فقط ورود با پیامک واقعی نشان می‌دهد و قابل تست نیست.
-با این متغیر، اپ دو گزینه نشان می‌دهد: **ورود به پیش‌نمایش بدون پیامک** و ورود واقعی.
-برای تست همیشه از گزینه پیش‌نمایش (بدون پیامک) استفاده کن.
-
-## package names
-- اپ مشتری: `com.paksho.customer`
-- اپ متخصص: `com.paksho.worker`
-هرگز از suffix دیگری استفاده نکن.
-
-## ممنوع بدون اجازه مالک
-- merge / rebase
-- force push
-- حذف شاخه
-- push مستقیم به `ui/customer-home-redesign`
-- تغییر CI یا تنظیمات
-
-## سند تصمیم‌ها (الزامی)
-- قبل از هر تغییر در کد، فایل docs/ARCHITECTURE_DECISIONS.md را بخوان و از آن پیروی کن. اگر تغییر با تصمیمی تناقض دارد، اول گزارش بده و بعد از تأیید مالک، سند را به‌روز کن.
-
-</details>
+اگر دستوری در تاریخچهٔ Git با این فایل یا اسناد مرجع بالا تعارض داشت، اسناد مرجع و آخرین تصمیم مصوب مالک مقدم‌اند.
