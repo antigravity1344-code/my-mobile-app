@@ -12,8 +12,12 @@ failed-attempts: TODO
 escalation: TODO
 escalation-evidence: TODO
 test-evidence: TODO
-<!-- independent-review: pending | verified. verified فقط پس از بازبینی واقعی مستقل. -->
+<!-- independent-review: pending | verified. verified فقط پس از بازبینی واقعی مستقل. ایجنت اجرایی آن را verified نمی‌کند. -->
 independent-review: pending
+<!-- review-result: pending | approved | changes-required | blocked. این نتیجه بازبینی ایجنتی است، نه Approve انسانی GitHub. -->
+review-result: pending
+<!-- review-sha: SHA کامل ۴۰ نویسهٔ کامیت بررسی‌شده. با کامیت تازه، تأیید قبلی برای ادغام کافی نیست. -->
+review-sha: pending
 review-evidence: TODO
 <!-- owner-acceptance: not-applicable | pending | approved. approved فقط با تأیید صریح مالک. -->
 owner-acceptance: pending

@@ -7,6 +7,7 @@ alwaysApply: true
 - مسیر فعلی یکپارچه‌سازی: شاخهٔ cursor/paksho-recovery-docs-path-roles-93ac (PR #64). پوشهٔ candidate-0aa04be فقط snapshot تاریخی محفوظ است. سند تحویل: docs/PROJECT_HANDOFF.fa.md. سندهای تاریخی را خط‌به‌خط نخوان.
 - یک مرجع تاریخی 0aa04be، یک مسیر یکپارچه‌سازی، هویت واحد com.paksho.customer و com.paksho.worker. پس از هر اصلاح جاوااسکریپت APK نساز. سیاست: docs/PROJECT_GOVERNANCE.fa.md.
 - پیش از مأموریت نرخ و سهمیهٔ مدل را از مستندات جاری و داشبورد بررسی کن. آزمون ایجنت تازه فقط پس از رسیدن اسناد به main معتبر است.
+- ساختار تک‌مالک در docs/PROJECT_GOVERNANCE.fa.md است. بازبینی ایجنتی Approve انسانی GitHub نیست. ایجنت اجرایی independent-review را verified نمی‌کند.
 - adb در PATH نیست؛ از platform-tools داخل Android SDK صدایش بزن.
 - هر دستور با timeout ۶۰ ثانیه. دستور گیرکرده را رها کن و راه دیگر برو.
 - بعد از هر مرحله یک خط وضعیت. گزارش نهایی حداکثر ۶ خط.

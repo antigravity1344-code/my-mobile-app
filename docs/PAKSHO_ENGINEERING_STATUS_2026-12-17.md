@@ -153,7 +153,7 @@
 
 ### تعیین تکلیف شاخه و PR
 جدول ۱۷ دسامبر در `docs/PAKSHO_BRANCH_DISPOSITION_2026-12-17.md` شاهد تاریخی است. وضعیت جاری:
-- [PR #64](https://github.com/antigravity1344-code/my-mobile-app/pull/64) مسیر یکپارچه‌سازی است و ادغام نشده. ادغام فقط پس از بازبینی مستقل واقعی توسط شخصی غیر از نویسندهٔ PR و ارسال‌کنندهٔ آخرین تغییر، تأیید GitHub از حساب شخصی همان بازبین، سبز شدن `governance` و تأیید ناظر.
+- [PR #64](https://github.com/antigravity1344-code/my-mobile-app/pull/64) مسیر یکپارچه‌سازی است و ادغام نشده. ادغام فقط پس از گزارش بازبین مستقل روی SHA فعلی، سبز شدن کنترل‌های اجباری از جمله `governance`، و مجوز مالک.
 - [PR #51](https://github.com/antigravity1344-code/my-mobile-app/pull/51) و [PR #61](https://github.com/antigravity1344-code/my-mobile-app/pull/61) ادغام نمی‌شوند. قواعد یکتای لازم منتقل شده است. بستن آن‌ها فقط پس از ادغام معتبر #64 و با تأیید ناظر است. اکنون بسته نمی‌شوند.
 - `qa/paksho-reference-launcher-20261218` روی `f742320102091de8633f83b8c22c92fdda386511` سه فایل یکتا نسبت به integration دارد که در HEAD این شاخه نیستند: `scripts/reference-db-proof.cjs`، `scripts/reference-db-proof.test.mjs` و `docs/PAKSHO_REFERENCE_INFRASTRUCTURE_NEXT_2026-12-18.md`. تعیین تکلیف این سه فایل حفظ آرشیوی است. شاخه ادغام نشود و این فایل‌ها به مسیر یکپارچه‌سازی منتقل نشوند.
 - `qa/protected-ref-negative-20261218` روی `6aaaf983579b9e90a71adf53668f683fb171fa3f` نسبت به merge-base با integration فایل یکتا ندارد. PR #60 بسته و ادغام‌نشده است. شاخه به‌عنوان شاهد حفظ شود.
@@ -161,7 +161,15 @@
 - [laptop-control PR #1](https://github.com/antigravity1344-code/laptop-control/pull/1) و [PR #2](https://github.com/antigravity1344-code/laptop-control/pull/2) پیش‌نویس‌اند. ادغام یا حذف فقط با تأیید ناظر.
 - PRهای بسته‌شده و ادغام‌نشده #37، #55 و #57 دوباره باز نمی‌شوند.
 
-### تأیید رسمی GitHub با یک مالک
-مخزن عمومی و متعلق به کاربر `antigravity1344-code` است. تنها همکار با دسترسی admin همین حساب است. نویسنده PR #64 و نویسنده آخرین کامیت نیز همین حساب است. [مستند GitHub](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/approving-a-pull-request-with-required-reviews): نویسنده نمی‌تواند PR خودش را Approve کند. حفاظت `integration/paksho-recovery-20261217` یک review تأییدکننده، تأیید آخرین push توسط غیر از pusher، رد review کهنه، و اعمال حفاظت بر admin دارد. با این وضعیت، Approve رسمی GitHub برای #64 ممکن نیست. حفاظت `main` صفر review اجباری دارد؛ آن تنظیم در این ثبت تغییر نکرد.
+### ساختار تک‌مالک — ۲۳ دسامبر ۲۰۲۶
+مالک ساختار تک‌مالک را انتخاب کرده است. سیاست دائمی در `docs/PROJECT_GOVERNANCE.fa.md` است. بازبینی ایجنتی تأیید انسانی GitHub نیست. ثبت قبلیِ الزام حساب شخصی دوم، شاهد همان تصمیم پیشین است و با این بخش جایگزین شده است.
 
-بازبین مستقل باید شخصی غیر از نویسندهٔ PR و غیر از ارسال‌کنندهٔ آخرین تغییر باشد و تأیید را از حساب شخصی خودش ثبت کند. ساخت حساب دوم توسط نویسندهٔ PR تأیید مستقل محسوب نمی‌شود. همان بازبین head دقیق را بازبینی و Approve کند. جدا از آن، پس از بازبینی مستقل واقعی، ناظر — نه ایجنت اجرایی — مقدار `independent-review` را `verified` کند. حفاظت شاخه، کنترل `governance`، منع خودتأییدی، تعداد review اجباری و `enforce_admins` در این ثبت تغییر نکرده‌اند.
+مخزن عمومی و متعلق به کاربر `antigravity1344-code` است. تنها همکار همین حساب است. نویسندهٔ PR #64 و ارسال‌کنندهٔ آخرین تغییر نیز همین حساب است. نویسنده نمی‌تواند PR خودش را در GitHub Approve کند.
+
+حفاظت خوانده‌شده و تغییرنکردهٔ `integration/paksho-recovery-20261217`: یک review تأییدکننده، تأیید آخرین push توسط غیر از pusher، رد review کهنه، شش check اجباری، strict، و `enforce_admins`. حفاظت `main` صفر review اجباری دارد و در این ثبت عوض نشد.
+
+پیشنهاد تغییر حفاظت، فقط برای تأیید ناظر و اجرا نشده:
+- روی `integration/paksho-recovery-20261217`: `required_approving_review_count` از ۱ به ۰، و `require_last_push_approval` از true به false.
+- بدون تغییر بمانند: شش check اجباری شامل `governance`، `scan`، رگرسیون و هر دو Release preflight، `release-identity`، strict، `enforce_admins`، منع force push و منع حذف شاخه، و حل گفت‌وگو.
+- `main` تغییر نکند.
+این پیشنهاد Approve انسانی GitHub را با بازبینی ایجنتی عوض نمی‌کند. پس از آن هم ادغام فقط با گزارش بازبین روی SHA فعلی، قبولی `governance` و مجوز مالک مجاز است.
