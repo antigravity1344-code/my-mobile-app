@@ -17,7 +17,22 @@ APK یا خروجی وب قدیمی، شناسه ثبت‌شده خودش را �
 
 مسیر معتبر ادامه توسعه `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` است. هویت با HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز و origin رسمی اثبات می‌شود. مسیرهای `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` snapshot تاریخی‌اند و مسیر توسعه جاری نیستند. جزئیات: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
 شناسایی ۲۳ دسامبر ۲۰۲۶: هیچ‌یک از چهار اپ نصب‌شده روی گوشی مالک اجرای `0aa04be` را اثبات نمی‌کند. تا دستور بعدی مالک، آزمایش نسخه‌های قدیمی و ساخت APK جدید متوقف است.
-هویت واحد منبع برنامه `com.paksho.customer` و `com.paksho.worker` است. بسته‌های `*.isolatedrelease` فقط APK تاریخی ایزوله‌اند.
+
+### دو هویت جدا؛ یکی را به‌جای دیگری گزارش نکن
+
+| | snapshot تاریخی | منبع مسیر یکپارچه‌سازی |
+|---|---|---|
+| محل | `candidate-0aa04be` و checkout احراز | شاخهٔ `cursor/paksho-recovery-docs-path-roles-93ac` (PR #64) |
+| کامیت | `0aa04be1d1e0ce0e800e929475d8995fa72f4d31` | بازگرداندن شناسه‌ها در `03d10d8644a2ac5a669be206c536add89e2b43fd` |
+| اپ مشتری | `com.paksho.customer.isolatedrelease` | `com.paksho.customer` |
+| اپ متخصص | `com.paksho.worker.isolatedrelease` | `com.paksho.worker` |
+| نسخه / versionCode | `1.1.0-qa.3` / ۳ | `1.1.0` / ۲ |
+| runtime و کانال | ایزوله `isolated-ota-20261213` | `1.1.0`؛ `staging` و `production` |
+
+- snapshot تاریخی بازنویسی نمی‌شود و شناسه‌های اصلی را ندارد.
+- هویت معتبر برنامه، ستون مسیر یکپارچه‌سازی است. این هویت تا ادغام با تأیید ناظر در `integration/paksho-recovery-20261217` و `main` تثبیت‌شده محسوب نمی‌شود.
+- checkout `candidate-0aa04be` هنوز روی `0aa04be` است. انتقال مسیر توسعه به کامیتی که شناسه‌های اصلی را دارد انجام نشده و تصمیم ناظر است.
+- هیچ‌یک از دو ستون، هویت APK نصب‌شده روی گوشی را اثبات نمی‌کند.
 
 ## روش ثابت اثبات نسخه و تحویل — ۲۰۲۶-۱۰-۲۱
 
