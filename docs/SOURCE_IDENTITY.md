@@ -16,6 +16,7 @@ APK یا خروجی وب قدیمی، شناسه ثبت‌شده خودش را �
 ## مسیر واحد توسعه — ۲۳ دسامبر ۲۰۲۶
 
 مسیر معتبر ادامه توسعه `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` است. هویت با HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز و origin رسمی اثبات می‌شود. مسیرهای `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` snapshot تاریخی‌اند و مسیر توسعه جاری نیستند. جزئیات: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
+شناسایی ۲۳ دسامبر ۲۰۲۶: هیچ‌یک از چهار اپ نصب‌شده روی گوشی مالک اجرای `0aa04be` را اثبات نمی‌کند. تا دستور بعدی مالک، آزمایش نسخه‌های قدیمی و ساخت APK جدید متوقف است.
 
 ## روش ثابت اثبات نسخه و تحویل — ۲۰۲۶-۱۰-۲۱
 
