@@ -6,7 +6,7 @@
 
 ## snapshot تاریخی محفوظ
 
-مسیر فعلی یکپارچه‌سازی شاخهٔ `cursor/paksho-recovery-docs-path-roles-93ac` (PR #64) است؛ پوشهٔ زیر مسیر توسعهٔ جاری نیست.
+نتیجهٔ یکپارچه‌سازی روی `main` در `94f3dc83cf978f7308adaca5ebf5d3997f0a0b6d` است. مسیر توسعهٔ مصوب `C:\Paksho` است. پوشهٔ زیر snapshot تاریخی است و مسیر توسعهٔ جاری نیست.
 
 - `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be`
 - HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، detached و تمیز
@@ -66,7 +66,7 @@ node "$a\delete-verified.cjs" PKOTA my-mobile-app Desktop-my-mobile-app paksho-i
 
 **بازیابی:** `node "$a\paksho-archive.cjs" restore <شناسه> <مسیر خالی>`. مسیر مبدأ هنگام آرشیو در `manifests\<شناسه>.json` است. برای worktree، مخزن اصلی را هم برگردانید و `git worktree repair` اجرا کنید. junctionها در مانیفست ثبت‌اند و بازسازی نمی‌شوند.
 
-**ریسک:** این آرشیو فعلاً تنها یک نسخه روی همین دیسک است. نسخه دوم روی رسانه مستقل لازم است.
+**پشتیبان دیسک دوم — ۲۳ دسامبر ۲۰۲۶:** نسخهٔ مستقل روی `D:\Paksho-Independent-Backup-20261223` ساخته شد. شمار فایل آرشیو CAS برابر مبدأ است (۲۶۸۹). snapshot تاریخی `candidate-0aa04be` با HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31` و tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f` روی همان دیسک کپی شد (۶۹۷ فایل). بستهٔ `folder-disposition-20261223` هم کپی شد. مبدأ روی دیسک `C:` حذف نشد.
 
 ## پوشه‌هایی که checkout بازنشسته نیستند و دست نخوردند
 

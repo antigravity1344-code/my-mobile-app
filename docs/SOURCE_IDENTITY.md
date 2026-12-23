@@ -8,19 +8,19 @@
 
 | نقش | مقدار | نکته |
 |---|---|---|
-| شاخه پیش‌فرض GitHub | زنده بخوان؛ تا این ثبت `main` است | مرجع قوانین مشترک است، نه لزوماً نامزد محصول |
-| نتیجهٔ یکپارچه‌سازی روی GitHub | شاخهٔ `integration/paksho-recovery-20261217` | پس از ادغام PR #64 در `2a52da592e05e791f89a51011bf5b869d3ba12f4` |
-| رفع تعارض اسناد با `main` | PR باز را زنده بخوان | تا ادغام مجاز، نتیجهٔ یکپارچه‌سازی همان HEAD زندهٔ شاخهٔ integration است |
-| هویت منبع مسیر یکپارچه‌سازی | `com.paksho.customer` و `com.paksho.worker`؛ نسخه `1.1.0`؛ `versionCode` ۲؛ runtime `1.1.0`؛ کانال‌های `staging` و `production` | از `03d10d8644a2ac5a669be206c536add89e2b43fd` |
+| شاخه پیش‌فرض GitHub | زنده بخوان؛ تا این ثبت `main` است | مرجع قوانین و نتیجهٔ یکپارچه‌سازی پس از ادغام PR #67 |
+| نتیجهٔ یکپارچه‌سازی روی GitHub | `main` در `94f3dc83cf978f7308adaca5ebf5d3997f0a0b6d`؛ tree `2a8e47641420c02d7b56fd8e05471a4cc2d07e6f` | ادغام PR #67؛ والدین `80f6bf731d5622e3bb9a35e43d574aa8b7d97d70` و `589cf4611cadc43b747152ece2e7f94f7f54a1ac` |
+| هویت منبع جاری | `com.paksho.customer` و `com.paksho.worker`؛ نسخه `1.1.0`؛ `versionCode` ۲؛ runtime `1.1.0`؛ کانال‌های `staging` و `production` | از `03d10d8644a2ac5a669be206c536add89e2b43fd` |
 | snapshot تاریخی محفوظ | `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`؛ tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f` | شناسه‌ها `com.paksho.customer.isolatedrelease` و `com.paksho.worker.isolatedrelease`؛ نسخه `1.1.0-qa.3`؛ `versionCode` ۳ |
-| محل snapshot تاریخی | `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` و checkout احراز `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` | مسیر توسعه نیستند و جلو برده نمی‌شوند |
-| مسیر توسعهٔ نهایی | هنوز توسط ناظر تصویب نشده | تا آن تصویب، هیچ checkout محلی را مسیر واحد نهایی معرفی نکن |
+| محل snapshot تاریخی | `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` و checkout احراز `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` | تا انتقال مصوب، این پوشه‌ها بازنویسی نمی‌شوند |
+| مسیر توسعهٔ مصوب | `C:\Paksho` | تنها مسیر فعال توسعه پس از حفاظت مستقل snapshot تاریخی و ادغام همین اصلاح اسناد |
 
-- `main` زنده و نتیجهٔ یکپارچه‌سازی را جدا گزارش کن و یکی را به‌جای دیگری معرفی نکن.
-- هویت معتبر برنامه، هویت مسیر یکپارچه‌سازی است. شناسه‌های ایزوله فقط متعلق به snapshot تاریخی و APKهای تاریخی ایزوله‌اند.
+- `main` زنده را مرجع جاری گزارش کن. شاخهٔ `integration/paksho-recovery-20261217` تاریخچهٔ یکپارچه‌سازی است، نه مسیر توسعهٔ جاری.
+- هویت معتبر برنامه، هویت جاری بالاست. شناسه‌های ایزوله فقط متعلق به snapshot تاریخی و APKهای تاریخی ایزوله‌اند.
 - هیچ‌یک از اپ‌های نصب‌شده روی گوشی مالک اجرای `0aa04be` را اثبات نمی‌کند. تا دستور بعدی مالک، آزمایش نسخه‌های قدیمی و ساخت APK جدید متوقف است.
 - مسیرهای `C:\PKOTA`، `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` مسیر توسعه جاری نیستند. جزئیات پوشه‌ها: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
-- انتقال نتیجهٔ یکپارچه‌سازی به `main` فقط با مجوز مالک انجام می‌شود.
+- انتقال محیط سالم به `C:\Paksho` فقط پس از ادغام این اصلاح اسناد و حفاظت مستقل snapshot تاریخی انجام می‌شود. checkout موازی جدید ساخته نمی‌شود.
+- هفت کامیت ابری `ae786a7`، `721805e`، `d5ccf00`، `8f8c35c`، `cc0d453`، `041c658` و `5d634da` روی GitHub و در مخزن‌های محلی بررسی‌شده یافت نشدند. محتوایشان بازیابی نشده و رفتاری به آن‌ها نسبت داده نمی‌شود.
 
 ## تشخیص نسخه اجرا
 
