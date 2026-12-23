@@ -12,9 +12,9 @@ def keystorePropertiesFile = rootProject.file('keystore.properties')
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
-def pakshoUpdateChannel = (findProperty('pakshoUpdateChannel') ?: 'isolated-ota-20261213').toString().trim()
-if (!['isolated-ota-20261213'].contains(pakshoUpdateChannel)) {
-    throw new GradleException("Only isolated OTA channel is allowed in this build")
+def pakshoUpdateChannel = (findProperty('pakshoUpdateChannel') ?: 'staging').toString().trim()
+if (!['staging', 'production'].contains(pakshoUpdateChannel)) {
+    throw new GradleException("pakshoUpdateChannel must be staging or production")
 }
 def pakshoUpdateHeaders = '{"expo-channel-name":"' + pakshoUpdateChannel + '"}'
 
@@ -100,11 +100,11 @@ android {
     // namespace باید با مسیر Java/Kotlin فعلی هم‌خوان باشد؛ شناسه نصب از flavorهاست.
     namespace 'com.anonymous.cleaningmobile'
     defaultConfig {
-        applicationId 'com.paksho.customer.isolatedrelease'
+        applicationId 'com.paksho.customer'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.1.0-qa.3"
+        versionCode 2
+        versionName "1.1.0"
         manifestPlaceholders = [appName: "پاکشو"]
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
@@ -114,14 +114,14 @@ android {
     productFlavors {
         customer {
             dimension "app"
-            applicationId 'com.paksho.customer.isolatedrelease'
-            manifestPlaceholders = [appName: "Paksho Customer QA 3 OTA", expoUpdateUrl: "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21", expoRuntimeVersion: "1.1.0-isolated-ota-20261213", expoUpdateRequestHeaders: pakshoUpdateHeaders]
+            applicationId 'com.paksho.customer'
+            manifestPlaceholders = [appName: "پاکشو (مشتریان)", expoUpdateUrl: "https://u.expo.dev/649b8bd4-fe02-4d9f-80be-3b1369d30c21", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
             buildConfigField "String", "APP_FLAVOR", "\"customer\""
         }
         worker {
             dimension "app"
-            applicationId 'com.paksho.worker.isolatedrelease'
-            manifestPlaceholders = [appName: "Paksho Worker QA 3 OTA", expoUpdateUrl: "https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9", expoRuntimeVersion: "1.1.0-isolated-ota-20261213", expoUpdateRequestHeaders: pakshoUpdateHeaders]
+            applicationId 'com.paksho.worker'
+            manifestPlaceholders = [appName: "پاکشو (متخصصین)", expoUpdateUrl: "https://u.expo.dev/f862e6d0-5145-415e-84fd-9103fc88eaa9", expoRuntimeVersion: "1.1.0", expoUpdateRequestHeaders: pakshoUpdateHeaders]
             buildConfigField "String", "APP_FLAVOR", "\"worker\""
         }
     }

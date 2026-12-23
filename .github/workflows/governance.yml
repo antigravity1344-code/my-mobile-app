@@ -60,9 +60,9 @@ jobs:
               'change-kind', 'environment-evidence', 'version-evidence', 'api-evidence',
               'reproduction-evidence', 'root-cause-evidence', 'failed-attempts',
               'escalation', 'escalation-evidence', 'test-evidence', 'independent-review',
-              'review-evidence', 'owner-acceptance', 'owner-evidence'
+              'review-result', 'review-sha', 'review-evidence', 'owner-acceptance', 'owner-evidence'
           )
-          def validate(body):
+          def validate(body, head=None):
               body = re.sub(r'<!--.*?-->', '', body or '', flags=re.S)
               found = {}
               errors = []
@@ -91,28 +91,42 @@ jobs:
                   errors.append('With fewer than two failures, escalation must be not-required')
               if found.get('independent-review') != 'verified':
                   errors.append('Independent review must be verified before merge')
+              if found.get('review-result') != 'approved':
+                  errors.append('Independent review result must be approved before merge')
+              review_sha = found.get('review-sha', '')
+              if not re.fullmatch(r'[0-9a-f]{40}', review_sha):
+                  errors.append('review-sha must be the full reviewed commit SHA')
+              elif head and review_sha != head:
+                  errors.append('Independent review SHA does not match the current pull request head')
               if found.get('owner-acceptance') not in ('not-applicable','approved'):
                   errors.append('Required owner acceptance must not be pending')
               return errors
           valid = dict.fromkeys(fields, 'Sanitized evidence reference and explanation')
+          reviewed = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
           valid.update({'change-kind':'fix','failed-attempts':'0','escalation':'not-required',
-                        'independent-review':'verified','owner-acceptance':'not-applicable'})
+                        'independent-review':'verified','review-result':'approved','review-sha':reviewed,
+                        'owner-acceptance':'not-applicable'})
           def body_of(values):
               return '\n'.join(k+': '+v for k,v in values.items())
-          assert not validate(body_of(valid))
+          assert not validate(body_of(valid), reviewed)
           assert validate('')
           assert validate(body_of(dict(valid, **{'failed-attempts':'2'})))
-          assert not validate(body_of(dict(valid, **{'failed-attempts':'2','escalation':'supervisor-authorized'})))
-          assert validate(body_of(dict(valid, **{'independent-review':'pending'})))
-          assert validate(body_of(dict(valid, **{'owner-acceptance':'pending'})))
+          assert not validate(body_of(dict(valid, **{'failed-attempts':'2','escalation':'supervisor-authorized'})), reviewed)
+          assert validate(body_of(dict(valid, **{'independent-review':'pending'})), reviewed)
+          assert validate(body_of(dict(valid, **{'review-result':'pending'})), reviewed)
+          assert validate(body_of(dict(valid, **{'review-result':'changes-required'})), reviewed)
+          assert validate(body_of(valid), 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')
+          assert validate(body_of(dict(valid, **{'review-sha':'pending'})), reviewed)
+          assert validate(body_of(dict(valid, **{'owner-acceptance':'pending'})), reviewed)
           assert validate(body_of(dict(valid, **{'root-cause-evidence':'TODO'})))
           assert validate(body_of(valid)+'\nfailed-attempts: 0')
           with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
               event = json.load(f)
-          errors = validate(event.get('pull_request', {}).get('body'))
+          pull = event.get('pull_request', {})
+          errors = validate(pull.get('body'), (pull.get('head') or {}).get('sha'))
           for error in errors:
               print('::error::' + error)
           if errors:
               sys.exit(1)
-          print('Report structure passed; independent human/agent review and evidence truth still require verification.')
+          print('Report structure passed; independent agent review is not a GitHub human approval, and evidence truth still requires verification.')
           PY
