@@ -5,6 +5,7 @@ alwaysApply: true
 
 # پاک‌شو: قواعد ایجنت
 - پروژه: C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be. سند تحویل: docs/PROJECT_HANDOFF.fa.md. سندهای تاریخی را خط‌به‌خط نخوان.
+- یک مرجع تاریخی 0aa04be، یک مسیر توسعه، هویت واحد com.paksho.customer و com.paksho.worker. پس از هر اصلاح جاوااسکریپت APK نساز. سیاست: docs/PROJECT_GOVERNANCE.fa.md.
 - adb در PATH نیست؛ از platform-tools داخل Android SDK صدایش بزن.
 - هر دستور با timeout ۶۰ ثانیه. دستور گیرکرده را رها کن و راه دیگر برو.
 - بعد از هر مرحله یک خط وضعیت. گزارش نهایی حداکثر ۶ خط.

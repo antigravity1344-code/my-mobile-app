@@ -5,6 +5,7 @@
 - `C:\Users\King-PC\my-mobile-app` و `C:\Users\King-PC\Desktop\my-mobile-app` مسیر توسعه نیستند.
 - جزئیات نقش پوشه‌ها: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`
 - اگر این بخش با مسیرهای تاریخی پایین تضاد داشت، همین بخش معتبر است.
+- مرجع تاریخی `0aa04be` محفوظ است. هویت واحد برنامه `com.paksho.customer` و `com.paksho.worker` است. پس از هر اصلاح جاوااسکریپت APK ساخته نمی‌شود. سیاست: `docs/PROJECT_GOVERNANCE.fa.md`.
 
 ## قانون اصلی (از ۲ آبان ۱۴۰۵)
 - شاخه کار: `main` (دیگر `ui/customer-home-redesign` نه).
