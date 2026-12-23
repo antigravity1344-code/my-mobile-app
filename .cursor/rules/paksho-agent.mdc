@@ -7,7 +7,7 @@ alwaysApply: true
 قواعد عمومی در `AGENTS.md`، `docs/PROJECT_GOVERNANCE.fa.md` و `docs/SOURCE_IDENTITY.md` هستند. این فایل فقط رفتار اختصاصی Cursor را مشخص می‌کند.
 
 - پیش از هر مأموریت ترتیب مطالعهٔ `AGENTS.md` را اجرا کن و اسناد را از `main` راه‌دور بخوان.
-- مسیر، شاخه و SHA را از `docs/SOURCE_IDENTITY.md` و GitHub زنده احراز کن. مسیر توسعهٔ نهایی تا تصویب ناظر قطعی معرفی نمی‌شود.
+- مسیر، شاخه و SHA را از `docs/SOURCE_IDENTITY.md` و GitHub زنده احراز کن. مسیر توسعهٔ مصوب `C:\Paksho` است.
 - Push مستقیم به `main` ممنوع است. ادغام فقط با مجوز مالک انجام می‌شود.
 - ایجنت اجرایی `independent-review` را `verified` نمی‌کند. بازبینی ایجنتی Approve انسانی GitHub نیست.
 - `adb` در PATH نیست؛ از platform-tools داخل Android SDK صدایش بزن.
