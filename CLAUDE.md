@@ -26,7 +26,7 @@
 
 **قانون نگهداری این بخش:** وضعیت را همیشه با ویرایش همین چند خط (جای مقدار کهنه را با تازه عوض کن) به‌روز کن، نه با افزودن بولت «وضعیت … تاریخ» تازه به زیر آن. ثبت تاریخ‌دار و کامل هر تغییر فقط در سند تحویل (`docs/PROJECT_HANDOFF.fa.md`) انجام می‌شود.
 
-**روش رسمی تست گوشی:** ابتدا تست محلی با Expo/Metro + ADB و Backend آزمایشی؛ برای اصلاحات JS/TS از Fast Refresh استفاده کن و APK مستقل را پس از هر باگ نساز. build/install نسخه توسعه فقط در صورت نیاز اولیه یا تغییر Native؛ CI همچنان برای تصمیم ادغام لازم است. جزئیات و محدودیت‌ها در [سیاست تست محلی سند تحویل](docs/PROJECT_HANDOFF.fa.md#سیاست-مصوب-تست-روزمره-روی-گوشی--expometro-و-سرور-محلی-۱۳-اکتبر-۲۰۲۶) ثبت شده است. این سیاست مجوز Merge یا تغییر شاخه نیست.
+**روش آزمون:** Metro فقط برای توسعهٔ خصوصی طبق `docs/RELEASE_POLICY.fa.md` و `docs/PROJECT_GOVERNANCE.fa.md` مجاز است و پذیرش مالک محسوب نمی‌شود. تا دستور بعدی مالک، آزمایش نسخه‌های قدیمی و ساخت APK جدید متوقف است. هویت نسخه و مسیر جاری: `docs/SOURCE_IDENTITY.md`. این بند مجوز Merge یا تغییر شاخه نیست.
 
 ## دستور واحد ورود ایجنت تازه — قابل کپی و استفاده مجدد
 
@@ -34,7 +34,7 @@
 >
 > ابتدا از شاخه `main` فایل `AGENTS.md` را بخوان؛ سپس `docs/PROJECT_GOVERNANCE.fa.md`، `docs/SOURCE_IDENTITY.md`، `CLAUDE.md`، `docs/PROJECT_HANDOFF.fa.md`، `docs/ARCHITECTURE_DECISIONS.md` و [Issue #13](https://github.com/antigravity1344-code/my-mobile-app/issues/13) را بررسی کن. اسناد تاریخی را به‌عنوان snapshot بخوان، نه وضعیت زنده. برای داده‌های متغیر، GitHub را مستقیماً بررسی کن: default branch، HEAD شاخه مرجع، PRهای باز، base/head SHA، CI همان SHA و موانع ادغام. اگر دسترسی نداری، صریحاً اعلام کن؛ حدس نزن و اطلاعات را از مالک درخواست کن.
 >
-> این نوبت **فقط‌خواندنی** است. گزارش کوتاه شش‌بندی بده: (۱) هدف کنونی و معیار پایان، (۲) مرجع توسعه و default فعلی، (۳) کارهای بسته و PRهای باز، (۴) شرط و شواهد پذیرش باگ طبق Issue #13، (۵) عملیات نیازمند مجوز و checkpoint مجاز، (۶) سه گام بعدی برای تست نسخه یکپارچه روی گوشی. در پایان منابع واقعاً خوانده‌شده، SHAهای زنده و محدودیت‌ها را ذکر کن.
+> این نوبت **فقط‌خواندنی** است. گزارش کوتاه شش‌بندی بده: (۱) هدف کنونی و معیار پایان، (۲) شاخهٔ پیش‌فرض زنده، نتیجهٔ یکپارچه‌سازی و snapshot تاریخی را جدا گزارش کن و مسیر توسعهٔ نهایی را تا تصویب ناظر قطعی معرفی نکن، (۳) کارهای بسته و PRهای باز، (۴) شرط و شواهد پذیرش باگ طبق Issue #13، (۵) عملیات نیازمند مجوز و checkpoint مجاز، (۶) سه گام بعدی برای تکمیل یکپارچه‌سازی، با رعایت توقف آزمون نسخه‌های قدیمی و ساخت APK جدید. در پایان منابع واقعاً خوانده‌شده، SHAهای زنده و محدودیت‌ها را ذکر کن.
 >
 > هیچ کدنویسی، Commit/Push، ساخت شاخه، Merge/Rebase، Force Push، حذف، تغییر CI/تنظیمات، Deploy یا ممیزی/بازنویسی فراگیر انجام نده؛ منتظر دستور ناظر و مالک بمان. نتایج تست قدیمی را به SHA جدید نسبت نده.
 
@@ -128,7 +128,7 @@ _None found._
 
 **مرجع کامل: [Issue #13 — خط مبنای فنی پاکشو](https://github.com/antigravity1344-code/my-mobile-app/issues/13).** تمام ایجنت‌های تازه و فعلی باید این Issue را پیش از پیشنهاد ممیزی مجدد، اصلاح ساختاری یا تغییر تصمیم‌های تأییدشده بخوانند. این بخش مکمل تصمیم‌های معماری و سیاست checkpoint است، نه جایگزین آنها.
 
-- هدف فعلی: آماده‌سازی **نسخه یکپارچه قابل نصب و تست روی گوشی واقعی** از اپ مشتری و متخصص؛ نه ادعای صفر باگ مطلق و نه انتشار عمومی. بیلد آزمایشی ابزار کشف باگ است.
+- اولویت انحصاری فعلی تکمیل یکپارچه‌سازی و تثبیت مرجع واحد است. تا دستور بعدی مالک، آزمایش نسخه‌های قدیمی و ساخت APK جدید متوقف است. مسیر و هویت: `docs/SOURCE_IDENTITY.md`.
 - دروازه پذیرش ایراد: هر ایراد جدید باید SHA/فایل مرتبط، رفتار و شاهد بازتولیدپذیر یا سناریوی امنیتی مشخص، شدت P0 تا P3، پیامد و **حداقل اصلاح ضروری** داشته باشد؛ وضعیت آن را روی HEAD هدف تأیید کن.
 - P0/P1 تأییدشده: رفع ضروری و تست رگرسیون؛ P2: ثبت و اولویت‌بندی مگر مانع آزمون؛ P3/نظر سلیقه‌ای/ایراد نظری بی‌شاهد: backlog، نه توقف پروژه یا بازنویسی.
 - تعویض ایجنت دلیل شروع ممیزی سراسری یا بازکردن تصمیم معماری مصوب نیست. تغییر دامنه یا تصمیم مصوب نیازمند شاهد جدید و تأیید مالک است. مأموریت 007 بسته است و تکرار نشود.
@@ -152,7 +152,7 @@ _None found._
 
 
 ### Verified device workflow (2026-10-21)
-Read docs/SOURCE_IDENTITY.md before any standalone APK build/install acceptance. Use scripts/verified-phone.cjs with the approved full SHA, branch, role and exact phone serial; never infer identity from launcher icons. Current implementation passed 10 guard tests and dirty-tree preflight; complete build/install validation remains pending. Do not erase or stash work just to pass the guard. This does not authorize commit/push or branch operations.
+Read docs/SOURCE_IDENTITY.md before any standalone APK build/install acceptance. Use scripts/verified-phone.cjs with the approved full SHA, branch, role and exact phone serial; never infer identity from launcher icons. Until the owner lifts the current stop, do not build a new APK or test old installed versions. This does not authorize commit/push or branch operations.
 
 
 **الزام دائمی:** پیش از شروع، `docs/PROJECT_GOVERNANCE.fa.md` را مطالعه و اجرا کن. نتیجهٔ کنترل‌های GitHub و شواهد تکمیل کار را گزارش کن.
