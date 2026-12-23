@@ -12,3 +12,6 @@
 
 ## ۲۲ دسامبر ۲۰۲۶ — بازیابی مسیر، بدون تغییر مرجع
 محصول همچنان `0aa04be1d1e0ce0e800e929475d8995fa72f4d31` است. `C:\PKOTA` پوشه تاریخی آسیب‌دیده و حفظ‌شده است. احراز هویت مرجع در `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` و ادامه توسعه در `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` انجام شود. مخزن بازیابی‌شده `paksho-pkota-independent-20261222` روی `91656f6` است و جایگزین نامزد نیست. APK آرشیوی و QA3 اثبات `0aa04be` نیستند. ثبت پنج‌دقیقه‌ای پس از retarget مالک دو snapshot متوالی از candidate با HEAD `0aa04be` گرفت.
+
+## ۲۳ دسامبر ۲۰۲۶ — مسیر واحد و آرشیو پوشه‌ها
+ادامه توسعه فقط `candidate-0aa04be` است. پوشه‌های قدیمی جابه‌جا یا حذف نشدند. موجودی، اطلاعات منحصربه‌فرد و طرح آرشیو غیرعملیاتی در `docs/FOLDER_DISPOSITION_2026-12-23.fa.md` ثبت شد.

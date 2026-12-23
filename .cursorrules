@@ -1,5 +1,11 @@
 # Paksho — Cursor Bot Rules
 
+## مسیر واحد توسعه — ۲۳ دسامبر ۲۰۲۶
+- مسیر معتبر ادامه توسعه: `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be`
+- `C:\Users\King-PC\my-mobile-app` و `C:\Users\King-PC\Desktop\my-mobile-app` مسیر توسعه نیستند.
+- جزئیات نقش پوشه‌ها: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`
+- اگر این بخش با مسیرهای تاریخی پایین تضاد داشت، همین بخش معتبر است.
+
 ## قانون اصلی (از ۲ آبان ۱۴۰۵)
 - شاخه کار: `main` (دیگر `ui/customer-home-redesign` نه).
 - پوشه واقعی: `C:\Users\mohammad\Desktop\my-mobile-app` — نه `my-mobile-app-ui`.
