@@ -15,7 +15,7 @@ APK یا خروجی وب قدیمی، شناسه ثبت‌شده خودش را �
 
 ## snapshot تاریخی و مسیر فعلی — ۲۳ دسامبر ۲۰۲۶
 
-مسیر فعلی یکپارچه‌سازی شاخهٔ `cursor/paksho-recovery-docs-path-roles-93ac` (PR #64) است. `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` فقط snapshot تاریخی محفوظ است. هویت آن با HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز و origin رسمی اثبات می‌شود. مسیرهای `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` snapshot تاریخی‌اند و مسیر توسعه جاری نیستند. جزئیات: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
+مسیر فعلی یکپارچه‌سازی شاخهٔ `cursor/paksho-recovery-docs-path-roles-93ac` (PR #64) است. checkout احرازشدهٔ این شاخه `C:\Users\King-PC\Documents\Codex\paksho-pr64-publish-20261223` است. `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` فقط snapshot تاریخی محفوظ است. هویت آن با HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز و origin رسمی اثبات می‌شود. مسیرهای `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` snapshot تاریخی‌اند و مسیر توسعه جاری نیستند. جزئیات: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
 شناسایی ۲۳ دسامبر ۲۰۲۶: هیچ‌یک از چهار اپ نصب‌شده روی گوشی مالک اجرای `0aa04be` را اثبات نمی‌کند. تا دستور بعدی مالک، آزمایش نسخه‌های قدیمی و ساخت APK جدید متوقف است.
 
 ### دو هویت جدا؛ یکی را به‌جای دیگری گزارش نکن

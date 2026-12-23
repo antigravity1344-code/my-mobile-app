@@ -1633,7 +1633,7 @@ Back داخل صفحه و Android ابتدا جزئیات را می‌بندند
 - پوشه تاریخی آسیب‌دیده: `C:\PKOTA` — فقط حفظ شود.
 - مخزن مستقل بازیابی‌شده: `C:\Users\King-PC\Documents\Codex\paksho-pkota-independent-20261222` روی `91656f6` با تغییرات محلی حفظ‌شده.
 - محیط مستقل نسخه مرجع: `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` روی detached تمیز `0aa04be`.
-- محیط مناسب ادامه توسعه: `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` روی detached تمیز `0aa04be`.
+- محیط مناسب ادامه توسعه (ثبت ۲۲ دسامبر؛ وضعیت جاری در بخش پایانی همین سند): `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` روی detached تمیز `0aa04be`.
 
 پشتیبان خصوصی: `C:\Users\King-PC\Documents\Codex\paksho-pkota-protect-20261222\tree`. بسته: `pkota.bundle` در مسیر بازیابی ۱۶ دسامبر.
 
@@ -1653,7 +1653,7 @@ Back داخل صفحه و Android ابتدا جزئیات را می‌بندند
 
 ## تعیین تکلیف نهایی پوشه‌ها — ۲۳ دسامبر ۲۰۲۶
 
-مسیر واحد توسعه `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` روی detached تمیز `0aa04be` احراز شد. snapshot journal `2026-12-23T01-15Z` همان HEAD و درخت تمیز را ثبت کرد. پوشه‌های قدیمی بررسی شدند؛ تغییرات ثبت‌نشده و کامیت‌های منتشرنشده دسکتاپ حفظ شدند. سپس به تصمیم مالک ۱۱ checkout بازنشسته پس از آرشیو دارای SHA-256 و آزمایش بازیابی حذف شد. `my-mobile-app`، `Desktop\my-mobile-app`، `C:\PKOTA` و `paksho-integration-docs-20261222` به‌علت ارجاع فعال Cursor باقی ماندند. candidate، runner و ثبت پنج‌دقیقه‌ای سالم‌اند. فهرست دقیق، آرشیو و روش بازیابی: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
+مسیر واحد توسعه `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` روی detached تمیز `0aa04be` احراز شد. این جمله ثبت همان روز است؛ مسیر جاری در بخش پایانی همین سند آمده است. snapshot journal `2026-12-23T01-15Z` همان HEAD و درخت تمیز را ثبت کرد. پوشه‌های قدیمی بررسی شدند؛ تغییرات ثبت‌نشده و کامیت‌های منتشرنشده دسکتاپ حفظ شدند. سپس به تصمیم مالک ۱۱ checkout بازنشسته پس از آرشیو دارای SHA-256 و آزمایش بازیابی حذف شد. `my-mobile-app`، `Desktop\my-mobile-app`، `C:\PKOTA` و `paksho-integration-docs-20261222` به‌علت ارجاع فعال Cursor باقی ماندند. candidate، runner و ثبت پنج‌دقیقه‌ای سالم‌اند. فهرست دقیق، آرشیو و روش بازیابی: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
 
 ## پشتیبان‌گیری و حذف دادهٔ آزمایشی — ۲۳ دسامبر ۲۰۲۶
 

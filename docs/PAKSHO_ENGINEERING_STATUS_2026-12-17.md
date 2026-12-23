@@ -84,7 +84,7 @@
 | پوشه تاریخی آسیب‌دیده | `C:\PKOTA` | `.git` به worktree مفقود `PAKSHO_TEST_ONLY_20261211` اشاره می‌کند؛ Git: `fatal: not a git repository: (NULL)` |
 | مخزن مستقل بازیابی‌شده | `C:\Users\King-PC\Documents\Codex\paksho-pkota-independent-20261222` | HEAD `91656f6bb3d01795b2e1bae4b2abd93f4b90f92c`؛ شش فایل محتوایی محلی به‌علاوه CRLF دو اسکریپت؛ `staging-data/` و `verification/` ثبت‌نشده |
 | محیط مستقل نسخه مرجع | `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` | detached تمیز `0aa04be` |
-| محیط مناسب ادامه توسعه | `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` | detached تمیز `0aa04be`؛ origin گیت‌هاب |
+| محیط مناسب ادامه توسعه (ثبت ۲۲ دسامبر؛ وضعیت جاری در بخش ۲۳ دسامبر پایین سند) | `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` | detached تمیز `0aa04be`؛ origin گیت‌هاب |
 
 `C:\Users\King-PC\Desktop\my-mobile-app` روی `main` کهنه و dirty است. `C:\Users\King-PC\my-mobile-app` روی شاخه آرشیوی است. هیچ‌کدام مرجع یا ادامه توسعه نیستند.
 
@@ -105,7 +105,7 @@
 نقطه ادامه: پذیرش Release از این گزارش حاصل نمی‌شود.
 
 ### محیط کاری یکتا و قواعد احراز هویت نسخه (۲۲ دسامبر ۲۰۲۶)
-`C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` تنها محیط توسعه مجاز فعلی است. احراز با خود Git: HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، parent `6dfa541333573bd401247bd428beee3623c91101` (برابر مرجع محصول)؛ `.git` یک پوشه واقعی محلی، `--is-inside-work-tree=true`، `git worktree list` آن را worktree مستقل خودش نشان می‌دهد (به والد مفقود وصل نیست)، origin گیت‌هاب `antigravity1344-code/my-mobile-app`، درخت تمیز، بدون `core.worktree`.
+`C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` تنها محیط توسعه مجاز فعلی است. این جمله ثبت ۲۲ دسامبر است؛ از ۲۳ دسامبر آن پوشه snapshot تاریخی است و مسیر جاری در بخش پایانی همین سند آمده است. احراز با خود Git: HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، parent `6dfa541333573bd401247bd428beee3623c91101` (برابر مرجع محصول)؛ `.git` یک پوشه واقعی محلی، `--is-inside-work-tree=true`، `git worktree list` آن را worktree مستقل خودش نشان می‌دهد (به والد مفقود وصل نیست)، origin گیت‌هاب `antigravity1344-code/my-mobile-app`، درخت تمیز، بدون `core.worktree`.
 
 قواعد احراز هویت نسخه (لازم‌الاجرا پیش از هر ساخت/نصب/تحویل):
 - نام شاخه، آیکون، یا نصب موفق اثبات نسخه نیست؛ فقط زنجیره SHA + مسیر + درخت تمیز + remote رسمی.
@@ -128,4 +128,40 @@
 خطوط بالاتر که هنوز capture روی `C:\PKOTA` را ثبت کرده‌اند وضعیت پیش از retarget هستند.
 
 ## ۲۳ دسامبر ۲۰۲۶ — تعیین تکلیف پوشه‌ها
-مسیر واحد توسعه همان `candidate-0aa04be` ماند. هویت زنده: HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز. journal در `2026-12-23T01-15Z` همین هویت را ثبت کرد. پوشه‌های قدیمی، وابستگی workerهای Cursor، worktreeهای وابسته و اطلاعات منحصربه‌فرد بررسی شد. چهار کامیت دسکتاپ روی GitHub نیست و در آرشیو خصوصی bundle شد. هیچ پوشه‌ای منتقل یا حذف نشد. طرح آرشیو: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
+مسیر واحد توسعه همان `candidate-0aa04be` ماند. هویت زنده: HEAD `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`، tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f`، درخت تمیز. journal در `2026-12-23T01-15Z` همین هویت را ثبت کرد. پوشه‌های قدیمی، وابستگی workerهای Cursor، worktreeهای وابسته و اطلاعات منحصربه‌فرد بررسی شد. چهار کامیت دسکتاپ روی GitHub نیست و در آرشیو خصوصی bundle شد. هیچ پوشه‌ای منتقل یا حذف نشد. طرح آرشیو: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`. این بند ثبت همان روز پیش از تثبیت مسیر یکپارچه‌سازی است. وضعیت جاری در بخش بعد است.
+
+## ۲۳ دسامبر ۲۰۲۶ — مسیر جاری، ثبت وقایع، شاخه‌ها و تأیید GitHub
+
+شواهد ۲۲ دسامبر و بند پوشه‌های بالا حفظ شده‌اند. آن‌ها وضعیت همان زمان را می‌گویند، نه مسیر جاری را.
+
+### مسیر
+- snapshot تاریخی محفوظ: `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` روی detached تمیز `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`. checkout احراز `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` نیز روی همان SHA تمیز است. این دو مسیر توسعه نیستند.
+- checkout یکپارچه‌سازی احرازشده: `C:\Users\King-PC\Documents\Codex\paksho-pr64-publish-20261223`، شاخه `cursor/paksho-recovery-docs-path-roles-93ac`، مبدأ رسمی `antigravity1344-code/my-mobile-app`، درخت تمیز، HEAD برابر origin. هویت منبع این مسیر `com.paksho.customer` و `com.paksho.worker` است. مسیر توسعه پس از ادغام را ناظر تعیین می‌کند.
+- ثبت پنج‌دقیقه‌ای زنده هنوز `candidate-0aa04be` را می‌خواند. آخرین snapshot خوانده‌شده پیش از این ثبت `2026-12-23T05-20Z` با HEAD `0aa04be` و شاخه `DETACHED` بود. وظیفه عوض نشد.
+
+### انتقال ثبت پنج‌دقیقه‌ای — فقط روش، اجرا نشده
+تا تأیید مسیر نهایی توسط ناظر، وظیفه `Paksho-Activity-Journal-5min` تغییر نمی‌کند. آزمون بوت موفق تکرار نمی‌شود. اسکریپت موجود `Retarget-PakshoJournal.ps1` برای این انتقال قابل استفاده نیست: هنوز انتظار دارد capture روی `C:\PKOTA` باشد و HEAD را `0aa04be` می‌خواهد.
+
+پس از تأیید کتبی مسیر و SHA کامل:
+1. مالک در Windows PowerShell 5.1 elevated، خروجی `Export-ScheduledTask` همان وظیفه را در فایل پشتیبان تازه ذخیره کند. پشتیبان `paksho-journal-task-backup-20261222.xml` بازنویسی نشود.
+2. فقط آرگومان capture از `candidate-0aa04be` به مسیر تأییدشده عوض شود. عمل publish، نام وظیفه، و تعداد دو عمل ثابت بماند. وظیفه دوم ساخته نشود. `C:\PKOTA` و خود candidate ویرایش نشوند.
+3. پیش از تغییر: مسیر مقصد origin رسمی داشته باشد، درخت تمیز باشد، و HEAD برابر SHA تأییدشده باشد.
+4. پس از تغییر: دو snapshot متوالی با فاصله حدود ۳۰۰ ثانیه HEAD و شاخه مسیر تأییدشده را نشان دهند، و candidate همچنان روی `0aa04be` تمیز بماند.
+5. بازگشت: اگر شاهد بالا جور نشد، همان XML پشتیبان تازه با `Register-ScheduledTask -Xml` برگردانده شود و capture دوباره `candidate-0aa04be` را بخواند. snapshotهای نوشته‌شده حذف نشوند.
+
+محدودیت ابزار نصب‌شده: فهرست عمومی شاخه فقط `DETACHED`، `main`، `test/isolated-ota-20261213` و `integration/paksho-recovery-20261217` را با نام خودشان منتشر می‌کند. شاخه PR #64 در خروجی عمومی `other` می‌شود. تغییر این فهرست کار جداگانه laptop-control و نیازمند تأیید ناظر است. مقدار `approvedProduct` همچنان `0aa04be` است و به‌تنهایی ثابت نمی‌کند capture هنوز snapshot را می‌خواند.
+
+### تعیین تکلیف شاخه و PR
+جدول ۱۷ دسامبر در `docs/PAKSHO_BRANCH_DISPOSITION_2026-12-17.md` شاهد تاریخی است. وضعیت جاری:
+- [PR #64](https://github.com/antigravity1344-code/my-mobile-app/pull/64) مسیر یکپارچه‌سازی است و ادغام نشده. ادغام فقط پس از بازبینی مستقل واقعی، تأیید GitHub توسط حساب دوم، سبز شدن `governance` و تأیید ناظر.
+- [PR #51](https://github.com/antigravity1344-code/my-mobile-app/pull/51) و [PR #61](https://github.com/antigravity1344-code/my-mobile-app/pull/61) ادغام نمی‌شوند. قواعد یکتای لازم منتقل شده است. بستن آن‌ها فقط پس از ادغام معتبر #64 و با تأیید ناظر است. اکنون بسته نمی‌شوند.
+- `qa/paksho-reference-launcher-20261218` روی `f742320102091de8633f83b8c22c92fdda386511` سه فایل یکتا نسبت به integration دارد که در HEAD این شاخه نیستند: `scripts/reference-db-proof.cjs`، `scripts/reference-db-proof.test.mjs` و `docs/PAKSHO_REFERENCE_INFRASTRUCTURE_NEXT_2026-12-18.md`. شاخه حفظ شود؛ ادغام یکجای آن انجام نشود. انتقال بعدی تصمیم ناظر است.
+- `qa/protected-ref-negative-20261218` روی `6aaaf983579b9e90a71adf53668f683fb171fa3f` نسبت به merge-base با integration فایل یکتا ندارد. PR #60 بسته و ادغام‌نشده است. شاخه به‌عنوان شاهد حفظ شود.
+- شاخه‌های `archive/20261217/*` و سه `backup/*` مرجع حفظ تاریخچه‌اند و بدون تأیید ناظر حذف نمی‌شوند.
+- [laptop-control PR #1](https://github.com/antigravity1344-code/laptop-control/pull/1) و [PR #2](https://github.com/antigravity1344-code/laptop-control/pull/2) پیش‌نویس‌اند. ادغام یا حذف فقط با تأیید ناظر.
+- PRهای بسته‌شده و ادغام‌نشده #37، #55 و #57 دوباره باز نمی‌شوند.
+
+### تأیید رسمی GitHub با یک مالک
+مخزن عمومی و متعلق به کاربر `antigravity1344-code` است. تنها همکار با دسترسی admin همین حساب است. نویسنده PR #64 و نویسنده آخرین کامیت نیز همین حساب است. [مستند GitHub](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/approving-a-pull-request-with-required-reviews): نویسنده نمی‌تواند PR خودش را Approve کند. حفاظت `integration/paksho-recovery-20261217` یک review تأییدکننده، تأیید آخرین push توسط غیر از pusher، رد review کهنه، و اعمال حفاظت بر admin دارد. با این وضعیت، Approve رسمی GitHub برای #64 ممکن نیست. حفاظت `main` صفر review اجباری دارد؛ آن تنظیم در این ثبت تغییر نکرد.
+
+راهکار معتبر، بدون تضعیف حفاظت، `governance` یا منع خودتأییدی: مالک یک حساب GitHub دوم بسازد که نویسنده PR و pusher آخرین کامیت نباشد، و به آن دسترسی write بدهد. همان حساب head دقیق را بازبینی و Approve کند. جدا از آن، پس از بازبینی مستقل واقعی، ناظر — نه ایجنت اجرایی — مقدار `independent-review` را `verified` کند. کم کردن review اجباری، خاموش کردن `enforce_admins`، یا Approve توسط همان حساب مالک جایگزین معتبر نیست.
