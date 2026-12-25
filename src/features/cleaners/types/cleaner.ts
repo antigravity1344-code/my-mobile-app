@@ -12,32 +12,6 @@ export const CLEANER_TIER_LABELS: Record<CleanerTier, string> = {
   VIP: 'VIP',
 };
 
-/**
- * ضرایب قیمت‌گذاری نسبت به سطح معمولی (قانون ۱):
- * - متوسط: بین ۳۰ تا ۴۰٪ بیشتر → ۱.۳۰
- * - VIP: بین ۳۰ تا ۴۰٪ بیشتر → ۱.۴۰
- */
-export const CLEANER_TIER_PRICE_MULTIPLIER: Record<CleanerTier, number> = {
-  STANDARD: 1.0,
-  MID: 1.3,
-  VIP: 1.4,
-};
-
-/**
- * ضرایب کمیسیون نسبت به کمیسیون سطح معمولی (قانون ۱):
- * «کمیسیون آنها به همین نسبت کمتر باشد»
- * - متوسط: ۳۰٪ کمتر از کمیسیون معمولی
- * - VIP: ۴۰٪ کمتر از کمیسیون معمولی
- */
-export const CLEANER_TIER_COMMISSION_DISCOUNT: Record<CleanerTier, number> = {
-  STANDARD: 0,
-  MID: 0.3,
-  VIP: 0.4,
-};
-
-/** کمیسیون پایه پلتفرم از سطح معمولی (پایه محاسبه نسبت‌های فوق) */
-export const BASE_PLATFORM_COMMISSION_RATE = 0.2;
-
 // ── قانون ۲: بازارگاه آزاد و بدون بیعانه ──────────────────────────────
 export type CleanerSpecialty =
   | 'HOME_UNIT'

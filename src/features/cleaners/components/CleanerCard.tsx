@@ -3,8 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { MapPin, Star } from 'lucide-react-native';
 import type { CleanerProfile } from '../types/cleaner';
 import { CLEANER_TIER_LABELS } from '../types/cleaner';
-import { calculateTieredPrice } from '../services/cleanerPricing';
-import { CLEANER_SPECIALTY_LABELS, MARKETPLACE_BASE_PRICE } from '../utils';
+import { CLEANER_SPECIALTY_LABELS, MARKETPLACE_PRICE_PENDING_MESSAGE } from '../utils';
 import { colors } from '../../../theme';
 import { AppText as Text } from '../../../theme/AppText';
 
@@ -21,7 +20,6 @@ const TIER_COLORS: Record<CleanerProfile['tier'], { bg: string; border: string; 
 
 export const CleanerCard: React.FC<CleanerCardProps> = ({ cleaner, onPressDetails }) => {
   const tierColor = TIER_COLORS[cleaner.tier];
-  const price = calculateTieredPrice(MARKETPLACE_BASE_PRICE, cleaner.tier);
 
   return (
     <Pressable
@@ -66,8 +64,8 @@ export const CleanerCard: React.FC<CleanerCardProps> = ({ cleaner, onPressDetail
             ({cleaner.completedJobsCount.toLocaleString('fa-IR')} سفارش)
           </Text>
         </View>
-        <Text style={styles.price} typographyRole="preserve">
-          از {price.finalPrice.toLocaleString('fa-IR')} تومان
+        <Text style={styles.price} typographyRole="paragraph">
+          {MARKETPLACE_PRICE_PENDING_MESSAGE}
         </Text>
       </View>
     </Pressable>
@@ -178,8 +176,10 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   price: {
+    flexShrink: 1,
     fontSize: 12,
     fontWeight: '800',
     color: colors.teal,
+    textAlign: 'left',
   },
 });

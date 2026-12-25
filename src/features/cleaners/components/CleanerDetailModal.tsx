@@ -4,9 +4,8 @@ import { BottomSheetModal } from '../../../components/native/BottomSheetModal';
 import { Ban, Phone, ShieldCheck, Wallet, X } from 'lucide-react-native';
 import type { CleanerProfile } from '../types/cleaner';
 import { CLEANER_TIER_LABELS } from '../types/cleaner';
-import { calculateTieredPrice } from '../services/cleanerPricing';
 import { isCleanerCancellationAllowed } from '../services/cancellationRules';
-import { CLEANER_SPECIALTY_LABELS, MARKETPLACE_BASE_PRICE } from '../utils';
+import { CLEANER_SPECIALTY_LABELS, MARKETPLACE_PRICE_PENDING_MESSAGE } from '../utils';
 import { colors } from '../../../theme';
 import { AppText as Text } from '../../../theme/AppText';
 
@@ -23,7 +22,6 @@ export const CleanerDetailModal: React.FC<CleanerDetailModalProps> = ({
 }) => {
   if (!cleaner) return null;
 
-  const price = calculateTieredPrice(MARKETPLACE_BASE_PRICE, cleaner.tier);
   const cleanerCanCancel = isCleanerCancellationAllowed();
 
   return (
@@ -56,12 +54,9 @@ export const CleanerDetailModal: React.FC<CleanerDetailModalProps> = ({
             </View>
 
             <View style={styles.priceCard}>
-              <Text style={styles.priceLabel} typographyRole="preserve">تعرفه سطح نسبت به معمولی</Text>
-              <Text style={styles.priceValue} typographyRole="preserve">
-                {price.finalPrice.toLocaleString('fa-IR')} تومان
-              </Text>
+              <Text style={styles.priceLabel} typographyRole="heading">مبلغ خدمت</Text>
               <Text style={styles.priceHint} typographyRole="paragraph">
-                افزایش {Math.round(price.upliftRate * 100).toLocaleString('fa-IR')}٪ • تسویه متخصص پس از تعیین سیاست مالی
+                {MARKETPLACE_PRICE_PENDING_MESSAGE}
               </Text>
             </View>
 

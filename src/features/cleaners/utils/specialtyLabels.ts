@@ -7,7 +7,7 @@ export const CLEANER_SPECIALTY_LABELS: Record<CleanerSpecialty, string> = {
   SOFA_CARPET_WASHING: 'مبل و فرش',
 };
 
-export const MARKETPLACE_BASE_PRICE = 150_000;
+export const MARKETPLACE_PRICE_PENDING_MESSAGE = 'مبلغ پس از انتخاب خدمت محاسبه می‌شود';
 
 export type CleanerFilterTab = 'ALL' | CleanerTier;
 
