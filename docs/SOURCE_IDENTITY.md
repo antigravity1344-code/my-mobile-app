@@ -9,7 +9,7 @@
 | نقش | مقدار | نکته |
 |---|---|---|
 | شاخه پیش‌فرض GitHub | زنده بخوان؛ تا این ثبت `main` است | مرجع قوانین و نتیجهٔ یکپارچه‌سازی پس از ادغام PR #67 |
-| نتیجهٔ یکپارچه‌سازی روی GitHub | `main` در `94f3dc83cf978f7308adaca5ebf5d3997f0a0b6d`؛ tree `2a8e47641420c02d7b56fd8e05471a4cc2d07e6f` | ادغام PR #67؛ والدین `80f6bf731d5622e3bb9a35e43d574aa8b7d97d70` و `589cf4611cadc43b747152ece2e7f94f7f54a1ac` |
+| نقطه تاریخی نتیجهٔ یکپارچه‌سازی روی GitHub | `main` در `94f3dc83cf978f7308adaca5ebf5d3997f0a0b6d`؛ tree `2a8e47641420c02d7b56fd8e05471a4cc2d07e6f` | ادغام PR #67؛ والدین `80f6bf731d5622e3bb9a35e43d574aa8b7d97d70` و `589cf4611cadc43b747152ece2e7f94f7f54a1ac` |
 | هویت منبع جاری | `com.paksho.customer` و `com.paksho.worker`؛ نسخه `1.1.0`؛ `versionCode` ۲؛ runtime `1.1.0`؛ کانال‌های `staging` و `production` | از `03d10d8644a2ac5a669be206c536add89e2b43fd` |
 | snapshot تاریخی محفوظ | `0aa04be1d1e0ce0e800e929475d8995fa72f4d31`؛ tree `e943950bd4f6e61df600f6fca4dcabc9b8f0068f` | شناسه‌ها `com.paksho.customer.isolatedrelease` و `com.paksho.worker.isolatedrelease`؛ نسخه `1.1.0-qa.3`؛ `versionCode` ۳ |
 | محل snapshot تاریخی | `C:\Users\King-PC\AppData\Local\PakshoRecovery\candidate-0aa04be` و checkout احراز `C:\Users\King-PC\Documents\Codex\paksho-0aa04be-verify-20261222` | تا انتقال مصوب، این پوشه‌ها بازنویسی نمی‌شوند |
@@ -21,6 +21,10 @@
 - مسیرهای `C:\PKOTA`، `C:\Users\King-PC\my-mobile-app`، `C:\Users\King-PC\Desktop\my-mobile-app` و `C:\Users\mohammad\Desktop\my-mobile-app` مسیر توسعه جاری نیستند. جزئیات پوشه‌ها: `docs/FOLDER_DISPOSITION_2026-12-23.fa.md`.
 - انتقال محیط سالم به `C:\Paksho` فقط پس از ادغام این اصلاح اسناد و حفاظت مستقل snapshot تاریخی انجام می‌شود. checkout موازی جدید ساخته نمی‌شود.
 - هفت کامیت ابری `ae786a7`، `721805e`، `d5ccf00`، `8f8c35c`، `cc0d453`، `041c658` و `5d634da` روی GitHub و در مخزن‌های محلی بررسی‌شده یافت نشدند. محتوایشان بازیابی نشده و رفتاری به آن‌ها نسبت داده نمی‌شود.
+
+## آخرین نقطه احرازشده پس از ادغام PR #74 — ۲۶ دسامبر ۲۰۲۶
+
+`main` در زمان احراز برابر `43adecda9f25d7c5d539dbede1221d9c8fe3c395` بود؛ PR #74 ادغام و پنج کنترل CI پس از ادغام موفق شدند. این SHA یک نقطه ثبت‌شده است، نه جایگزین خواندن HEAD زنده در مأموریت بعدی. مرجع تاریخی ایزوله و شناسه‌های برنامه بدون تغییر باقی می‌مانند. پذیرش عملی گوشی و انتشار هنوز باز هستند.
 
 ## تشخیص نسخه اجرا
 
