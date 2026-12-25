@@ -155,3 +155,7 @@ Read docs/SOURCE_IDENTITY.md before any standalone APK build/install acceptance.
 
 
 **الزام دائمی:** پیش از شروع، `docs/PROJECT_GOVERNANCE.fa.md` را مطالعه و اجرا کن. نتیجهٔ کنترل‌های GitHub و شواهد تکمیل کار را گزارش کن.
+
+## نقطه تحویل پس از ادغام PR #74 — ۲۶ دسامبر ۲۰۲۶
+
+این ثبت بر وضعیت‌های pending تاریخی PR #74 مقدم است. HEAD بازبینی‌شده `8871d71f60fd864091532ae07ac1eef2e975b49f`، رأی مستقل APPROVED، پذیرش مشروط مالک و Governance موفق [51848065240](https://github.com/antigravity1344-code/my-mobile-app/actions/runs/51848065240). ادغام در `43adecda9f25d7c5d539dbede1221d9c8fe3c395` و پنج CI پس از ادغام موفق: [integration](https://github.com/antigravity1344-code/my-mobile-app/actions/runs/51848424398)، [governance](https://github.com/antigravity1344-code/my-mobile-app/actions/runs/51848424487)، [identity](https://github.com/antigravity1344-code/my-mobile-app/actions/runs/51848424450)، [preflight](https://github.com/antigravity1344-code/my-mobile-app/actions/runs/51848424420)، [security](https://github.com/antigravity1344-code/my-mobile-app/actions/runs/51848424417). مبنای قبل از ادغام `4a19b1ee6146a4f308f7e1ceb1c0135fcfbd80aa`؛ در صورت نیاز بازگشت فقط با PR مجاز و بررسی اثر داده‌های مالی و سازگاری سفارش‌ها، نه reset یا بازنویسی سوابق. پذیرش عملی گوشی باز است. اولویت ناظر: تعیین تکلیف ۶۳ شاخه و ۲۰ PR بسته بدون ادغام با تطبیق محتوایی؛ هیچ حذف مجاز نیست. شواهد تحویل در [Issue #13](https://github.com/antigravity1344-code/my-mobile-app/issues/13#issuecomment-8076500137). هیچ APK، OTA یا تغییر سرور مجاز نشده است.
