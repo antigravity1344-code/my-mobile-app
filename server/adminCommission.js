@@ -7,10 +7,36 @@ function commissionControls() {
   document.getElementById('commissionRefresh').disabled = commissionBusy;
   document.getElementById('commissionSave').disabled = commissionBusy || !commissionPolicy;
   document.getElementById('commissionRate').disabled = commissionBusy || !commissionPolicy;
+  COMMISSION_RULE_KEYS.forEach((_, index) => {
+    const ids = ['commissionRuleBaseWage', 'commissionRuleOvertime', 'commissionRuleTools', 'commissionRuleAncillary', 'commissionRuleGolden'];
+    document.getElementById(ids[index]).disabled = commissionBusy || !commissionPolicy;
+  });
+}
+const COMMISSION_RULE_KEYS = ['baseWage', 'overtime', 'tools', 'ancillary', 'goldenPremium'];
+function validCommissionRules(value) {
+  return value && COMMISSION_RULE_KEYS.every(key => typeof value[key] === 'boolean') &&
+    Object.keys(value).length === COMMISSION_RULE_KEYS.length;
 }
 function validCommissionPolicy(value) {
   return value && Number.isSafeInteger(value.version) && value.version >= 0 &&
-    typeof value.ratePercent === 'number' && Number.isFinite(value.ratePercent) && value.ratePercent >= 0 && value.ratePercent <= 100;
+    typeof value.ratePercent === 'number' && Number.isFinite(value.ratePercent) && value.ratePercent >= 0 && value.ratePercent <= 100 &&
+    validCommissionRules(value.rules);
+}
+function readCommissionRulesFromForm() {
+  return {
+    baseWage: document.getElementById('commissionRuleBaseWage').checked,
+    overtime: document.getElementById('commissionRuleOvertime').checked,
+    tools: document.getElementById('commissionRuleTools').checked,
+    ancillary: document.getElementById('commissionRuleAncillary').checked,
+    goldenPremium: document.getElementById('commissionRuleGolden').checked,
+  };
+}
+function writeCommissionRulesToForm(rules) {
+  document.getElementById('commissionRuleBaseWage').checked = rules.baseWage;
+  document.getElementById('commissionRuleOvertime').checked = rules.overtime;
+  document.getElementById('commissionRuleTools').checked = rules.tools;
+  document.getElementById('commissionRuleAncillary').checked = rules.ancillary;
+  document.getElementById('commissionRuleGolden').checked = rules.goldenPremium;
 }
 async function commissionRequest(method, body) {
   const controller = new AbortController();
@@ -42,6 +68,7 @@ async function loadAdminCommission() {
     if (!result.response.ok || !result.data.success || !validCommissionPolicy(result.data.policy)) throw new Error('invalid policy');
     commissionPolicy = result.data.policy;
     document.getElementById('commissionRate').value = String(commissionPolicy.ratePercent);
+    writeCommissionRulesToForm(commissionPolicy.rules);
     commissionMessage('درصد جاری دریافت شد.');
   } catch {
     commissionMessage('درصد دریافت نشد. اتصال را بررسی کنید و دوباره بازخوانی کنید.');
@@ -55,7 +82,7 @@ async function saveAdminCommission() {
   if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 100) {
     commissionMessage('درصد را از صفر تا صد، با حداکثر دو رقم اعشار وارد کنید.'); return;
   }
-  const body = { ratePercent: Number(raw), expectedVersion: commissionPolicy.version };
+  const body = { ratePercent: Number(raw), expectedVersion: commissionPolicy.version, rules: readCommissionRulesFromForm() };
   commissionBusy = true; commissionControls(); commissionMessage('در حال ذخیره…');
   try {
     const result = await commissionRequest('PUT', body);
@@ -70,6 +97,7 @@ async function saveAdminCommission() {
     if (!result.response.ok || !result.data.success || !validCommissionPolicy(result.data.policy)) throw new Error('save failed');
     commissionPolicy = result.data.policy;
     document.getElementById('commissionRate').value = String(commissionPolicy.ratePercent);
+    writeCommissionRulesToForm(commissionPolicy.rules);
     commissionMessage('درصد کمیسیون ذخیره شد.');
   } catch {
     // The server may have committed before the connection failed. Read before retrying.

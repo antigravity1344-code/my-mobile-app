@@ -6,6 +6,7 @@
 
 const crypto = require('crypto');
 const { TariffError, quote, selectVersion } = require('./tariffEngine');
+const { buildQuoteAmountComponents } = require('../orderAmountComponents');
 const { BASE_BUILDING } = require('./staircase');
 const { loadCommittedTariff } = require('./tariffPublication');
 
@@ -260,17 +261,22 @@ function trustedQuote(selection, now) {
   const promo = promoForSelection(selection);
   const stairKey = selectVersion(policy, now).services[selection.serviceId]?.staircaseKey;
   const staircaseRates = stairKey ? staircaseResolver(stairKey) : null;
-  const priced = quote(policy, {
+  const quoteInput = {
     ...(staircaseRates ? { staircaseRates } : {}),
     serviceId: selection.serviceId,
     quantity: selection.quantity,
     options: split.options,
     at: now,
     ...(split.adjustment ? { priceAdjustment: split.adjustment } : {}),
-    ...(basisPoints != null ? { baseRateBasisPoints: basisPoints } : {}),
     ...(promo ? { promoDiscount: promo } : {}),
+  };
+  const priced = quote(policy, {
+    ...quoteInput,
+    ...(basisPoints != null ? { baseRateBasisPoints: basisPoints } : {}),
   });
-  return { priced, secret, tier, direct, staircaseRates };
+  const plain = basisPoints != null ? quote(policy, quoteInput) : priced;
+  const plainBase = (plain.breakdown.find((line) => line && line.kind === 'base') || {}).amount;
+  return { priced, secret, tier, direct, staircaseRates, plainBase };
 }
 
 function publicQuote(priced, token, expiresAt) {
@@ -395,7 +401,7 @@ function matchExistingServerOrder(body, existing) {
 
 function confirmOrderQuote(body, now = new Date()) {
   const selection = selectionFromBody(body);
-  const { priced, secret, staircaseRates } = trustedQuote(selection, now);
+  const { priced, secret, staircaseRates, direct, plainBase } = trustedQuote(selection, now);
   const signed = readSignedQuote(body.quoteToken, secret);
   if (!signed || !sameSelection(signed, selection)) {
     throw new QuoteError('PRICE_CHANGED', 'قیمت تغییر کرده است. مبلغ جدید را ببینید و دوباره تأیید کنید.');
@@ -432,6 +438,7 @@ function confirmOrderQuote(body, now = new Date()) {
       ...(priced.extraHourlyRate == null ? {} : { extraHourlyRate: priced.extraHourlyRate }),
       surcharges: priced.breakdown.filter((line) => line.kind === 'surcharge'),
       discounts: priced.breakdown.filter((line) => line.kind === 'discount'),
+      amountComponents: buildQuoteAmountComponents({ priced, direct, plainBase }),
       ...signedTierFields(signed),
       ...signedDirectFields(signed),
     },

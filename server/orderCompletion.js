@@ -47,10 +47,16 @@ function createOrderCompletion({ database, transaction, getOrder, updateOrder, p
   }
   function finalize(order, row) {
     if (row.status === 'completed') return;
+    const extension = extensionFor(order);
+    const approvedOvertimeAmount = extension && extension.approvedHours > 0
+      ? extension.total - order.price
+      : null;
     order.status = 'COMPLETED'; order.completedAt = new Date().toISOString();
     updateOrder(order);
     setStatus.run('completed', row.id);
-    onCompleted(getOrder(order.id), row);
+    onCompleted(getOrder(order.id), Number.isSafeInteger(approvedOvertimeAmount) && approvedOvertimeAmount >= 0
+      ? { ...row, approvedOvertimeAmount }
+      : row);
     addNotification(order.customerId, order.id, 'ORDER_COMPLETED', 'سفارش تکمیل شد', 'پایان کار سفارش تأیید شد.');
     addNotification(row.workerId, order.id, 'ORDER_COMPLETED', 'تکمیل سفارش', 'پایان کار سفارش تأیید شد.');
   }

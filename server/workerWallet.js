@@ -1,6 +1,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const { rateToBasisPoints } = require('./commissionPolicy');
+const { deriveComponents, commissionBaseFromComponents } = require('./orderAmountComponents');
 const { jalaliMonthFromIso } = require('./jalaliMonth');
 const { jalaliDayFromIso, saturdayWeekRange, isJalaliDayInWeek } = require('./jalaliWeek');
 
@@ -14,7 +15,7 @@ function canonicalWalletCurrencyUnit(value) {
   return unit;
 }
 
-function createWorkerWallet({ database, transaction, commissionPolicy }) {
+function createWorkerWallet({ database, transaction, commissionPolicy, readCommissionLock }) {
   database.exec(`
     CREATE TABLE IF NOT EXISTS worker_commission_snapshots (
       orderId TEXT PRIMARY KEY, requestId TEXT UNIQUE NOT NULL, workerId TEXT NOT NULL,
@@ -116,10 +117,15 @@ function createWorkerWallet({ database, transaction, commissionPolicy }) {
       const storedUnit = order.pricing && order.pricing.currencyUnit;
       const currencyUnit = canonicalWalletCurrencyUnit(storedUnit) || 'تومان';
       if (currencyUnit.length > 64) throw new Error('INVALID_CURRENCY_UNIT');
-      const policy = commissionPolicy.read();
-      const rateBps = rateToBasisPoints(policy.ratePercent);
+      const lock = typeof readCommissionLock === 'function' ? readCommissionLock(order) : null;
+      const policy = lock
+        ? { version: lock.policyVersion, ratePercent: lock.rateBps / 100, rules: lock.rules }
+        : commissionPolicy.read();
+      const rateBps = lock ? lock.rateBps : rateToBasisPoints(policy.ratePercent);
       if (rateBps === null) throw new Error('INVALID_COMMISSION_POLICY');
-      const commissionBase = commissionBaseAmount(order, completion.finalAmount);
+      const commissionBase = lock
+        ? commissionBaseFromComponents(deriveComponents(order, completion, { commissionLocked: true }), lock.rules, completion.finalAmount)
+        : commissionBaseAmount(order, completion.finalAmount);
       // Integer half-up rounding in the stored monetary unit, without floating point multiplication.
       const fee = Number((BigInt(commissionBase) * BigInt(rateBps) + 5000n) / 10000n);
       const now = new Date().toISOString();
