@@ -18,15 +18,13 @@ const check = (name: string, ok: boolean, extra = '') => {
   results.push(`${ok ? 'PASS' : 'FAIL'} — ${name} ${extra}`);
 };
 
-// قانون ۱: قیمت‌گذاری ۳۰-۴۰٪ و کمیسیون به همان نسبت کمتر
+// قانون ۱: قیمت‌گذاری ۳۰-۴۰٪؛ کمیسیون از سیاست سرور می‌آید نه helper محلی
 const mid = calculateTieredPrice(1_000_000, 'MID');
 const vip = calculateTieredPrice(1_000_000, 'VIP');
 const std = calculateTieredPrice(1_000_000, 'STANDARD');
 check('قیمت متوسط ۳۰٪ بالاتر', mid.finalPrice === 1_300_000, `(دریافت: ${mid.finalPrice})`);
 check('قیمت VIP ۴۰٪ بالاتر', vip.finalPrice === 1_400_000, `(دریافت: ${vip.finalPrice})`);
-check('کمیسیون متوسط ۳۰٪ کمتر', Math.abs(mid.commissionRate - 0.14) < 1e-9, `(نرخ: ${mid.commissionRate})`);
-check('کمیسیون VIP ۴۰٪ کمتر', vip.commissionRate === 0.12, `(نرخ: ${vip.commissionRate})`);
-check('کمیسیون معمولی پایه ۲۰٪', std.commissionRate === 0.2);
+check('قیمت معمولی بدون افزایش', std.finalPrice === 1_000_000, `(دریافت: ${std.finalPrice})`);
 check('سیاست بازه ۳۰-۴۰٪ رعایت شده', isTierUpliftWithinPolicy('MID') && isTierUpliftWithinPolicy('VIP'));
 
 // قانون ۳ و ۵: لغو
