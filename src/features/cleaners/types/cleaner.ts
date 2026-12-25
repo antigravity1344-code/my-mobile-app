@@ -12,17 +12,6 @@ export const CLEANER_TIER_LABELS: Record<CleanerTier, string> = {
   VIP: 'VIP',
 };
 
-/**
- * ضرایب قیمت‌گذاری نسبت به سطح معمولی (قانون ۱):
- * - متوسط: بین ۳۰ تا ۴۰٪ بیشتر → ۱.۳۰
- * - VIP: بین ۳۰ تا ۴۰٪ بیشتر → ۱.۴۰
- */
-export const CLEANER_TIER_PRICE_MULTIPLIER: Record<CleanerTier, number> = {
-  STANDARD: 1.0,
-  MID: 1.3,
-  VIP: 1.4,
-};
-
 // ── قانون ۲: بازارگاه آزاد و بدون بیعانه ──────────────────────────────
 export type CleanerSpecialty =
   | 'HOME_UNIT'

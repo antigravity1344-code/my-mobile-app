@@ -6,7 +6,8 @@ describe('unapproved specialist settlement policy', () => {
   it('never presents a client-computed commission deduction as specialist pay', () => {
     const source = readFileSync(join(__dirname, 'CleanerDetailModal.tsx'), 'utf8');
     expect(source).not.toMatch(/price\.cleanerNetAmount/);
-    expect(source).toContain('تسویه متخصص پس از تعیین سیاست مالی');
+    expect(source).not.toMatch(/calculateTieredPrice/);
+    expect(source).toContain('MARKETPLACE_PRICE_PENDING_MESSAGE');
   });
 
   it('worker orders show the gross amount without a fixed payout deduction', () => {
