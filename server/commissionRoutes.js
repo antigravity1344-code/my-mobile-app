@@ -22,7 +22,7 @@ function registerCommissionRoutes(app, { policy, requireUser, requireAdmin }) {
   app.put('/api/admin/commission-policy', requireAdmin, noQuery, (req, res) => {
     try {
       const result = policy.publish(req.body);
-      if (result.code === 'invalid') return res.status(400).json({ success: false, message: 'درصد باید عددی از صفر تا صد با حداکثر دو رقم اعشار باشد؛ نسخه جاری نیز لازم است.' });
+      if (result.code === 'invalid') return res.status(400).json({ success: false, message: 'درصد باید عددی از صفر تا صد با حداکثر دو رقم اعشار باشد؛ قواعد اجزا در صورت ارسال باید کامل و نسخه جاری نیز لازم است.' });
       if (result.code === 'conflict') return res.status(409).json({ success: false, message: 'درصد قبلاً تغییر کرده است. مقدار جدید را بازخوانی کنید.', policy: result.policy });
       return res.json({ success: true, policy: result.policy });
     } catch {

@@ -3768,13 +3768,21 @@ app.get('/admin', (req, res) => {
     </section>
     <section id="tabCommission" class="admin-panel space-y-4 hidden" hidden>
       <h3 class="text-lg font-bold">کمیسیون شرکت</h3>
-      <p class="text-sm text-slate-300">درصد کمیسیون همه خدمات این شرکت را ثبت کنید. پیش‌فرض ۲۵٪ است. گزارش دستمزد و واریز در این مرحله هنوز فعال نیست.</p>
+      <p class="text-sm text-slate-300">درصد کمیسیون همه خدمات این شرکت را ثبت کنید. پیش‌فرض ۲۵٪ است و پیش‌فرض مشمول فقط دستمزد پایه است. گزارش دستمزد و واریز در این مرحله هنوز فعال نیست.</p>
       <div class="admin-field-grid admin-field-grid-single">
         <div class="admin-field">
           <label for="commissionRate" class="block text-sm">درصد کمیسیون</label>
           <input id="commissionRate" type="text" inputmode="decimal" dir="ltr" disabled class="block bg-slate-900 border border-slate-600 rounded-lg p-2" />
         </div>
       </div>
+      <fieldset class="space-y-2">
+        <legend class="text-sm">اجزای مشمول کمیسیون</legend>
+        <label class="block text-sm"><input type="checkbox" id="commissionRuleBaseWage" disabled /> دستمزد پایه</label>
+        <label class="block text-sm"><input type="checkbox" id="commissionRuleOvertime" disabled /> اضافه‌کاری</label>
+        <label class="block text-sm"><input type="checkbox" id="commissionRuleTools" disabled /> هزینه ابزار</label>
+        <label class="block text-sm"><input type="checkbox" id="commissionRuleAncillary" disabled /> هزینه‌های جانبی</label>
+        <label class="block text-sm"><input type="checkbox" id="commissionRuleGolden" disabled /> فوق‌العاده طلایی</label>
+      </fieldset>
       <p id="commissionMessage" role="status" aria-live="polite" class="text-sm text-amber-300"></p>
       <div class="admin-actions">
         <button id="commissionRefresh" type="button" onclick="loadAdminCommission()" class="bg-sky-700 px-4 py-2 rounded-xl">بازخوانی درصد جاری</button>

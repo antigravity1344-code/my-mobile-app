@@ -11,6 +11,7 @@ const { createCompletionPolicy } = require('./completionPolicy');
 const { createOrderCompletion } = require('./orderCompletion');
 const { createOrderSmsOutbox, readOrderSmsConfig } = require('./orderStatusSms');
 const { createWorkerWallet } = require('./workerWallet');
+const { createOrderCommissionLock } = require('./orderCommissionLock');
 const { createWorkerOffers } = require('./workerOffers');
 const { createCustomerRequests } = require('./customerRequests');
 const { createCustomerRequestPolicy } = require('./customerRequestPolicy');
@@ -799,6 +800,7 @@ function createDataStore(filename) {
    * در همان تراکنش یک رویداد ORDER_ACCEPTED در order_events می‌گیرد تا زمان‌های قبلی از دست نروند.
    * actor: { actorRole: 'worker' | 'admin', actorId, at? }. سفارش باید متخصص داشته باشد.
    */
+  let lockCommissionOnAcceptance = null;
   function recordAcceptance(orderId, actor) {
     const info = actor && typeof actor === 'object' ? actor : {};
     if (info.actorRole !== 'worker' && info.actorRole !== 'admin') throw new Error('INVALID_ACCEPTANCE_ACTOR');
@@ -823,6 +825,9 @@ function createDataStore(filename) {
         idempotencyKey: 'accept:' + orderId + ':' + acceptanceNumber,
       });
       if (event.code !== 'ok') throw new Error('ACCEPTANCE_EVENT_NOT_RECORDED');
+      if (typeof lockCommissionOnAcceptance === 'function') {
+        lockCommissionOnAcceptance(getOrder(orderId), acceptanceNumber);
+      }
       return acceptedAt;
     });
   }
@@ -1768,7 +1773,14 @@ function createDataStore(filename) {
   const staircaseTariffs = require('./staircaseStore').createStaircaseStore(database);
   const completionPolicy = createCompletionPolicy({ database, transaction });
   const commissionPolicy = createCommissionPolicy({ database, transaction });
-  const workerWallet = createWorkerWallet({database,transaction,commissionPolicy});
+  const orderCommissionLock = createOrderCommissionLock({ database, transaction, commissionPolicy });
+  lockCommissionOnAcceptance = orderCommissionLock.lock;
+  const workerWallet = createWorkerWallet({
+    database,
+    transaction,
+    commissionPolicy,
+    readCommissionLock: orderCommissionLock.readCurrent,
+  });
   const workerOffers = createWorkerOffers({ database, transaction });
   const customerRequests = createCustomerRequests({ database, transaction });
   const customerRequestPolicy = createCustomerRequestPolicy({ database, transaction });
@@ -1803,6 +1815,7 @@ function createDataStore(filename) {
     completionPolicy,
     ...orderStart,
     commissionPolicy,
+    orderCommissionLock,
     staircaseTariffs,
     workerWallet,
     orderStatusSms,

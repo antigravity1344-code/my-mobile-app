@@ -162,6 +162,9 @@ function completionPayload(orderId) {
   assert.equal(created.json.order.pricing.source, 'server');
   assert.equal(created.json.order.pricing.tariffVersionId, 'v-published');
   assert.equal(created.json.order.pricing.total, 2000);
+  assert.deepEqual(Object.keys(created.json.order.pricing.amountComponents).sort(), ['ancillary', 'baseWage', 'goldenPremium', 'overtime', 'tools']);
+  assert.equal(created.json.order.pricing.amountComponents.overtime, 0);
+  assert.equal(created.json.order.pricing.amountComponents.goldenPremium, 0);
   const createdNotifications = await notifications();
   assert.equal(createdNotifications.some((item) => item.orderId === created.json.order.id), true);
 
