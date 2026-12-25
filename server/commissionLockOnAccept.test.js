@@ -29,7 +29,7 @@ async function actors(server) {
   return { customer, worker, adminToken };
 }
 
-async function createAndAccept(server, customer, worker) {
+async function createPending(server, customer) {
   const created = await request(server, {
     method: 'POST', pathname: '/api/orders', token: customer.token,
     body: {
@@ -39,11 +39,16 @@ async function createAndAccept(server, customer, worker) {
     },
   });
   assert.equal(created.status, 200);
+  return created.json.order.id;
+}
+
+async function createAndAccept(server, customer, worker) {
+  const orderId = await createPending(server, customer);
   const accepted = await request(server, {
-    method: 'PUT', pathname: '/api/orders/' + created.json.order.id + '/accept', token: worker.token, body: {},
+    method: 'PUT', pathname: '/api/orders/' + orderId + '/accept', token: worker.token, body: {},
   });
   assert.equal(accepted.status, 200);
-  return created.json.order.id;
+  return orderId;
 }
 
 function completionBody(orderId) {
@@ -65,12 +70,14 @@ test('successful acceptance locks commission policy; later admin changes do not 
   assert.equal(locked.rules.baseWage, true);
   assert.equal(locked.rules.tools, false);
 
+  const laterRules = { baseWage: true, overtime: true, tools: true, ancillary: true, goldenPremium: true };
   const changed = await request(server, {
     method: 'PUT', pathname: '/api/admin/commission-policy', token: adminToken,
-    body: { ratePercent: 40, expectedVersion: 0 },
+    body: { ratePercent: 40, expectedVersion: 0, rules: laterRules },
   });
   assert.equal(changed.status, 200);
   assert.equal(store.commissionPolicy.read().ratePercent, 40);
+  assert.deepEqual(store.commissionPolicy.read().rules, laterRules);
 
   const completeBody = completionBody(orderId);
   const completed = await request(server, {
@@ -88,6 +95,62 @@ test('successful acceptance locks commission policy; later admin changes do not 
   assert.equal(again.status, 200);
   const commissions = store.workerWallet.read(worker.user.id).transactions.filter(row => row.orderId === orderId && row.type === 'COMMISSION');
   assert.equal(commissions.length, 1);
+});
+
+test('admin assignment locks the current rate, version and component rules', async (t) => {
+  const server = await harness.serverFor(t);
+  const { customer, worker, adminToken } = await actors(server);
+  const policy = store.commissionPolicy.read();
+  const orderId = await createPending(server, customer);
+  const assigned = await request(server, {
+    method: 'PUT', pathname: '/api/admin/orders/' + orderId, token: adminToken,
+    body: { cleanerId: worker.user.id },
+  });
+  assert.equal(assigned.status, 200);
+  const order = store.getOrder(orderId);
+  const lock = store.orderCommissionLock.readCurrent(order);
+  assert.equal(lock.workerId, worker.user.id);
+  assert.equal(lock.policyVersion, policy.version);
+  assert.equal(lock.rateBps, Math.round(policy.ratePercent * 100));
+  assert.deepEqual(lock.rules, policy.rules);
+  assert.equal(store.listOrderEvents(orderId).filter(event => event.kind === 'ORDER_ACCEPTED').length, 1);
+});
+
+test('a failed commission-lock insert rolls back worker and admin acceptance atomically', async (t) => {
+  const server = await harness.serverFor(t);
+  const { customer, worker, adminToken } = await actors(server);
+  const adminOrderId = await createPending(server, customer);
+  const workerOrderId = await createPending(server, customer);
+  const db = new DatabaseSync(process.env.PAKSHO_SQLITE_PATH);
+  t.after(() => db.close());
+  db.exec(`
+    CREATE TRIGGER commission_lock_failure
+    BEFORE INSERT ON order_commission_locks
+    BEGIN SELECT RAISE(ABORT, 'synthetic commission lock failure'); END;
+  `);
+  try {
+    const adminResult = await request(server, {
+      method: 'PUT', pathname: '/api/admin/orders/' + adminOrderId, token: adminToken,
+      body: { cleanerId: worker.user.id },
+    });
+    assert.equal(adminResult.status, 500);
+    const workerResult = await request(server, {
+      method: 'PUT', pathname: '/api/orders/' + workerOrderId + '/accept', token: worker.token, body: {},
+    });
+    assert.equal(workerResult.status, 500);
+    for (const orderId of [adminOrderId, workerOrderId]) {
+      const order = store.getOrder(orderId);
+      assert.equal(order.status, 'PENDING');
+      assert.equal(order.cleanerId, null);
+      assert.equal(order.acceptedAt, null);
+      assert.equal(store.listOrderEvents(orderId).filter(event => event.kind === 'ORDER_ACCEPTED').length, 0);
+      assert.equal(store.orderCommissionLock.readCurrent(order), null);
+    }
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM order_commission_locks WHERE orderId IN (?, ?)')
+      .get(adminOrderId, workerOrderId).n, 0);
+  } finally {
+    db.exec('DROP TRIGGER commission_lock_failure');
+  }
 });
 
 test('accepted orders without a stored lock keep the previous tools exclusion and are not migrated', async (t) => {

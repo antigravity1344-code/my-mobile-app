@@ -67,6 +67,9 @@ test('commission endpoints use real sessions, protect changes, and preserve acco
     const result = await request(server, workerPath, worker);
     assert.equal(result.status, 200);
     assert.equal(result.body.policy.ratePercent, 25);
+    assert.deepEqual(result.body.policy.rules, {
+      baseWage: true, overtime: false, tools: false, ancillary: false, goldenPremium: false,
+    });
     assert.equal(result.headers['cache-control'], 'no-store');
     for (const [token, status] of [[customer, 403], [blocked, 403], [expired, 401], ['fake', 401], [null, 401]]) {
       assert.equal((await request(server, workerPath, token)).status, status);
@@ -81,26 +84,38 @@ test('commission endpoints use real sessions, protect changes, and preserve acco
     assert.equal((await request(server, adminPath, admin)).body.policy.ratePercent, 25);
   });
   await t.test('admin changes are visible to worker; stale concurrent update is rejected', async () => {
-    const changed = await request(server, adminPath, admin, 'PUT', { ratePercent: 18.5, expectedVersion: 0 });
+    const customRules = { baseWage: true, overtime: true, tools: true, ancillary: false, goldenPremium: true };
+    const changed = await request(server, adminPath, admin, 'PUT', {
+      ratePercent: 18.5, expectedVersion: 0, rules: customRules,
+    });
     assert.equal(changed.status, 200);
     assert.equal(changed.body.policy.version, 1);
-    assert.equal((await request(server, workerPath, worker)).body.policy.ratePercent, 18.5);
+    assert.deepEqual((await request(server, workerPath, worker)).body.policy.rules, customRules);
+    const rateOnly = await request(server, adminPath, admin, 'PUT', { ratePercent: 19.25, expectedVersion: 1 });
+    assert.equal(rateOnly.status, 200);
+    assert.equal(rateOnly.body.policy.version, 2);
+    assert.deepEqual(rateOnly.body.policy.rules, customRules);
+    assert.equal((await request(server, workerPath, worker)).body.policy.ratePercent, 19.25);
     assert.equal((await request(server, adminPath, admin, 'PUT', { ratePercent: 20, expectedVersion: 0 })).status, 409);
   });
   await t.test('extra fields/invalid rate/query cannot change policy', async () => {
-    for (const body of [{ ratePercent: '25', expectedVersion: 1 }, { ratePercent: 101, expectedVersion: 1 },
-      { ratePercent: 25, expectedVersion: 1, companyId: 'other' }, { ratePercent: 25, expectedVersion: 1, actor: 'other' }]) {
+    for (const body of [{ ratePercent: '25', expectedVersion: 2 }, { ratePercent: 101, expectedVersion: 2 },
+      { ratePercent: 25, expectedVersion: 2, rules: { baseWage: true } },
+      { ratePercent: 25, expectedVersion: 2, companyId: 'other' }, { ratePercent: 25, expectedVersion: 2, actor: 'other' }]) {
       assert.equal((await request(server, adminPath, admin, 'PUT', body)).status, 400);
     }
-    assert.equal((await request(server, adminPath + '?companyId=other', admin, 'PUT', { ratePercent: 10, expectedVersion: 1 })).status, 400);
-    assert.equal((await request(server, adminPath, admin)).body.policy.ratePercent, 18.5);
+    assert.equal((await request(server, adminPath + '?companyId=other', admin, 'PUT', { ratePercent: 10, expectedVersion: 2 })).status, 400);
+    assert.equal((await request(server, adminPath, admin)).body.policy.ratePercent, 19.25);
+    assert.deepEqual((await request(server, adminPath, admin)).body.policy.rules, {
+      baseWage: true, overtime: true, tools: true, ancillary: false, goldenPremium: true,
+    });
   });
   await t.test('real SQLite failure leaves previous value and gives a generic error', async () => {
     db.exec("CREATE TRIGGER fail_commission BEFORE INSERT ON commission_policy_versions BEGIN SELECT RAISE(ABORT, 'private database detail'); END");
-    const result = await request(server, adminPath, admin, 'PUT', { ratePercent: 10, expectedVersion: 1 });
+    const result = await request(server, adminPath, admin, 'PUT', { ratePercent: 10, expectedVersion: 2 });
     assert.equal(result.status, 500);
     assert.equal(JSON.stringify(result.body).includes('private database detail'), false);
-    assert.equal((await request(server, workerPath, worker)).body.policy.ratePercent, 18.5);
+    assert.equal((await request(server, workerPath, worker)).body.policy.ratePercent, 19.25);
     db.exec('DROP TRIGGER fail_commission');
   });
   assert.equal(snapshot(), before);

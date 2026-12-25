@@ -9,15 +9,9 @@ const DEFAULT_COMMISSION_RULES = Object.freeze({
   ancillary: false,
   goldenPremium: false,
 });
-// Published rows created before component rules keep the previous base:
-// final amount minus tools. New default versions use DEFAULT_COMMISSION_RULES.
-const LEGACY_COMMISSION_RULES = Object.freeze({
-  baseWage: true,
-  overtime: true,
-  tools: false,
-  ancillary: true,
-  goldenPremium: true,
-});
+// Rows created before rulesJson existed had no component selection. New acceptances
+// use the approved base-only default; already-accepted unlocked orders retain their
+// historical calculation in workerWallet's separate legacy path.
 
 function rateToBasisPoints(value) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) return null;
@@ -48,7 +42,7 @@ function parseRules(value) {
 }
 
 function parseStoredRules(raw) {
-  if (raw == null || raw === '') return cloneRules(LEGACY_COMMISSION_RULES);
+  if (raw == null || raw === '') return cloneRules(DEFAULT_COMMISSION_RULES);
   try {
     return parseRules(JSON.parse(raw));
   } catch {
@@ -120,7 +114,6 @@ module.exports = {
   createCommissionPolicy,
   rateToBasisPoints,
   DEFAULT_COMMISSION_RULES,
-  LEGACY_COMMISSION_RULES,
   parseRules,
   cloneRules,
 };

@@ -53,3 +53,20 @@ test('default rules commission only locked base wage and never exceed the final 
     baseWage: true, overtime: false, tools: false, ancillary: false, goldenPremium: false,
   }, 80000), 80000);
 });
+
+test('approved extension amount follows the finalized total and is not recalculated from reported hours', () => {
+  const components = deriveComponents({
+    price: 950000,
+    durationHours: 4,
+    pricing: {
+      amountComponents: { baseWage: 800000, overtime: 0, tools: 0, ancillary: 150000, goldenPremium: 0 },
+      extraHourlyRate: 250000,
+    },
+  }, { actualHours: 4, finalAmount: 1200000, approvedOvertimeAmount: 250000 });
+  assert.deepEqual(components, {
+    baseWage: 800000, overtime: 250000, tools: 0, ancillary: 150000, goldenPremium: 0,
+  });
+  assert.equal(commissionBaseFromComponents(components, {
+    baseWage: true, overtime: true, tools: false, ancillary: false, goldenPremium: false,
+  }, 1200000), 1050000);
+});

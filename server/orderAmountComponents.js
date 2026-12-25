@@ -13,6 +13,8 @@ function surchargeAmount(pricing, predicate) {
 }
 
 function overtimeAmount(order, completion) {
+  const approvedAmount = completion && completion.approvedOvertimeAmount;
+  if (Number.isSafeInteger(approvedAmount) && approvedAmount >= 0) return approvedAmount;
   const rate = order && order.pricing && order.pricing.extraHourlyRate;
   const booked = Number(order && order.durationHours);
   const actual = completion && completion.actualHours;

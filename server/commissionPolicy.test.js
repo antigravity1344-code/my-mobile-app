@@ -4,7 +4,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
-const { createCommissionPolicy } = require('./commissionPolicy');
+const { createCommissionPolicy, DEFAULT_COMMISSION_RULES } = require('./commissionPolicy');
 
 function open(file = ':memory:') {
   const database = new DatabaseSync(file);
@@ -92,5 +92,34 @@ test('persists across reconnect and failed SQLite insert preserves previous poli
   } finally {
     current?.database.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('legacy policy rows without component rules use base-only rules for new acceptances', () => {
+  const database = new DatabaseSync(':memory:');
+  try {
+    database.exec(`
+      CREATE TABLE commission_policy_versions (
+        version INTEGER PRIMARY KEY CHECK (version > 0),
+        rateBps INTEGER NOT NULL CHECK (rateBps BETWEEN 0 AND 10000),
+        createdAt TEXT NOT NULL,
+        actor TEXT NOT NULL
+      );
+    `);
+    database.prepare('INSERT INTO commission_policy_versions (version, rateBps, createdAt, actor) VALUES (?, ?, ?, ?)')
+      .run(7, 2500, '2026-12-24T00:00:00.000Z', 'admin');
+    const policy = createCommissionPolicy({
+      database,
+      transaction(fn) {
+        database.exec('BEGIN IMMEDIATE');
+        try { const result = fn(); database.exec('COMMIT'); return result; }
+        catch (error) { database.exec('ROLLBACK'); throw error; }
+      },
+    });
+    assert.equal(policy.read().version, 7);
+    assert.equal(policy.read().ratePercent, 25);
+    assert.deepEqual(policy.read().rules, DEFAULT_COMMISSION_RULES);
+  } finally {
+    database.close();
   }
 });

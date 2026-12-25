@@ -5,13 +5,27 @@ const h=createTestHarness('paksho-completion-policy-flow-');
 const {store,request}=h;
 after(()=>h.close());
 let sequence=9100;
-async function fixture(t, orderOverrides = {}) {
+async function fixture(t, orderOverrides = {}, commissionRules = null) {
  const server=await h.serverFor(t);
  const customer=await h.login(server,'0912'+String(sequence++).padStart(7,'0'));
  const worker=await h.login(server,'0912'+String(sequence++).padStart(7,'0'),'WORKER');
  store.updateUser({...store.getUser(worker.user.id),status:'APPROVED'});
  const admin=await h.adminLogin(server);
  store.completionPolicy.publish({mode:'customer_confirmation',expectedVersion:store.completionPolicy.read().version});
+ if (commissionRules) {
+  const previousPolicy = store.commissionPolicy.read();
+  const changed = store.commissionPolicy.publish({
+   ratePercent: previousPolicy.ratePercent, expectedVersion: previousPolicy.version, rules: commissionRules,
+  });
+  assert.equal(changed.code, 'ok');
+  t.after(() => {
+   const currentPolicy = store.commissionPolicy.read();
+   const restored = store.commissionPolicy.publish({
+    ratePercent: previousPolicy.ratePercent, expectedVersion: currentPolicy.version, rules: previousPolicy.rules,
+   });
+   assert.equal(restored.code, 'ok');
+  });
+ }
  const id='COMPLETION-'+sequence++;
  store.createOrder({id,customerId:customer.user.id,customerName:'test',customerPhone:'09120000000',date:'1405/08/01',time:'10:00',serviceTitle:'hourly',durationHours:2,address:'محله آزمون، نشانی خصوصی پلاک ۲',price:100,status:'PENDING',createdAt:new Date().toISOString(),...orderOverrides});
  store.tryAcceptOrder(id,store.getUser(worker.user.id));
@@ -74,6 +88,39 @@ test('confirmed extra hour adds exactly one rate to a booking that includes dete
  assert.equal(completed.json.completion.finalAmount, 1200000);
  assert.equal((await f.put('/completion-response', { requestId: completed.json.completion.requestId, answer: 'yes' }, f.customer.token)).status, 200);
 });
+test('approved overtime is charged from the finalized extension amount, not recomputed from hours', async t => {
+ const f = await fixture(t, {
+  serviceId: 'home_unit_cleaning', durationHours: 4, price: 950000,
+  pricing: { source: 'server', currencyUnit: 'تومان', extraHourlyRate: 250000,
+   surcharges: [{ id: 'detergent', amount: 150000 }] },
+ }, { baseWage: true, overtime: true, tools: false, ancillary: false, goldenPremium: false });
+ const acceptanceKey = f.body().acceptanceKey;
+ const startKey = store.startAcceptanceKey(store.getOrder(f.id));
+ assert.equal((await f.put('/start', { acceptanceKey: startKey })).status, 200);
+ const promptEventId = store.startPromptEventId(store.getOrder(f.id));
+ assert.equal((await f.put('/start-response', { answer: 'yes', promptEventId }, f.customer.token)).status, 200);
+ const extension = store.extensionFor(store.getOrder(f.id));
+ const requested = await f.put('/extension-request', {
+  version: extension.version, expectedTotal: 1200000,
+ }, f.customer.token);
+ assert.equal(requested.status, 200);
+ const pending = requested.json.order.extension.pending;
+ assert.equal(pending.amount, 250000);
+ assert.equal((await f.put('/extension-response', { requestId: pending.id, answer: 'yes' })).status, 200);
+ // The extension is priced and approved for one extra hour. The actual-hours field alone
+ // does not reproduce that approved amount, so the final extension total is authoritative.
+ const completed = await f.put('/complete', { acceptanceKey, actualHours: 4, finalAmount: 1 });
+ assert.equal(completed.status, 200);
+ assert.equal(completed.json.completion.finalAmount, 1200000);
+ assert.equal((await f.put('/completion-response', {
+  requestId: completed.json.completion.requestId, answer: 'yes',
+ }, f.customer.token)).status, 200);
+ const snapshot = store.workerWallet.read(f.worker.user.id).transactions.find(row => row.orderId === f.id);
+ assert.equal(snapshot.grossAmount, 1200000);
+ assert.equal(snapshot.commissionBaseAmount, 1050000);
+ assert.equal(snapshot.commissionAmount, 262500);
+});
+
 test('a declined extra hour and an unanswered request do not increase the booked total', async t => {
  const f = await fixture(t, { serviceId: 'home_unit_cleaning', durationHours: 4, price: 950000,
    pricing: { source: 'server', currencyUnit: 'تومان', extraHourlyRate: 250000 } });

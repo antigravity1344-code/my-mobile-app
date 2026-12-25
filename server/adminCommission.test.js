@@ -37,21 +37,39 @@ test('admin commission panel: Persian input, persistence, conflict, lost respons
   const waitMessage = text => page.waitForFunction(value => document.getElementById('commissionMessage').textContent.includes(value), text);
   await page.locator('#tabCommissionBtn').click();
   await waitMessage('درصد جاری دریافت شد');
+  const baseRule = page.locator('#commissionRuleBaseWage');
+  const overtimeRule = page.locator('#commissionRuleOvertime');
+  const toolsRule = page.locator('#commissionRuleTools');
+  const ancillaryRule = page.locator('#commissionRuleAncillary');
+  const goldenRule = page.locator('#commissionRuleGolden');
   assert.equal(await rate.inputValue(), '25');
+  assert.equal(await baseRule.isChecked(), true);
+  for (const rule of [overtimeRule, toolsRule, ancillaryRule, goldenRule]) assert.equal(await rule.isChecked(), false);
+  await overtimeRule.check(); await toolsRule.check(); await ancillaryRule.check(); await goldenRule.check();
   await rate.fill('۲۲٫۵'); await save.click(); await waitMessage('ذخیره شد');
   assert.equal(harness.store.commissionPolicy.read().ratePercent, 22.5);
+  const savedRules = { baseWage: true, overtime: true, tools: true, ancillary: true, goldenPremium: true };
+  assert.deepEqual(harness.store.commissionPolicy.read().rules, savedRules);
   await page.reload(); await page.locator('#tabCommissionBtn').click(); await waitMessage('درصد جاری دریافت شد');
   assert.equal(await rate.inputValue(), '22.5');
+  for (const rule of [baseRule, overtimeRule, toolsRule, ancillaryRule, goldenRule]) assert.equal(await rule.isChecked(), true);
   await rate.fill('101'); await save.click(); await waitMessage('صفر تا صد');
   assert.equal(harness.store.commissionPolicy.read().ratePercent, 22.5);
   const changed = await request(server, { method: 'PUT', pathname: '/api/admin/commission-policy', token,
     body: { ratePercent: 18, expectedVersion: 1 } });
   assert.equal(changed.status, 200);
+  assert.deepEqual(harness.store.commissionPolicy.read().rules, {
+    baseWage: true, overtime: true, tools: true, ancillary: true, goldenPremium: true,
+  });
   await rate.fill('20'); await save.click(); await waitMessage('مدیر دیگری');
   assert.equal(await rate.inputValue(), '20'); assert.equal(await save.isDisabled(), true);
   assert.equal(harness.store.commissionPolicy.read().ratePercent, 18);
   await page.locator('#commissionRefresh').click(); await waitMessage('درصد جاری دریافت شد');
   assert.equal(await rate.inputValue(), '18');
+  assert.equal(await overtimeRule.isChecked(), true);
+  assert.equal(await toolsRule.isChecked(), true);
+  assert.equal(await ancillaryRule.isChecked(), true);
+  assert.equal(await goldenRule.isChecked(), true);
   // Lose the response AFTER the API actually commits; a reload must discover it.
   await page.route('**/api/admin/commission-policy', async route => {
     if (route.request().method() !== 'PUT') return route.continue();
