@@ -51,6 +51,26 @@ test('locked acceptance uses frozen rate and default base-wage rules',t=>{
   assert.equal(snapshot.commissionAmount,25000);
   assert.equal(snapshot.netAmount,435000);
 });
+test('locked overtime commission uses only the approved extension amount',t=>{
+  const {db,commissionPolicy}=memory();
+  const locks=new Map();
+  const wallet=createWorkerWallet({database:db,transaction:fn=>fn(),commissionPolicy,readCommissionLock:order=>locks.get(order.id)||null});
+  t.after(()=>db.close());
+  const rules={baseWage:true,overtime:true,tools:false,ancillary:false,goldenPremium:false};
+  locks.set('hours-only',{policyVersion:0,rateBps:2500,rules});
+  locks.set('approved',{policyVersion:0,rateBps:2500,rules});
+  const pricing={source:'server',currencyUnit:'تومان',extraHourlyRate:50000,amountComponents:{baseWage:100000,overtime:0,tools:250000,ancillary:80000,goldenPremium:30000}};
+  const hoursOnly=wallet.chargeCompletion({
+    id:'hours-only',cleanerId:'worker',price:460000,durationHours:2,pricing,
+  },{id:'request:hours-only',workerId:'worker',finalAmount:510000,actualHours:3});
+  assert.equal(hoursOnly.commissionBaseAmount,100000);
+  assert.equal(hoursOnly.commissionAmount,25000);
+  const approved=wallet.chargeCompletion({
+    id:'approved',cleanerId:'worker',price:460000,durationHours:2,pricing,
+  },{id:'request:approved',workerId:'worker',finalAmount:510000,actualHours:3,approvedOvertimeAmount:50000});
+  assert.equal(approved.commissionBaseAmount,150000);
+  assert.equal(approved.commissionAmount,37500);
+});
 test('tool reimbursement is retained by the worker but excluded from the commission base',t=>{
   const {db,wallet}=memory();t.after(()=>db.close());
   const snapshot=wallet.chargeCompletion({id:'tools',cleanerId:'worker',pricing:{source:'server',currencyUnit:'تومان',options:{tools:true},surcharges:[{id:'tools',amount:250000}]}},

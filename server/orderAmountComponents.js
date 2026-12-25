@@ -12,9 +12,14 @@ function surchargeAmount(pricing, predicate) {
   }, 0);
 }
 
-function overtimeAmount(order, completion) {
+function approvedOvertimeAmount(completion) {
   const approvedAmount = completion && completion.approvedOvertimeAmount;
-  if (Number.isSafeInteger(approvedAmount) && approvedAmount >= 0) return approvedAmount;
+  return Number.isSafeInteger(approvedAmount) && approvedAmount >= 0 ? approvedAmount : null;
+}
+
+function overtimeAmount(order, completion) {
+  const approvedAmount = approvedOvertimeAmount(completion);
+  if (approvedAmount !== null) return approvedAmount;
   const rate = order && order.pricing && order.pricing.extraHourlyRate;
   const booked = Number(order && order.durationHours);
   const actual = completion && completion.actualHours;
@@ -23,6 +28,11 @@ function overtimeAmount(order, completion) {
   const extraHours = actual - booked;
   const amount = Math.round(extraHours * rate);
   return Number.isSafeInteger(amount) && amount > 0 ? amount : 0;
+}
+
+function lockedOvertimeAmount(completion) {
+  const approvedAmount = approvedOvertimeAmount(completion);
+  return approvedAmount === null ? 0 : approvedAmount;
 }
 
 function storedComponents(pricing) {
@@ -37,10 +47,13 @@ function storedComponents(pricing) {
   return components;
 }
 
-function deriveComponents(order, completion) {
+function deriveComponents(order, completion, options) {
+  const overtime = options && options.commissionLocked === true
+    ? lockedOvertimeAmount(completion)
+    : overtimeAmount(order, completion);
   const stored = storedComponents(order && order.pricing);
   if (stored) {
-    return { ...stored, overtime: overtimeAmount(order, completion) };
+    return { ...stored, overtime };
   }
   const pricing = order && order.pricing;
   const tools = pricing && pricing.options && pricing.options.tools === true
@@ -52,7 +65,7 @@ function deriveComponents(order, completion) {
     : safeAmount(order && order.price);
   return {
     baseWage: Math.max(0, quotedTotal - tools - ancillary),
-    overtime: overtimeAmount(order, completion),
+    overtime,
     tools,
     ancillary,
     goldenPremium: 0,

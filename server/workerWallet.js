@@ -124,7 +124,7 @@ function createWorkerWallet({ database, transaction, commissionPolicy, readCommi
       const rateBps = lock ? lock.rateBps : rateToBasisPoints(policy.ratePercent);
       if (rateBps === null) throw new Error('INVALID_COMMISSION_POLICY');
       const commissionBase = lock
-        ? commissionBaseFromComponents(deriveComponents(order, completion), lock.rules, completion.finalAmount)
+        ? commissionBaseFromComponents(deriveComponents(order, completion, { commissionLocked: true }), lock.rules, completion.finalAmount)
         : commissionBaseAmount(order, completion.finalAmount);
       // Integer half-up rounding in the stored monetary unit, without floating point multiplication.
       const fee = Number((BigInt(commissionBase) * BigInt(rateBps) + 5000n) / 10000n);

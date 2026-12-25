@@ -54,6 +54,29 @@ test('default rules commission only locked base wage and never exceed the final 
   }, 80000), 80000);
 });
 
+test('locked orders use only the approved extension amount and otherwise keep overtime at zero', () => {
+  const order = {
+    price: 460000,
+    durationHours: 2,
+    pricing: {
+      amountComponents: { baseWage: 100000, overtime: 0, tools: 250000, ancillary: 80000, goldenPremium: 30000 },
+      extraHourlyRate: 50000,
+    },
+  };
+  const withoutApproval = deriveComponents(order, { actualHours: 3, finalAmount: 510000 }, { commissionLocked: true });
+  assert.equal(withoutApproval.overtime, 0);
+  assert.equal(commissionBaseFromComponents(withoutApproval, {
+    baseWage: true, overtime: true, tools: false, ancillary: false, goldenPremium: false,
+  }, 510000), 100000);
+  const approved = deriveComponents(order, {
+    actualHours: 4, finalAmount: 510000, approvedOvertimeAmount: 50000,
+  }, { commissionLocked: true });
+  assert.equal(approved.overtime, 50000);
+  assert.equal(commissionBaseFromComponents(approved, {
+    baseWage: true, overtime: true, tools: false, ancillary: false, goldenPremium: false,
+  }, 120000), 120000);
+});
+
 test('approved extension amount follows the finalized total and is not recalculated from reported hours', () => {
   const components = deriveComponents({
     price: 950000,
