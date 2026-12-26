@@ -5,7 +5,7 @@
 //   node backupCli.js backup <پوشهٔ مقصد>
 //   node backupCli.js verify <پوشهٔ پشتیبان>
 //   node backupCli.js restore <پوشهٔ پشتیبان> [--force]
-// مسیرها از همان متغیرهای محیطی سرور خوانده می‌شوند: PAKSHO_SQLITE_PATH، PAKSHO_TARIFF_FILE، PAKSHO_WORKER_DOC_DIR.
+// مسیرها از همان متغیرهای محیطی سرور خوانده می‌شوند: PAKSHO_SQLITE_PATH، PAKSHO_TARIFF_FILE، PAKSHO_WORKER_DOC_DIR، PAKSHO_WORKER_GUARANTEE_DOC_DIR.
 
 const path = require('node:path');
 const { createBackup, verifyBackup, restoreBackup } = require('./backupRestore');
@@ -15,6 +15,10 @@ const paths = {
     ? path.resolve(process.env.PAKSHO_SQLITE_PATH)
     : path.join(__dirname, 'data', 'paksho.sqlite'),
   tariffPath: process.env.PAKSHO_TARIFF_FILE ? path.resolve(process.env.PAKSHO_TARIFF_FILE) : null,
+  companyId: process.env.PAKSHO_COMPANY_ID,
+  workerGuaranteeDocDir: process.env.PAKSHO_WORKER_GUARANTEE_DOC_DIR
+    ? path.resolve(process.env.PAKSHO_WORKER_GUARANTEE_DOC_DIR)
+    : path.join(__dirname, 'uploads', 'worker-guarantees'),
   workerDocDir: process.env.PAKSHO_WORKER_DOC_DIR
     ? path.resolve(process.env.PAKSHO_WORKER_DOC_DIR)
     : path.join(__dirname, 'uploads', 'worker-docs'),
@@ -29,7 +33,7 @@ function main(argv) {
     return 0;
   }
   if (command === 'verify' && target) {
-    const manifest = verifyBackup(path.resolve(target));
+    const manifest = verifyBackup(path.resolve(target), { companyId: paths.companyId });
     console.log(`پشتیبان سالم است: ${manifest.files.length} فایل تأیید شد.`);
     return 0;
   }
