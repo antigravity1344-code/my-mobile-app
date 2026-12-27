@@ -234,6 +234,9 @@ function stagingDeploymentRecord(overrides = {}) {
     commit: code,
     bind: '127.0.0.1:4005',
     sms: 'fake',
+    pid: '42',
+    instance: 'process-A',
+    capturedAt: 1_699_999_999_000,
     sqliteNamespace: 'mnt:[staging]',
     sqliteInode: '42',
     sqliteFd: '7',
@@ -405,6 +408,33 @@ test('serialized staging deployment evidence rejects a database identity that do
         stagingDeploymentEvidenceBytes: deploymentBytes,
       }),
     /database identity mismatch/);
+});
+
+test('staging deployment evidence must bind to the live PID, service start instance and a valid record time', async () => {
+  const reject = async (overrides, message) => {
+    const deployment = buildStagingDeploymentEvidence(overrides);
+    await assert.rejects(
+      beginIsolatedStagingAcceptance(buildStagingApproved(deployment.sha256), digest, 'serial',
+        { customer: 'c.json', worker: 'w.json' }, async () => {}, null, {
+          ...stagingReceiptSession(),
+          stagingDeploymentEvidenceBytes: deployment.bytes,
+        }),
+      message);
+  };
+  await reject({ instance: 'process-B' }, /PID or service start time does not match the live server/);
+  await reject({ pid: '43' }, /PID or service start time does not match the live server/);
+  await reject({ pid: '0' }, /verified server PID/);
+  await reject({ instance: '' }, /service instance and its start time/);
+  await reject({ capturedAt: undefined }, /valid capturedAt timestamp/);
+  await reject({ capturedAt: 'yesterday' }, /valid capturedAt timestamp/);
+  await reject({ capturedAt: Date.now() + 3600000 }, /timestamp is in the future/);
+  const fresh = buildStagingDeploymentEvidence();
+  const permit = await beginIsolatedStagingAcceptance(buildStagingApproved(fresh.sha256), digest, 'serial',
+    { customer: 'c.json', worker: 'w.json' }, async () => {}, null, {
+      ...stagingReceiptSession(),
+      stagingDeploymentEvidenceBytes: fresh.bytes,
+    });
+  assert.equal(permit.kind, 'paksho-isolated-staging-start-v1');
 });
 
 test('start-staging and finish-staging reject acceptance without deployment evidence', async () => {

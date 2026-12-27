@@ -97,7 +97,7 @@ export function readStagingDeploymentEvidence(bytes, approved) {
 }
 
 export function assertStagingDeploymentAndHostEvidence(approved, hostEvidence, deploymentBytes,
-  { challenge } = {}) {
+  { challenge, now = Date.now } = {}) {
   if (!Buffer.isBuffer(deploymentBytes) && typeof deploymentBytes !== 'string') {
     throw Error('Staging deployment evidence is required for acceptance.');
   }
@@ -116,6 +116,22 @@ export function assertStagingDeploymentAndHostEvidence(approved, hostEvidence, d
       hostEvidence.bind !== deployment.bind || hostEvidence.sms !== deployment.sms ||
       hostEvidence.commit !== deployment.commit) {
     throw Error('Staging deployment evidence live server identity mismatch.');
+  }
+  const deployedPid = String(deployment.pid ?? '');
+  if (!/^[1-9]\d*$/.test(deployedPid)) {
+    throw Error('Staging deployment evidence must record the verified server PID.');
+  }
+  if (typeof deployment.instance !== 'string' || !deployment.instance.trim()) {
+    throw Error('Staging deployment evidence must record the service instance and its start time.');
+  }
+  if (!Number.isSafeInteger(deployment.capturedAt) || deployment.capturedAt < 1) {
+    throw Error('Staging deployment evidence must record a valid capturedAt timestamp.');
+  }
+  if (deployment.capturedAt > now()) {
+    throw Error('Staging deployment evidence timestamp is in the future.');
+  }
+  if (String(hostEvidence.pid ?? '') !== deployedPid || hostEvidence.instance !== deployment.instance) {
+    throw Error('Staging deployment evidence PID or service start time does not match the live server; collect fresh evidence after any restart.');
   }
   const approvedSqlite = stagingSqliteIdentity(approved.server);
   const deployedSqlite = stagingSqliteIdentity(deployment);
@@ -328,7 +344,7 @@ async function observeStagingIdentity(approved, referenceDigest, serial, recordP
   }
   const listener = await collectStagingHostEvidence();
   assertStagingDeploymentAndHostEvidence(approved, listener, stagingDeploymentEvidenceBytes, {
-    challenge: listener.evidenceChallenge,
+    challenge: listener.evidenceChallenge, now,
   });
   if (!listener.instance || listener.commit !== approved.server.commit) throw Error('Live isolated staging server source mismatch.');
   for (const field of stagingSqliteFields) {
@@ -367,7 +383,7 @@ async function observeStagingIdentity(approved, referenceDigest, serial, recordP
 
   const after = await collectStagingHostEvidence();
   assertStagingDeploymentAndHostEvidence(approved, after, stagingDeploymentEvidenceBytes, {
-    challenge: after.evidenceChallenge,
+    challenge: after.evidenceChallenge, now,
   });
   if (!sameStagingHost(after, listener)) throw Error('Isolated staging server changed during verification.');
   return { listener, apps };

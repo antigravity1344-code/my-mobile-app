@@ -45,9 +45,11 @@ Workflow `Release identity checks` آزمون کنترل را بدون ساخت 
 در اپ، حالت isolated-test فقط URL خام مصوب را نگه می‌دارد و `apiFetch` با `redirect: 'error'` می‌زند. این در Vitest پوشش داده شده است؛ اثبات اینکه همهٔ مسیرهای React Native همان سیاست redirect را رعایت می‌کنند، بدون آزمون عملی روی دستگاه یا تغییر native هنوز **NOT VERIFIED** است.
 
 ```sh
-node scripts/verify-isolated-reference.mjs start-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json staging-ssh-user@host
-node scripts/verify-isolated-reference.mjs finish-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json SESSION_SHA observed.json staging-ssh-user@host
+node scripts/verify-isolated-reference.mjs start-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json staging-deployment-evidence.json staging-ssh-user@host
+node scripts/verify-isolated-reference.mjs finish-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json SESSION_SHA observed.json staging-deployment-evidence.json staging-ssh-user@host
 ```
+
+فایل `staging-deployment-evidence.json` در هر دو مرحله اجباری است و SHA-256 آن باید در `server.stagingDeploymentEvidenceSha256` مرجع تأییدشده ثبت شده باشد. این شاهد استقرار باید `pid`، `instance` (هویت نمونهٔ سرویس شامل زمان شروع) و `capturedAt` معتبر و غیرآینده داشته باشد و PID و instance آن با شاهد زندهٔ همان checkpoint برابر باشد؛ شاهد بازمانده از پیش از restart، شاهد بدون زمان معتبر یا شاهد متعلق به سرویس دیگر رد می‌شود.
 
 این پروفایل APK نمی‌سازد، سرور را تغییر نمی‌دهد و وجود DNS/TLS را به‌تنهایی اثبات نمی‌کند. تا تصویب کامل، ساخت APK متوقف است.
 
