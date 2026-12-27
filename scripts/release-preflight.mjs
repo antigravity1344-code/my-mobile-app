@@ -22,9 +22,9 @@ export function validateTarget({role, flavor, channel, api, diagnostic=false, is
   const normalized = u.href.replace(/\/$/,'');
   if (isolatedStaging) {
     if (channel !== 'staging') throw new Error('Isolated staging requires staging channel');
+    if (api !== APPROVED.isolatedStaging) throw new Error('API target not approved for isolated staging');
     if (u.protocol !== 'https:') throw new Error('Isolated staging requires HTTPS');
     if (['localhost','127.0.0.1','::1'].includes(u.hostname)) throw new Error('Unsafe API URL');
-    if (normalized !== APPROVED.isolatedStaging) throw new Error('API target not approved for isolated staging');
     return APPROVED.isolatedStaging;
   }
   const expected = diagnostic ? APPROVED.diagnostic : APPROVED.production;

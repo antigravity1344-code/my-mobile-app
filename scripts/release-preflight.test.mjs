@@ -11,14 +11,17 @@ for(const [name,patch] of Object.entries({empty:{api:''},http:{api:'http://paksh
 test('isolated diagnostic target',()=>assert.equal(validateTarget({role:'worker',flavor:'worker',channel:'staging',api:'https://paksho-ci.invalid/api',diagnostic:true}),'https://paksho-ci.invalid/api'));
 test('approved isolated staging target customer',()=>assert.equal(validateTarget(isolatedBase),isolatedBase.api));
 test('approved isolated staging target worker',()=>assert.equal(validateTarget({...isolatedBase,role:'worker',flavor:'worker'}),isolatedBase.api));
-test('isolated staging tolerates trailing slash',()=>assert.equal(validateTarget({...isolatedBase,api:'https://staging.pakshu.ir/api/'}),isolatedBase.api));
 for(const [name,patch,message] of [
+  ['isolated trailing slash path',{api:'https://staging.pakshu.ir/api/'},/isolated staging/],
+  ['isolated api dot segment',{api:'https://staging.pakshu.ir/api/.'},/isolated staging/],
+  ['isolated explicit default port',{api:'https://staging.pakshu.ir:443/api'},/isolated staging/],
+  ['isolated double slash path',{api:'https://staging.pakshu.ir/api//'},/isolated staging/],
   ['isolated with production channel',{channel:'production'},/staging channel/],
   ['isolated with production api',{api:'https://pakshu.ir/api'},/isolated staging/],
   ['isolated with diagnostic api',{api:'https://paksho-ci.invalid/api'},/isolated staging/],
-  ['isolated http',{api:'http://staging.pakshu.ir/api'},/HTTPS/],
-  ['isolated localhost',{api:'https://localhost/api'},/Unsafe API URL/],
-  ['isolated loopback ip',{api:'https://127.0.0.1/api'},/Unsafe API URL/],
+  ['isolated http',{api:'http://staging.pakshu.ir/api'},/isolated staging/],
+  ['isolated localhost',{api:'https://localhost/api'},/isolated staging/],
+  ['isolated loopback ip',{api:'https://127.0.0.1/api'},/isolated staging/],
   ['isolated wrong host',{api:'https://evil.pakshu.ir/api'},/isolated staging/],
   ['isolated wrong path',{api:'https://staging.pakshu.ir/v1/api'},/isolated staging/],
   ['isolated wrong port',{api:'https://staging.pakshu.ir:8443/api'},/isolated staging/],
