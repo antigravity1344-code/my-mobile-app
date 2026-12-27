@@ -5,7 +5,10 @@ import { emitSessionExpired, isSessionExpiredResponse } from './sessionExpired';
 import { FETCH_TIMEOUT_MS, withTimeoutSignal } from './fetchTimeout';
 import { mergeIsolatedFetchInit, resolveApiBaseUrl, usesStrictIsolatedApiFetch } from './apiBaseUrl';
 
-export const API_BASE_URL = resolveApiBaseUrl();
+export const API_BASE_URL = resolveApiBaseUrl(
+  process.env.EXPO_PUBLIC_API_URL,
+  process.env.EXPO_PUBLIC_PAKSHO_ISOLATED_TEST,
+);
 
 /** پیام‌های عمومی و غیرفنی برای نمایش به کاربر. */
 export const CONNECTION_ERROR_MESSAGE = 'ارتباط برقرار نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';

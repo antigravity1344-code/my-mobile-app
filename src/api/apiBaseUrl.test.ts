@@ -4,14 +4,8 @@ import { mergeIsolatedFetchInit, resolveApiBaseUrl, usesStrictIsolatedApiFetch }
 
 describe('isolated API base URL policy', () => {
   it('keeps the exact raw approved URL in isolated test mode', () => {
-    expect(resolveApiBaseUrl({
-      EXPO_PUBLIC_PAKSHO_ISOLATED_TEST: '1',
-      EXPO_PUBLIC_API_URL: isolatedStagingApi,
-    })).toBe(isolatedStagingApi);
-    expect(resolveApiBaseUrl({
-      EXPO_PUBLIC_PAKSHO_ISOLATED_TEST: '1',
-      EXPO_PUBLIC_API_URL: isolatedLoopbackApi,
-    })).toBe(isolatedLoopbackApi);
+    expect(resolveApiBaseUrl(isolatedStagingApi, '1')).toBe(isolatedStagingApi);
+    expect(resolveApiBaseUrl(isolatedLoopbackApi, '1')).toBe(isolatedLoopbackApi);
   });
 
   it('rejects normalized or non-approved isolated test URLs', () => {
@@ -21,10 +15,7 @@ describe('isolated API base URL policy', () => {
       'https://pakshu.ir/api',
       'http://staging.pakshu.ir/api',
     ]) {
-      expect(() => resolveApiBaseUrl({
-        EXPO_PUBLIC_PAKSHO_ISOLATED_TEST: '1',
-        EXPO_PUBLIC_API_URL: api,
-      })).toThrow(/approved exact API URL/);
+      expect(() => resolveApiBaseUrl(api, '1')).toThrow(/approved exact API URL/);
     }
   });
 

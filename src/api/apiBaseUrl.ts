@@ -1,9 +1,12 @@
 import Constants from 'expo-constants';
 import { isApprovedIsolatedReceiptApi } from '../components/native/isolatedConnectionTarget';
 
-export function resolveApiBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
-  const raw = env.EXPO_PUBLIC_API_URL;
-  if (env.EXPO_PUBLIC_PAKSHO_ISOLATED_TEST === '1') {
+export function resolveApiBaseUrl(
+  expoPublicApiUrl?: string,
+  expoPublicPakshoIsolatedTest?: string,
+): string {
+  const raw = expoPublicApiUrl;
+  if (expoPublicPakshoIsolatedTest === '1') {
     if (!raw || raw !== raw.trim() || !isApprovedIsolatedReceiptApi(raw)) {
       throw new Error('Isolated test requires an approved exact API URL in EXPO_PUBLIC_API_URL.');
     }
