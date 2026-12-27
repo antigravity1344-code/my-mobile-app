@@ -1,27 +1,14 @@
-import Constants from 'expo-constants';
 import { previewActive, previewApi } from '../components/native/previewRuntime';
 import { getApiAuthToken } from './authToken';
 import { accountBlockedMessage, emitAccountBlocked, isAccountBlockedResponse } from './accountBlocked';
 import { emitSessionExpired, isSessionExpiredResponse } from './sessionExpired';
 import { FETCH_TIMEOUT_MS, withTimeoutSignal } from './fetchTimeout';
+import { mergeIsolatedFetchInit, resolveApiBaseUrl, usesStrictIsolatedApiFetch } from './apiBaseUrl';
 
-function resolveApiBaseUrl(): string {
-  const fromEnv = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
-  if (fromEnv) {
-    return fromEnv.endsWith('/api') ? fromEnv : `${fromEnv}/api`;
-  }
-
-  const hostUri = Constants.expoConfig?.hostUri || Constants.expoGoConfig?.debuggerHost || '';
-  const host = hostUri.split(':')[0];
-
-  if (host && host !== 'localhost' && host !== '127.0.0.1') {
-    return `http://${host}:3000/api`;
-  }
-
-  return 'http://192.168.1.2:3000/api';
-}
-
-export const API_BASE_URL = resolveApiBaseUrl();
+export const API_BASE_URL = resolveApiBaseUrl(
+  process.env.EXPO_PUBLIC_API_URL,
+  process.env.EXPO_PUBLIC_PAKSHO_ISOLATED_TEST,
+);
 
 /** پیام‌های عمومی و غیرفنی برای نمایش به کاربر. */
 export const CONNECTION_ERROR_MESSAGE = 'ارتباط برقرار نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';
@@ -65,10 +52,12 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
     let text: string;
     try {
       // headers را بعد از rest می‌گذاریم تا Authorization با options.headers پاک نشود.
+      const fetchInit = mergeIsolatedFetchInit(API_BASE_URL, rest);
       response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...rest,
+        ...fetchInit,
         signal: timeout.signal,
         headers,
+        ...(usesStrictIsolatedApiFetch(API_BASE_URL) ? { redirect: 'error' as const } : {}),
       });
       text = await response.text();
     } finally {

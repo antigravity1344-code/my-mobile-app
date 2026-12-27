@@ -2,16 +2,15 @@ import { useState } from 'react';
 import { Button, TextInput, View } from 'react-native';
 import { API_BASE_URL, apiFetch } from '../../api/apiClient';
 import { previewActive } from './previewRuntime';
+import { isApprovedIsolatedReceiptApi } from './isolatedConnectionTarget';
 import { AppText } from '../../theme/AppText';
-
-const isolatedApi = 'http://127.0.0.1:4000/api';
 
 export function IsolatedConnectionReceipt({ role }: { role: 'customer' | 'worker' }) {
   const [challenge, setChallenge] = useState('');
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState('');
   const [failed, setFailed] = useState(false);
-  const enabled = API_BASE_URL === isolatedApi && !previewActive();
+  const enabled = isApprovedIsolatedReceiptApi(API_BASE_URL) && !previewActive();
 
   async function requestReceipt() {
     setReceipt('');

@@ -30,6 +30,29 @@ node scripts/verify-isolated-reference.mjs approved.json TRUSTED_REFERENCE_SHA25
 
 Workflow `Release identity checks` آزمون کنترل را بدون ساخت یا گوشی اجرا می‌کند. این workflow تنظیمات branch protection را تغییر نمی‌دهد و جایگزین اجرای پذیرش روی دستگاه نیست.
 
+## پروفایل آزمایشی HTTPS برای مقصد مصوب staging — ۲۷ دسامبر ۲۰۲۶
+
+مسیر تاریخی بالا، از جمله API `http://127.0.0.1:4000/api`، شناسه‌های `*.isolatedrelease` و نامزد ثابت `0aa04be`، بدون تغییر می‌ماند. کنترل production همچنان فقط `https://pakshu.ir/api` را می‌پذیرد.
+
+برای نسخهٔ آزمایشی گوشی با هویت جاری `com.paksho.customer` و `com.paksho.worker`، کانال `staging` و مقصد مصوب `https://staging.pakshu.ir/api`، مرجع جداگانه با `kind: paksho-approved-isolated-staging-v1` لازم است. مقدار خام API باید عیناً همین HTTPS باشد. HTTP، loopback، production، اسلش پایانی و میزبان دیگر رد می‌شوند. `device-version.cjs` در مرحلهٔ `release-staging` همین مقصد را الزام می‌کند و مرحلهٔ `release-isolated` را به loopback تاریخی مقید نگه می‌دارد.
+
+رسید اتصال در اپ فقط وقتی فعال است که `EXPO_PUBLIC_API_URL` یکی از دو مقدار دقیق loopback تاریخی یا HTTPS مصوب staging باشد. سرور رسید همچنان bind روی `127.0.0.1:4005`، پیامک ساختگی و احراز نقش را حفظ می‌کند. `/admin` روی ورودی عمومی staging خوانده نمی‌شود.
+
+احراز زندهٔ این پروفایل PID، زمان شروع فرایند، SHA تمیز سرور، inode/FD/namespace فایل SQLite مستقل زیر `/var/lib/paksho-staging/`، نبود دسترسی فایل/شبکهٔ production و نبود کلید واقعی را **فقط از خروجی خواندنی SSH** با هدف `user@host` جمع‌آوری می‌کند. در ابتدا و انتهای هر مرحلهٔ `start-staging` و `finish-staging` یک چالش تصادفی ۲۵۶ بیتی تازه صادر می‌شود؛ میزبان باید JSONی برگرداند که `evidenceChallenge` و `challengeProof` متناظر با همان چالش و فیلدهای زنده را داشته باشد — تغییر صرف `capturedAt` در فایل محلی کافی نیست و مسیر JSON استاتیک پذیرفته نمی‌شود. پس از هر checkpoint، PID/start-time/SHA/namespace یا هویت SQLite باید با checkpoint قبلی یکسان بماند؛ در غیر این صورت پذیرش رد می‌شود. اسکریپت راه‌دور در `stagingHostEvidenceRemoteBash` ارسال می‌شود؛ اجرای واقعی روی سرور در مخزن تست نشده و در این نوبت انجام نمی‌شود. رسید تازهٔ هر نقش، یکسانی start/finish و تطابق APK/باندل حفظ می‌شود.
+
+`finish-staging` همان شواهد عملکردی دروازهٔ تاریخی را می‌خواهد: چک‌لیست live، هش‌های fixture/tariff/tile/address، نقشه و هش اسکرین‌شات‌ها (`kind: paksho-observed-isolated-staging-v1`). تطبیق اتصال و رسید به‌تنهایی پذیرش نهایی نیست.
+
+در اپ، حالت isolated-test فقط URL خام مصوب را نگه می‌دارد و `apiFetch` با `redirect: 'error'` می‌زند. این در Vitest پوشش داده شده است؛ اثبات اینکه همهٔ مسیرهای React Native همان سیاست redirect را رعایت می‌کنند، بدون آزمون عملی روی دستگاه یا تغییر native هنوز **NOT VERIFIED** است.
+
+```sh
+node scripts/verify-isolated-reference.mjs start-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json staging-deployment-evidence.json staging-ssh-user@host
+node scripts/verify-isolated-reference.mjs finish-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json SESSION_SHA observed.json staging-deployment-evidence.json staging-ssh-user@host
+```
+
+فایل `staging-deployment-evidence.json` در هر دو مرحله اجباری است و SHA-256 آن باید در `server.stagingDeploymentEvidenceSha256` مرجع تأییدشده ثبت شده باشد. این شاهد استقرار باید `pid`، `instance` (هویت نمونهٔ سرویس شامل زمان شروع) و `capturedAt` معتبر و غیرآینده داشته باشد و PID و instance آن با شاهد زندهٔ همان checkpoint برابر باشد؛ شاهد بازمانده از پیش از restart، شاهد بدون زمان معتبر یا شاهد متعلق به سرویس دیگر رد می‌شود.
+
+این پروفایل APK نمی‌سازد، سرور را تغییر نمی‌دهد و وجود DNS/TLS را به‌تنهایی اثبات نمی‌کند. تا تصویب کامل، ساخت APK متوقف است.
+
 
 ## مسیر مرجع ثابت و مستقل از OTA — ۱۸ دسامبر
 برای نامزد ثابت 0aa04be1d1e0ce0e800e929475d8995fa72f4d31، مرجع مستقل و SHA آن را از مالک دریافت کنید. هر دو نقش باید embedded و updateId=null باشند؛ کامیت سرور نیز دقیقاً همان نامزد باشد. برای پیش‌بررسی فقط‌خواندنی فایل‌های immutable:

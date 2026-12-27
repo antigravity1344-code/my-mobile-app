@@ -121,7 +121,7 @@ APK کانال `production` نیز پیش از تحویل، دقیقاً روی 
 node scripts/device-version.cjs record development worker worker-dev.apk unknown isolated-local-metro existing-verified-apk
 ```
 
-- خروجی را به فایل JSON کنار همان APK ذخیره کنید. برای production، Commit کامل ساخت و مقصد https://pakshu.ir/api لازم است. پیش از هر آزمون خودکار، کنترل زیر را اجرا کنید و مرحلهٔ بعد را فقط با کد خروج صفر آغاز کنید. این کنترل فقط‌خواندنی است و برنامه‌ای نصب، اجرا یا حذف نمی‌کند.
+- خروجی را به فایل JSON کنار همان APK ذخیره کنید. برای production، Commit کامل ساخت و مقصد https://pakshu.ir/api لازم است. برای `release-staging` مقصد باید عیناً `https://staging.pakshu.ir/api` باشد. مرحلهٔ `release-isolated` همچنان فقط `http://127.0.0.1:4000/api` را می‌پذیرد. پیش از هر آزمون خودکار، کنترل زیر را اجرا کنید و مرحلهٔ بعد را فقط با کد خروج صفر آغاز کنید. این کنترل فقط‌خواندنی است و برنامه‌ای نصب، اجرا یا حذف نمی‌کند.
 
 ```text
 node scripts/device-version.cjs verify release-production worker SERIAL path/to/worker-release.json path/to/approved-worker.json TRUSTED_REFERENCE_SHA256
