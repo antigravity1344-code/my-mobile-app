@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { delimiter as pathDelimiter, join } from 'node:path';
 
 function run(exe, args) {
   try {
@@ -205,6 +205,21 @@ function assertApprovedHttpsProbe(response, requestedUrl) {
   }
 }
 
+export function parseStagingHostEvidenceJson(raw) {
+  if (!raw || !String(raw).trim()) throw Error('Staging host evidence collection returned no output.');
+  let evidence;
+  try {
+    evidence = JSON.parse(String(raw).replace(/^\uFEFF/, '').trim());
+  } catch {
+    throw Error('Staging host evidence collection returned invalid JSON.');
+  }
+  if (evidence?.productionFileAccess === true || evidence?.productionNetworkAccess === true ||
+      evidence?.realKeysPresent === true || evidence?.independentDatabase !== true) {
+    throw Error('Staging host evidence collection returned unverified isolation state.');
+  }
+  return evidence;
+}
+
 export async function inspectIsolatedStagingTarget({ request = fetch, hostEvidence, challenge } = {}) {
   if (!stagingChallengePattern.test(challenge ?? '')) throw Error('Staging host evidence challenge is required.');
   const host = validateIsolatedStagingHostEvidence(hostEvidence, { challenge });
@@ -237,11 +252,25 @@ PKSHO_path() {
 
 PKSHO_readlink() {
   PKSHO_TARGET="$1"
-  if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ] && [ -f "$PKSHO_TARGET" ]; then
-    cat "$PKSHO_TARGET"
+  if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
+    if [ -L "$PKSHO_TARGET" ]; then
+      readlink "$PKSHO_TARGET" 2>/dev/null || true
+    elif [ -f "$PKSHO_TARGET" ]; then
+      tr -d '[:space:]' < "$PKSHO_TARGET"
+    else
+      readlink "$PKSHO_TARGET" 2>/dev/null || true
+    fi
   else
     readlink "$PKSHO_TARGET"
   fi
+}
+
+PKSHO_norm_path() {
+  PKSHO_PATH_IN="$1"
+  if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
+    PKSHO_PATH_IN="$(printf '%s' "$PKSHO_PATH_IN" | sed 's@\\\\@/@g')"
+  fi
+  printf '%s' "$PKSHO_PATH_IN"
 }
 
 PKSHO_env_get() {
@@ -290,12 +319,13 @@ if [ "$PKSHO_BIND" != "127.0.0.1:4005" ] || [ "$PKSHO_SMS" != "fake" ]; then
   PKSHO_FAIL "Staging server bind or SMS mode is not isolated."
 fi
 
+if ! command -v nsenter >/dev/null 2>&1; then
+  PKSHO_FAIL "Could not enter the staging service network namespace."
+fi
 if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
-  PKSHO_HTML="$(cat "$(PKSHO_path /admin/admin.html)")"
+  PKSHO_ADMIN_SOURCE="$(PKSHO_path /admin/admin.html)"
+  PKSHO_HTML="$(nsenter -t "$PKSHO_PID" -n cat "$PKSHO_ADMIN_SOURCE")"
 else
-  if ! command -v nsenter >/dev/null 2>&1; then
-    PKSHO_FAIL "Could not enter the staging service network namespace."
-  fi
   PKSHO_HTML="$(nsenter -t "$PKSHO_PID" -n curl -fsS --max-time 5 http://127.0.0.1:4005/admin)"
 fi
 PKSHO_COMMIT="$(printf '%s' "$PKSHO_HTML" | sed -n 's/.*"commit"[[:space:]]*:[[:space:]]*"\\([a-f0-9]\\{40\\}\\)".*/\\1/p' | head -n1)"
@@ -305,23 +335,45 @@ if [ "$PKSHO_DIRTY" != "false" ] || [ -z "$PKSHO_COMMIT" ]; then
 fi
 
 PKSHO_MNT_NS="$(PKSHO_readlink "$(PKSHO_path "/proc/\${PKSHO_PID}/ns/mnt")")"
+PKSHO_NET_NS="$(PKSHO_readlink "$(PKSHO_path "/proc/\${PKSHO_PID}/ns/net")")"
 if ! printf '%s' "$PKSHO_MNT_NS" | grep -Eq '^mnt:\[[0-9]+\]$'; then
   PKSHO_FAIL "Live staging SQLite inode, descriptor and namespace were not verified."
+fi
+if ! printf '%s' "$PKSHO_NET_NS" | grep -Eq '^net:\[[0-9]+\]$'; then
+  PKSHO_FAIL "Staging service network namespace was not verified."
+fi
+PKSHO_HOST_MNT_NS="$(PKSHO_readlink "$(PKSHO_path /proc/1/ns/mnt)")"
+PKSHO_HOST_NET_NS="$(PKSHO_readlink "$(PKSHO_path /proc/1/ns/net)")"
+if [ "$PKSHO_MNT_NS" = "$PKSHO_HOST_MNT_NS" ] || [ "$PKSHO_NET_NS" = "$PKSHO_HOST_NET_NS" ]; then
+  PKSHO_FAIL "Staging service mount or network namespace is not independent."
 fi
 
 PKSHO_SQLITE_FD=""
 PKSHO_SQLITE_PATH=""
 PKSHO_PROD_FILE=0
 PKSHO_FD_DIR="$(PKSHO_path "/proc/\${PKSHO_PID}/fd")"
+PKSHO_ROOT_PREFIX="$(PKSHO_path "/proc/\${PKSHO_PID}/root")"
 for PKSHO_FD_LINK in "$PKSHO_FD_DIR"/*; do
   [ -e "$PKSHO_FD_LINK" ] || continue
   PKSHO_FD_NUM="\${PKSHO_FD_LINK##*/}"
-  PKSHO_TARGET="$(PKSHO_readlink "$PKSHO_FD_LINK")"
-  case "$PKSHO_TARGET" in
+  PKSHO_TARGET="$(PKSHO_readlink "$PKSHO_FD_LINK" 2>/dev/null || true)"
+  if [ -z "$PKSHO_TARGET" ]; then
+    PKSHO_TARGET="$(readlink -f "$PKSHO_FD_LINK" 2>/dev/null || true)"
+  fi
+  PKSHO_TARGET="$(PKSHO_norm_path "$PKSHO_TARGET")"
+  PKSHO_ROOT_NORM="$(PKSHO_norm_path "$PKSHO_ROOT_PREFIX")"
+  PKSHO_REL="$PKSHO_TARGET"
+  if [ -n "$PKSHO_TARGET" ] && [ "\${PKSHO_TARGET#"$PKSHO_ROOT_NORM"}" != "$PKSHO_TARGET" ]; then
+    PKSHO_REL="\${PKSHO_TARGET#"$PKSHO_ROOT_NORM"}"
+  fi
+  PKSHO_REL="$(printf '%s' "$PKSHO_REL" | sed -n 's#.*\\(/var/lib/[^ ]*\\)#\\1#p' | head -n1)"
+  [ -z "$PKSHO_REL" ] && PKSHO_REL="$PKSHO_TARGET"
+  PKSHO_REL="$(PKSHO_norm_path "$PKSHO_REL")"
+  case "$PKSHO_REL" in
     /var/lib/paksho-staging/*)
-      if [ -z "$PKSHO_SQLITE_FD" ] && printf '%s' "$PKSHO_TARGET" | grep -Eq '\.sqlite$'; then
+      if [ -z "$PKSHO_SQLITE_FD" ] && printf '%s' "$PKSHO_REL" | grep -Eq '\.sqlite$'; then
         PKSHO_SQLITE_FD="$PKSHO_FD_NUM"
-        PKSHO_SQLITE_PATH="$PKSHO_TARGET"
+        PKSHO_SQLITE_PATH="$PKSHO_REL"
       fi
       ;;
     /var/lib/paksho/*)
@@ -340,62 +392,67 @@ if ! printf '%s' "$PKSHO_SQLITE_PATH" | grep -Eq '^/var/lib/paksho-staging/'; th
   PKSHO_FAIL "Staging SQLite path is not the independent staging database."
 fi
 
-PKSHO_SQLITE_INODE="$(stat -c '%i' "$(PKSHO_path "$PKSHO_SQLITE_PATH")")"
-if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
-  PKSHO_FD_TARGET="$(PKSHO_readlink "$(PKSHO_path "/proc/\${PKSHO_PID}/fd/\${PKSHO_SQLITE_FD}")")"
-  if [ "$PKSHO_FD_TARGET" != "$PKSHO_SQLITE_PATH" ]; then
-    PKSHO_FAIL "Live staging SQLite inode, descriptor and namespace were not verified."
-  fi
-else
-  PKSHO_FD_INODE="$(stat -c '%i' "/proc/\${PKSHO_PID}/fd/\${PKSHO_SQLITE_FD}")"
-  if [ "$PKSHO_SQLITE_INODE" != "$PKSHO_FD_INODE" ]; then
-    PKSHO_FAIL "Live staging SQLite inode, descriptor and namespace were not verified."
-  fi
-fi
-
-PKSHO_INDEP_DB=0
-if [ -f "$(PKSHO_path "$PKSHO_SQLITE_PATH")" ]; then
-  PKSHO_INDEP_DB=1
-fi
-if [ "$PKSHO_INDEP_DB" -ne 1 ]; then
+PKSHO_FD_PATH="$(PKSHO_path "/proc/\${PKSHO_PID}/fd/\${PKSHO_SQLITE_FD}")"
+PKSHO_ROOT_DB_PATH="$(PKSHO_path "/proc/\${PKSHO_PID}/root\${PKSHO_SQLITE_PATH}")"
+if [ ! -e "$PKSHO_ROOT_DB_PATH" ]; then
   PKSHO_FAIL "Independent staging database was not verified."
 fi
+PKSHO_FD_DEREF="$(readlink -f "$PKSHO_FD_PATH" 2>/dev/null || true)"
+if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ] && [ ! -L "$PKSHO_FD_PATH" ] && [ -f "$PKSHO_FD_PATH" ]; then
+  PKSHO_FD_DEREF="$(PKSHO_norm_path "$(tr -d '[:space:]' < "$PKSHO_FD_PATH")")"
+fi
+PKSHO_ROOT_DEREF="$(readlink -f "$PKSHO_ROOT_DB_PATH" 2>/dev/null || true)"
+PKSHO_FD_DEREF="$(PKSHO_norm_path "$PKSHO_FD_DEREF")"
+PKSHO_ROOT_DEREF="$(PKSHO_norm_path "$PKSHO_ROOT_DEREF")"
+if [ -z "$PKSHO_FD_DEREF" ] || [ -z "$PKSHO_ROOT_DEREF" ] || [ "$PKSHO_FD_DEREF" != "$PKSHO_ROOT_DEREF" ]; then
+  PKSHO_FAIL "Live staging SQLite inode, descriptor and namespace were not verified."
+fi
+PKSHO_SQLITE_INODE="$(stat -c '%i' "$PKSHO_ROOT_DEREF")"
+PKSHO_SQLITE_DEV="$(stat -c '%d' "$PKSHO_ROOT_DEREF")"
+PKSHO_FD_INODE="$(stat -c '%i' "$PKSHO_FD_DEREF")"
+PKSHO_FD_DEV="$(stat -c '%d' "$PKSHO_FD_DEREF")"
+if [ "$PKSHO_SQLITE_INODE" != "$PKSHO_FD_INODE" ] || [ "$PKSHO_SQLITE_DEV" != "$PKSHO_FD_DEV" ]; then
+  PKSHO_FAIL "Live staging SQLite inode, descriptor and namespace were not verified."
+fi
+PKSHO_INDEP_DB=1
 
 PKSHO_NET_BAD=0
-if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
-  if [ -f "$(PKSHO_path "/proc/\${PKSHO_PID}/net/tcp-markers")" ] && \
-     grep -q 'established-outside-loopback' "$(PKSHO_path "/proc/\${PKSHO_PID}/net/tcp-markers")"; then
-    PKSHO_NET_BAD=1
-  fi
-elif nsenter -t "$PKSHO_PID" -n sh -c 'ss -H -tn state established' 2>/dev/null | grep -Ev '(^127\.|^[[:space:]]*$)' | grep -q .; then
+if nsenter -t "$PKSHO_PID" -n sh -c 'ss -H -tn state established' 2>/dev/null | grep -Ev '(^127\.|^[[:space:]]*$)' | grep -q .; then
   PKSHO_NET_BAD=1
 fi
 
 PKSHO_REAL_KEYS=0
-for PKSHO_SECRET_NAME in KAVENEGAR_API_KEY ZARINPAL_MERCHANT_ID PAKSHO_PAYMENT_SECRET PAKSHO_DATA_ENCRYPTION_KEY; do
+for PKSHO_SECRET_NAME in KAVENEGAR_API_KEY ZARINPAL_MERCHANT_ID PAKSHO_PAYMENT_SECRET PAKSHO_PRODUCTION_DATA_ENCRYPTION_KEY; do
   PKSHO_SECRET_VAL="$(PKSHO_env_get "$PKSHO_SECRET_NAME")"
   if [ -n "$PKSHO_SECRET_VAL" ]; then
     PKSHO_REAL_KEYS=1
   fi
 done
-
-if [ "$PKSHO_PROD_FILE" -ne 0 ] || [ "$PKSHO_NET_BAD" -ne 0 ]; then
-  PKSHO_FAIL "Production file or network access is not allowed for isolated staging."
-fi
-if [ "$PKSHO_REAL_KEYS" -ne 0 ]; then
-  PKSHO_FAIL "Real operational keys must be absent from isolated staging."
+PKSHO_STAGING_CRYPTO="$(PKSHO_env_get PAKSHO_DATA_ENCRYPTION_KEY)"
+if [ -n "$PKSHO_STAGING_CRYPTO" ]; then
+  PKSHO_CRYPTO_DB="$(PKSHO_env_get PAKSHO_SQLITE_PATH)"
+  case "$PKSHO_CRYPTO_DB" in
+    /var/lib/paksho-staging/*) ;;
+    *) PKSHO_REAL_KEYS=1 ;;
+  esac
 fi
 
 PKSHO_CAPTURED_AT="$(date +%s%3N 2>/dev/null || python3 -c 'import time; print(int(time.time()*1000))')"
 PKSHO_PROOF_INPUT="\${PKSHO_CHALLENGE}:\${PKSHO_PID}:\${PKSHO_INSTANCE}:\${PKSHO_COMMIT}:\${PKSHO_MNT_NS}:\${PKSHO_SQLITE_INODE}:\${PKSHO_SQLITE_FD}:\${PKSHO_SQLITE_PATH}"
 PKSHO_CHALLENGE_PROOF="$(printf '%s' "$PKSHO_PROOF_INPUT" | sha256sum | awk '{print $1}')"
 
-printf '{"pid":"%s","instance":"%s","commit":"%s","dirty":false,"bind":"%s","sms":"%s","capturedAt":%s,"independentDatabase":%s,"productionFileAccess":%s,"productionNetworkAccess":%s,"realKeysPresent":%s,"sqlite":{"namespace":"%s","inode":"%s","fd":"%s","path":"%s"},"evidenceChallenge":"%s","challengeProof":"%s"}' \
+if [ "$PKSHO_PROD_FILE" -ne 0 ]; then
+  PKSHO_FAIL "Production file or network access is not allowed for isolated staging."
+fi
+if [ "$PKSHO_NET_BAD" -ne 0 ]; then
+  PKSHO_FAIL "Production file or network access is not allowed for isolated staging."
+fi
+if [ "$PKSHO_REAL_KEYS" -ne 0 ]; then
+  PKSHO_FAIL "Real operational keys must be absent from isolated staging."
+fi
+
+printf '{"pid":"%s","instance":"%s","commit":"%s","dirty":false,"bind":"%s","sms":"%s","capturedAt":%s,"independentDatabase":true,"productionFileAccess":false,"productionNetworkAccess":false,"realKeysPresent":false,"sqlite":{"namespace":"%s","inode":"%s","fd":"%s","path":"%s"},"evidenceChallenge":"%s","challengeProof":"%s"}' \
   "$PKSHO_PID" "$PKSHO_INSTANCE" "$PKSHO_COMMIT" "$PKSHO_BIND" "$PKSHO_SMS" "$PKSHO_CAPTURED_AT" \
-  "$( [ "$PKSHO_INDEP_DB" -eq 1 ] && printf true || printf false )" \
-  "$( [ "$PKSHO_PROD_FILE" -eq 0 ] && printf false || printf true )" \
-  "$( [ "$PKSHO_NET_BAD" -eq 0 ] && printf false || printf true )" \
-  "$( [ "$PKSHO_REAL_KEYS" -eq 0 ] && printf false || printf true )" \
   "$PKSHO_MNT_NS" "$PKSHO_SQLITE_INODE" "$PKSHO_SQLITE_FD" "$PKSHO_SQLITE_PATH" "$PKSHO_CHALLENGE" "$PKSHO_CHALLENGE_PROOF"
 `;
 }
@@ -422,10 +479,15 @@ export function runStagingHostEvidenceRemoteBash(challenge, options = {}) {
     if (result.status !== 0) {
       throw Error((result.stderr || result.stdout || 'Staging host evidence script failed.').trim());
     }
-    return (result.stdout || '').trim();
+    const stderr = (result.stderr || '').trim();
+    if (stderr) throw Error(stderr);
+    return parseStagingHostEvidenceJson((result.stdout || '').trim());
   });
   const env = { ...process.env };
-  if (options.fixtureRoot) env.PKSHO_EVIDENCE_FIXTURE_ROOT = options.fixtureRoot;
+  if (options.fixtureRoot) {
+    env.PKSHO_EVIDENCE_FIXTURE_ROOT = options.fixtureRoot;
+    env.PATH = join(options.fixtureRoot, 'bin') + pathDelimiter + (env.PATH || '');
+  }
   if (options.systemdUnit) env.PAKSHO_STAGING_SYSTEMD_UNIT = options.systemdUnit;
   return execute(bash, ['-s', '--', challenge], {
     input: stagingHostEvidenceRemoteBash(),
@@ -463,13 +525,9 @@ export function createFreshStagingHostEvidenceCollector(sshTarget, { sshExecute 
     if (usedChallenges.has(challenge)) throw Error('Duplicate staging host evidence challenge.');
     usedChallenges.add(challenge);
     const raw = await sshExecute(sshTarget, challenge);
-    if (!raw || !String(raw).trim()) throw Error('Staging host evidence SSH collection returned no output.');
-    let evidence;
-    try {
-      evidence = JSON.parse(String(raw).replace(/^\uFEFF/, '').trim());
-    } catch {
-      throw Error('Staging host evidence SSH collection returned invalid JSON.');
-    }
+    const evidence = typeof raw === 'string'
+      ? parseStagingHostEvidenceJson(raw)
+      : parseStagingHostEvidenceJson(JSON.stringify(raw));
     const age = now() - evidence.capturedAt;
     if (!Number.isFinite(age) || age < 0 || age >= maxAgeMs) {
       throw Error('Staging host evidence is stale or from the future.');
