@@ -34,8 +34,12 @@ describe('isolated API base URL policy', () => {
     expect(usesStrictIsolatedApiFetch('https://pakshu.ir/api')).toBe(false);
   });
 
-  it('merges redirect error into fetch init for approved isolated receipt APIs', () => {
-    expect(mergeIsolatedFetchInit(isolatedStagingApi, { signal: null as unknown as AbortSignal }).redirect).toBe('error');
+  it('forces redirect error without dropping other fetch init fields', () => {
+    const signal = null as unknown as AbortSignal;
+    const merged = mergeIsolatedFetchInit(isolatedStagingApi, { redirect: 'follow', signal, method: 'POST' });
+    expect(merged.redirect).toBe('error');
+    expect(merged.signal).toBe(signal);
+    expect(merged.method).toBe('POST');
     expect(mergeIsolatedFetchInit('https://pakshu.ir/api', { redirect: 'follow' }).redirect).toBe('follow');
   });
 });

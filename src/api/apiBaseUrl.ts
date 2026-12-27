@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { isApprovedIsolatedReceiptApi } from '../components/native/isolatedConnectionTarget';
 
 export function resolveApiBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
@@ -14,11 +15,6 @@ export function resolveApiBaseUrl(env: NodeJS.ProcessEnv = process.env): string 
     return fromEnv.endsWith('/api') ? fromEnv : `${fromEnv}/api`;
   }
 
-  // Lazy-load expo-constants so isolated-test unit checks avoid React Native.
-  const Constants = require('expo-constants').default as {
-    expoConfig?: { hostUri?: string };
-    expoGoConfig?: { debuggerHost?: string };
-  };
   const hostUri = Constants.expoConfig?.hostUri || Constants.expoGoConfig?.debuggerHost || '';
   const host = hostUri.split(':')[0];
 
@@ -35,5 +31,6 @@ export function usesStrictIsolatedApiFetch(apiBaseUrl: string): boolean {
 
 export function mergeIsolatedFetchInit(apiBaseUrl: string, init: RequestInit = {}): RequestInit {
   if (!usesStrictIsolatedApiFetch(apiBaseUrl)) return init;
-  return { ...init, redirect: init.redirect ?? 'error' };
+  const { redirect: _ignoredRedirect, ...rest } = init;
+  return { ...rest, redirect: 'error' };
 }

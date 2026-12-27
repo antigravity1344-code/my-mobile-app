@@ -3,7 +3,7 @@ import { getApiAuthToken } from './authToken';
 import { accountBlockedMessage, emitAccountBlocked, isAccountBlockedResponse } from './accountBlocked';
 import { emitSessionExpired, isSessionExpiredResponse } from './sessionExpired';
 import { FETCH_TIMEOUT_MS, withTimeoutSignal } from './fetchTimeout';
-import { mergeIsolatedFetchInit, resolveApiBaseUrl } from './apiBaseUrl';
+import { mergeIsolatedFetchInit, resolveApiBaseUrl, usesStrictIsolatedApiFetch } from './apiBaseUrl';
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
@@ -49,11 +49,12 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
     let text: string;
     try {
       // headers را بعد از rest می‌گذاریم تا Authorization با options.headers پاک نشود.
+      const fetchInit = mergeIsolatedFetchInit(API_BASE_URL, rest);
       response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...rest,
+        ...fetchInit,
         signal: timeout.signal,
         headers,
-        ...mergeIsolatedFetchInit(API_BASE_URL, rest),
+        ...(usesStrictIsolatedApiFetch(API_BASE_URL) ? { redirect: 'error' as const } : {}),
       });
       text = await response.text();
     } finally {

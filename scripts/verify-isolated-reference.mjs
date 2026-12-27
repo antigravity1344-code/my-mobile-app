@@ -114,13 +114,18 @@ export function validateIsolatedStagingEvidence(approved, observed) {
   if (errors.length) throw Error(errors.join('\n'));
 }
 
-function buildStagingHostCollector(stagingHostEvidencePath, options = {}) {
-  if (typeof stagingHostEvidencePath === 'string' && stagingHostEvidencePath.trim()) {
-    return createFreshStagingHostEvidenceCollector(stagingHostEvidencePath, {
+function buildStagingHostCollector(stagingSshTarget, options = {}) {
+  if (typeof stagingSshTarget === 'string' && stagingSshTarget.trim()) {
+    if (!stagingSshTarget.includes('@')) {
+      throw Error('Staging host evidence must be collected over SSH as user@host; static JSON files are not accepted.');
+    }
+    return createFreshStagingHostEvidenceCollector(stagingSshTarget, {
       request: options.stagingRequest,
-      onBeforeRead: options.onBeforeStagingHostEvidenceRead,
+      sshExecute: options.stagingSshExecute,
+      onBeforeCollect: options.onBeforeStagingHostEvidenceRead,
       maxAgeMs: options.stagingHostEvidenceMaxAgeMs,
       now: options.now,
+      randomChallenge: options.stagingRandomChallenge,
     });
   }
   if (typeof options.collectStagingHostEvidence === 'function') return options.collectStagingHostEvidence;
@@ -362,13 +367,13 @@ async function main([phase, approvedPath, digest, ...args]) {
   }
   if (phase === 'start-staging' || phase === 'finish-staging') {
     const starting = phase === 'start-staging';
-    const usage = 'Use start-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <host-evidence.json>\n' +
-      'or finish-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <stage-one-session-sha256> <observed.json> <host-evidence.json>';
+    const usage = 'Use start-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <staging-ssh-user@host>\n' +
+      'or finish-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <stage-one-session-sha256> <observed.json> <staging-ssh-user@host>';
     if (args.length !== (starting ? 5 : 7)) throw Error(usage);
     const [serial, customer, worker, sessionPath] = args;
     const sessionDigest = starting ? undefined : args[4];
     const observedPath = starting ? undefined : args[5];
-    const hostEvidencePath = starting ? args[4] : args[6];
+    const stagingSshTarget = starting ? args[4] : args[6];
     const approved = readApprovedReference(readFileSync(approvedPath), digest);
     if (!stdin.isTTY) throw Error('An interactive terminal is required to observe each foreground app.');
     const prompt = createInterface({ input: stdin, output: stderr });
@@ -381,13 +386,13 @@ async function main([phase, approvedPath, digest, ...args]) {
         await prompt.question('Paste ' + nonce + ' into the ' + role + ' app, request the QA receipt, then press Enter. ');
       },
       onBeforeStagingHostEvidenceRead: async () => {
-        await prompt.question('On the staging host, emit fresh live server and SQLite evidence into host-evidence.json, then press Enter. ');
+        await prompt.question('Collect fresh staging server and SQLite evidence over SSH for the next checkpoint, then press Enter. ');
       },
     };
     try {
       if (phase === 'start-staging') {
         const session = await beginIsolatedStagingAcceptance(approved, digest, serial, recordPaths, foreground,
-          hostEvidencePath, options);
+          stagingSshTarget, options);
         const bytes = JSON.stringify(session, null, 2) + '\n';
         writeFileSync(sessionPath, bytes, { flag: 'wx', mode: 0o600 });
         console.log('Phone testing may start. Final staging acceptance is pending.');
@@ -397,7 +402,7 @@ async function main([phase, approvedPath, digest, ...args]) {
         const session = readApprovedReference(readFileSync(sessionPath), sessionDigest);
         const observed = JSON.parse(readFileSync(observedPath, 'utf8').replace(/^\uFEFF/, ''));
         await finishIsolatedStagingAcceptance(approved, digest, session, observed, serial, recordPaths, foreground,
-          hostEvidencePath, options);
+          stagingSshTarget, options);
         console.log('Both live staging identities and the submitted functional evidence match the stage-one session.');
       }
     } finally {

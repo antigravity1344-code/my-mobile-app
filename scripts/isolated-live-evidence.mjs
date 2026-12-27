@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -116,11 +116,47 @@ export async function inspectIsolatedListener({ execute = run, request = fetch, 
 
 export const isolatedStagingApi = 'https://staging.pakshu.ir/api';
 const isolatedStagingHealthUrl = isolatedStagingApi + '/services/enabled';
+const stagingChallengePattern = /^[a-f0-9]{64}$/;
 
-export function validateIsolatedStagingHostEvidence(evidence) {
+export function stagingHostEvidenceChallengeProof(evidence, challenge) {
+  if (!stagingChallengePattern.test(challenge ?? '')) throw Error('Staging host evidence challenge is invalid.');
+  const sqlite = evidence?.sqlite;
+  return createHash('sha256').update([
+    challenge,
+    String(evidence?.pid ?? ''),
+    evidence?.instance ?? '',
+    evidence?.commit ?? '',
+    sqlite?.namespace ?? '',
+    String(sqlite?.inode ?? ''),
+    String(sqlite?.fd ?? ''),
+    sqlite?.path ?? '',
+  ].join(':')).digest('hex');
+}
+
+export function buildStagingHostEvidence(fields, challenge, { capturedAt = Date.now() } = {}) {
+  if (!stagingChallengePattern.test(challenge ?? '')) throw Error('Staging host evidence challenge is invalid.');
+  const evidence = {
+    ...fields,
+    capturedAt,
+    evidenceChallenge: challenge,
+  };
+  evidence.challengeProof = stagingHostEvidenceChallengeProof(evidence, challenge);
+  return evidence;
+}
+
+export function validateIsolatedStagingHostEvidence(evidence, { challenge } = {}) {
   if (!evidence || typeof evidence !== 'object') throw Error('Independent staging host evidence is required.');
   if (!Number.isSafeInteger(evidence.capturedAt) || evidence.capturedAt < 1) {
     throw Error('Staging host evidence must include a fresh capturedAt timestamp.');
+  }
+  if (challenge) {
+    if (!stagingChallengePattern.test(challenge)) throw Error('Staging host evidence challenge is invalid.');
+    if (evidence.evidenceChallenge !== challenge) {
+      throw Error('Staging host evidence does not match the active checkpoint challenge.');
+    }
+    if (evidence.challengeProof !== stagingHostEvidenceChallengeProof(evidence, challenge)) {
+      throw Error('Staging host evidence challenge proof did not match live identity fields.');
+    }
   }
   const pid = String(evidence.pid ?? '');
   if (!/^[1-9]\d*$/.test(pid)) throw Error('Staging server PID was not verified.');
@@ -169,8 +205,9 @@ function assertApprovedHttpsProbe(response, requestedUrl) {
   }
 }
 
-export async function inspectIsolatedStagingTarget({ request = fetch, hostEvidence } = {}) {
-  const host = validateIsolatedStagingHostEvidence(hostEvidence);
+export async function inspectIsolatedStagingTarget({ request = fetch, hostEvidence, challenge } = {}) {
+  if (!stagingChallengePattern.test(challenge ?? '')) throw Error('Staging host evidence challenge is required.');
+  const host = validateIsolatedStagingHostEvidence(hostEvidence, { challenge });
   const response = await request(isolatedStagingHealthUrl, {
     redirect: 'error', signal: AbortSignal.timeout(5000),
   });
@@ -179,30 +216,81 @@ export async function inspectIsolatedStagingTarget({ request = fetch, hostEviden
   return host;
 }
 
-export function createFreshStagingHostEvidenceCollector(path, { readFile = readFileSync, request = fetch,
-  onBeforeRead, maxAgeMs = 120000, now = () => Date.now() } = {}) {
-  if (typeof path !== 'string' || !path.trim()) throw Error('A staging host evidence file path is required.');
-  let lastCapturedAt = -1;
-  let previousContentHash;
+export function stagingHostEvidenceRemoteBash() {
+  return String.raw`set -euo pipefail
+challenge="$1"
+if ! printf '%s' "$challenge" | grep -Eq '^[a-f0-9]{64}$'; then
+  echo "Staging host evidence challenge is invalid." >&2
+  exit 1
+fi
+line="$(ss -H -ltnp 2>/dev/null | grep '127.0.0.1:4005 ' | head -n1 || true)"
+pid="$(printf '%s' "$line" | sed -n 's/.*pid=\([0-9][0-9]*\).*/\1/p')"
+if [ -z "$pid" ]; then
+  echo "Staging server PID was not verified." >&2
+  exit 1
+fi
+start="$(awk '{print $22}' "/proc/$pid/stat")"
+boot_id="$(cat /proc/sys/kernel/random/boot_id)"
+instance="${boot_id}:${start}"
+html="$(curl -fsS --max-time 5 http://127.0.0.1:4005/admin || true)"
+commit="$(printf '%s' "$html" | sed -n 's/.*"commit"[[:space:]]*:[[:space:]]*"\([a-f0-9]\{40\}\)".*/\1/p' | head -n1)"
+dirty="$(printf '%s' "$html" | sed -n 's/.*"dirty"[[:space:]]*:[[:space:]]*\([^,"} ]*\).*/\1/p' | head -n1)"
+sqlite_path="/var/lib/paksho-staging/data/paksho.sqlite"
+if [ ! -f "$sqlite_path" ]; then
+  echo "Staging SQLite path is not the independent staging database." >&2
+  exit 1
+fi
+sqlite_inode="$(stat -c '%i' "$sqlite_path")"
+sqlite_fd="$(ls -l "/proc/$pid/fd" 2>/dev/null | while read -r meta target; do
+  case "$target" in
+    *"$sqlite_path"*) printf '%s' "$meta" | sed -n 's/[^0-9]*\([0-9][0-9]*\).*/\1/p'; break ;;
+  esac
+done)"
+sqlite_ns="mnt:[$(stat -c '%d' "$sqlite_path")]"
+captured_at="$(date +%s000)"
+if [ "$dirty" != "false" ] || [ -z "$commit" ] || [ -z "$sqlite_fd" ]; then
+  echo "Staging server did not report a clean source commit." >&2
+  exit 1
+fi
+proof_input="${challenge}:${pid}:${instance}:${commit}:${sqlite_ns}:${sqlite_inode}:${sqlite_fd}:${sqlite_path}"
+challenge_proof="$(printf '%s' "$proof_input" | sha256sum | awk '{print $1}')"
+printf '{"pid":"%s","instance":"%s","commit":"%s","dirty":false,"bind":"127.0.0.1:4005","sms":"fake","capturedAt":%s,"independentDatabase":true,"productionFileAccess":false,"productionNetworkAccess":false,"realKeysPresent":false,"sqlite":{"namespace":"%s","inode":"%s","fd":"%s","path":"%s"},"evidenceChallenge":"%s","challengeProof":"%s"}' \
+  "$pid" "$instance" "$commit" "$captured_at" "$sqlite_ns" "$sqlite_inode" "$sqlite_fd" "$sqlite_path" "$challenge" "$challenge_proof"
+`;
+}
+
+export function defaultStagingHostEvidenceSshExecute(target, challenge, { execute = (exe, args, opts) =>
+  execFileSync(exe, args, { encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 8 * 1024 * 1024, ...opts }),
+} = {}) {
+  if (typeof target !== 'string' || !target.includes('@')) {
+    throw Error('A staging SSH target user@host is required.');
+  }
+  return execute('ssh', [
+    '-o', 'BatchMode=yes',
+    '-o', 'ConnectTimeout=15',
+    target,
+    'bash', '-s', '--', challenge,
+  ], { input: stagingHostEvidenceRemoteBash() }).trim();
+}
+
+export function createFreshStagingHostEvidenceCollector(sshTarget, { sshExecute = defaultStagingHostEvidenceSshExecute,
+  request = fetch, onBeforeCollect, maxAgeMs = 120000, now = () => Date.now(),
+  randomChallenge = () => randomBytes(32).toString('hex') } = {}) {
+  if (typeof sshTarget !== 'string' || !sshTarget.includes('@')) {
+    throw Error('A staging SSH target user@host is required.');
+  }
+  const usedChallenges = new Set();
   return async function collectFreshStagingHostEvidence() {
-    if (onBeforeRead) await onBeforeRead();
-    statSync(path);
-    const bytes = readFile(path);
-    const contentHash = createHash('sha256').update(bytes).digest('hex');
-    const evidence = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
-    if (!Number.isSafeInteger(evidence.capturedAt) || evidence.capturedAt <= lastCapturedAt) {
-      throw Error('Staging host evidence must be collected again with a newer capturedAt timestamp.');
-    }
-    if (previousContentHash === contentHash) {
-      throw Error('Staging host evidence file was not refreshed before this checkpoint.');
-    }
+    if (onBeforeCollect) await onBeforeCollect();
+    const challenge = randomChallenge();
+    if (usedChallenges.has(challenge)) throw Error('Duplicate staging host evidence challenge.');
+    usedChallenges.add(challenge);
+    const raw = await sshExecute(sshTarget, challenge);
+    const evidence = JSON.parse(raw.replace(/^\uFEFF/, '').trim());
     const age = now() - evidence.capturedAt;
     if (!Number.isFinite(age) || age < 0 || age >= maxAgeMs) {
       throw Error('Staging host evidence is stale or from the future.');
     }
-    const host = await inspectIsolatedStagingTarget({ hostEvidence: evidence, request });
-    lastCapturedAt = evidence.capturedAt;
-    previousContentHash = contentHash;
-    return host;
+    return inspectIsolatedStagingTarget({ hostEvidence: evidence, request, challenge });
   };
 }
