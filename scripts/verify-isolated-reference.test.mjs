@@ -241,12 +241,14 @@ const stagingApproved = {
 const stagingHostBase = {
   pid: '42', instance: 'process-A', commit: code, dirty: false, bind: '127.0.0.1:4005', sms: 'fake',
   independentDatabase: true, productionFileAccess: false, productionNetworkAccess: false, realKeysPresent: false,
-  productionOriginVerified: true, independentOperationalSecrets: true,
+  operationalIsolationVerified: true, stagingEffectiveSettingsVerified: true,
+  stagingSecretIndependenceVerified: false,
   sqlite: { namespace: 'mnt:[staging]', inode: '42', fd: '7', path: '/var/lib/paksho-staging/data/paksho.sqlite' },
 };
 const stagingHostChallenge = 'c'.repeat(64);
 const stagingHost = buildStagingHostEvidence(
-  { ...stagingHostBase, capturedAt: 1_700_000_000_000 }, stagingHostChallenge);
+  { ...stagingHostBase, capturedAt: 1_700_000_000_000, stagingSecretIndependenceVerified: true },
+  stagingHostChallenge);
 const stagingChecks = {
   knownOrder: true, hostHttp: true, deviceHttp: true, customerAuthenticated: true, workerAuthenticated: true,
   customerMap: true, workerMap: true, gps: true, addressSearch: true, addressSaved: true, existingCashOrderContinued: true,
@@ -405,7 +407,8 @@ test('staging host evidence requires PID, start time, SHA, independent SQLite an
   for (const patch of [
     { pid: '0' }, { instance: '' }, { commit: 'nope' }, { dirty: true },
     { independentDatabase: false }, { productionFileAccess: true }, { productionNetworkAccess: true },
-    { realKeysPresent: true }, { sqlite: { ...stagingHost.sqlite, path: '/var/lib/production/paksho.sqlite' } },
+    { realKeysPresent: true }, { operationalIsolationVerified: false }, { stagingEffectiveSettingsVerified: false },
+    { stagingSecretIndependenceVerified: false }, { sqlite: { ...stagingHost.sqlite, path: '/var/lib/production/paksho.sqlite' } },
     { sqlite: { ...stagingHost.sqlite, inode: '' } },
   ]) {
     assert.throws(() => validateIsolatedStagingHostEvidence({ ...stagingHost, ...patch },

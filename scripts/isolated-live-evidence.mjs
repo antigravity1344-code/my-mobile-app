@@ -144,7 +144,7 @@ export function buildStagingHostEvidence(fields, challenge, { capturedAt = Date.
   return evidence;
 }
 
-export function validateIsolatedStagingHostEvidence(evidence, { challenge } = {}) {
+function validateStagingHostEvidenceFields(evidence, { challenge } = {}) {
   if (!evidence || typeof evidence !== 'object') throw Error('Independent staging host evidence is required.');
   if (!Number.isSafeInteger(evidence.capturedAt) || evidence.capturedAt < 1) {
     throw Error('Staging host evidence must include a fresh capturedAt timestamp.');
@@ -174,11 +174,11 @@ export function validateIsolatedStagingHostEvidence(evidence, { challenge } = {}
     throw Error('Production file or network access is not allowed for isolated staging.');
   }
   if (evidence.realKeysPresent !== false) throw Error('Real operational keys must be absent from isolated staging.');
-  if (evidence.productionOriginVerified !== true) {
-    throw Error('Production origin for staging isolation was not verified.');
+  if (evidence.operationalIsolationVerified !== true) {
+    throw Error('Operational file and network isolation were not verified.');
   }
-  if (evidence.independentOperationalSecrets !== true) {
-    throw Error('Staging encryption, quote, and admin settings are not independent from production.');
+  if (evidence.stagingEffectiveSettingsVerified !== true) {
+    throw Error('Staging effective settings were not verified.');
   }
   const sqlite = evidence.sqlite;
   if (!sqlite || typeof sqlite.namespace !== 'string' || !sqlite.namespace.trim() ||
@@ -197,6 +197,18 @@ export function validateIsolatedStagingHostEvidence(evidence, { challenge } = {}
       namespace: sqlite.namespace, inode: String(sqlite.inode), fd: String(sqlite.fd), path: sqlite.path,
     },
   };
+}
+
+export function validateStagingHostEvidenceCollection(evidence, options = {}) {
+  return validateStagingHostEvidenceFields(evidence, options);
+}
+
+export function validateIsolatedStagingHostEvidence(evidence, options = {}) {
+  const host = validateStagingHostEvidenceFields(evidence, options);
+  if (evidence.stagingSecretIndependenceVerified !== true) {
+    throw Error('Staging secret independence was not verified at deployment.');
+  }
+  return host;
 }
 
 function assertApprovedHttpsProbe(response, requestedUrl) {
@@ -221,7 +233,8 @@ export function parseStagingHostEvidenceJson(raw) {
   }
   if (evidence?.productionFileAccess === true || evidence?.productionNetworkAccess === true ||
       evidence?.realKeysPresent === true || evidence?.independentDatabase !== true ||
-      evidence?.productionOriginVerified !== true || evidence?.independentOperationalSecrets !== true) {
+      evidence?.operationalIsolationVerified !== true || evidence?.stagingEffectiveSettingsVerified !== true ||
+      evidence?.stagingSecretIndependenceVerified === true) {
     throw Error('Staging host evidence collection returned unverified isolation state.');
   }
   return evidence;
@@ -229,7 +242,7 @@ export function parseStagingHostEvidenceJson(raw) {
 
 export async function inspectIsolatedStagingTarget({ request = fetch, hostEvidence, challenge } = {}) {
   if (!stagingChallengePattern.test(challenge ?? '')) throw Error('Staging host evidence challenge is required.');
-  const host = validateIsolatedStagingHostEvidence(hostEvidence, { challenge });
+  const host = validateStagingHostEvidenceCollection(hostEvidence, { challenge });
   const response = await request(isolatedStagingHealthUrl, {
     redirect: 'error', signal: AbortSignal.timeout(5000),
   });
@@ -282,8 +295,7 @@ PKSHO_norm_path() {
 
 PKSHO_env_get() {
   PKSHO_NAME="$1"
-  PKSHO_ENV_PID="\${2:-\${PKSHO_PID}}"
-  PKSHO_ENV_FILE="$(PKSHO_path "/proc/\${PKSHO_ENV_PID}/environ")"
+  PKSHO_ENV_FILE="$(PKSHO_path "/proc/\${PKSHO_PID}/environ")"
   if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
     sed -n "s/^\${PKSHO_NAME}=//p" "$PKSHO_ENV_FILE" | head -n1
   else
@@ -296,29 +308,6 @@ with open(sys.argv[2], 'rb') as handle:
             print(entry.decode().split('=', 1)[1])
             break
 PKSHO_ENV_PY
-  fi
-}
-
-PKSHO_secret_fingerprint() {
-  PKSHO_NAME="$1"
-  PKSHO_ENV_PID="$2"
-  PKSHO_VAL="$(PKSHO_env_get "$PKSHO_NAME" "$PKSHO_ENV_PID")"
-  if [ -z "$PKSHO_VAL" ]; then
-    printf ''
-    return
-  fi
-  printf '%s' "$PKSHO_VAL" | sha256sum | awk '{print $1}'
-}
-
-PKSHO_production_pid() {
-  if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
-    if [ ! -f "$(PKSHO_path /systemd/production-main-pid)" ]; then
-      printf ''
-      return
-    fi
-    tr -d '[:space:]' < "$(PKSHO_path /systemd/production-main-pid)"
-  else
-    systemctl show -p MainPID --value "\${PAKSHO_PRODUCTION_SYSTEMD_UNIT:-paksho.service}" 2>/dev/null || true
   fi
 }
 
@@ -473,45 +462,24 @@ if [ -n "$PKSHO_STAGING_CRYPTO" ]; then
   esac
 fi
 
-PKSHO_PROD_PID="$(PKSHO_production_pid)"
-PKSHO_PRODUCTION_ORIGIN_VERIFIED=0
-PKSHO_INDEPENDENT_OPS=0
-if ! printf '%s' "$PKSHO_PROD_PID" | grep -Eq '^[1-9][0-9]*$'; then
-  PKSHO_FAIL "Production origin for staging isolation was not verified."
-fi
-if [ "$PKSHO_PROD_PID" = "$PKSHO_PID" ]; then
-  PKSHO_FAIL "Production origin for staging isolation was not verified."
-fi
-if [ ! -d "$(PKSHO_path "/proc/\${PKSHO_PROD_PID}")" ]; then
-  PKSHO_FAIL "Production origin for staging isolation was not verified."
-fi
-PKSHO_PRODUCTION_ORIGIN_VERIFIED=1
-
 PKSHO_TARIFF_PATH="$(PKSHO_env_get PAKSHO_TARIFF_FILE)"
 case "$PKSHO_TARIFF_PATH" in
   /var/lib/paksho-staging/*) ;;
   *)
-    PKSHO_FAIL "Staging effective settings are not independent from production."
+    PKSHO_FAIL "Staging effective settings were not verified."
     ;;
 esac
-PKSHO_STAGING_QUOTE="$(PKSHO_env_get PAKSHO_QUOTE_SECRET)"
-PKSHO_STAGING_ADMIN="$(PKSHO_env_get PAKSHO_ADMIN_PASSWORD)"
-if [ -z "$PKSHO_STAGING_QUOTE" ] || [ -z "$PKSHO_STAGING_ADMIN" ]; then
+PKSHO_EFFECTIVE_DB="$(PKSHO_env_get PAKSHO_SQLITE_PATH)"
+case "$PKSHO_EFFECTIVE_DB" in
+  /var/lib/paksho-staging/*) ;;
+  *)
+    PKSHO_FAIL "Staging effective settings were not verified."
+    ;;
+esac
+if [ -z "$(PKSHO_env_get PAKSHO_QUOTE_SECRET)" ] || [ -z "$(PKSHO_env_get PAKSHO_ADMIN_PASSWORD)" ] ||
+   [ -z "$(PKSHO_env_get PAKSHO_DATA_ENCRYPTION_KEY)" ]; then
   PKSHO_FAIL "Staging effective settings were not verified."
 fi
-
-PKSHO_SHARED_SECRETS=0
-for PKSHO_ISOLATION_SECRET in PAKSHO_DATA_ENCRYPTION_KEY PAKSHO_QUOTE_SECRET PAKSHO_ADMIN_PASSWORD; do
-  PKSHO_STAGING_FP="$(PKSHO_secret_fingerprint "$PKSHO_ISOLATION_SECRET" "$PKSHO_PID")"
-  PKSHO_PROD_FP="$(PKSHO_secret_fingerprint "$PKSHO_ISOLATION_SECRET" "$PKSHO_PROD_PID")"
-  if [ -n "$PKSHO_STAGING_FP" ] && [ -n "$PKSHO_PROD_FP" ] && [ "$PKSHO_STAGING_FP" = "$PKSHO_PROD_FP" ]; then
-    PKSHO_SHARED_SECRETS=1
-  fi
-done
-if [ "$PKSHO_SHARED_SECRETS" -ne 0 ]; then
-  PKSHO_FAIL "Staging encryption, quote, and admin settings are not independent from production."
-fi
-PKSHO_INDEPENDENT_OPS=1
 
 PKSHO_CAPTURED_AT="$(date +%s%3N 2>/dev/null || python3 -c 'import time; print(int(time.time()*1000))')"
 PKSHO_PROOF_INPUT="\${PKSHO_CHALLENGE}:\${PKSHO_PID}:\${PKSHO_INSTANCE}:\${PKSHO_COMMIT}:\${PKSHO_MNT_NS}:\${PKSHO_SQLITE_INODE}:\${PKSHO_SQLITE_FD}:\${PKSHO_SQLITE_PATH}"
@@ -527,7 +495,7 @@ if [ "$PKSHO_REAL_KEYS" -ne 0 ]; then
   PKSHO_FAIL "Real operational keys must be absent from isolated staging."
 fi
 
-printf '{"pid":"%s","instance":"%s","commit":"%s","dirty":false,"bind":"%s","sms":"%s","capturedAt":%s,"independentDatabase":true,"productionFileAccess":false,"productionNetworkAccess":false,"realKeysPresent":false,"productionOriginVerified":true,"independentOperationalSecrets":true,"sqlite":{"namespace":"%s","inode":"%s","fd":"%s","path":"%s"},"evidenceChallenge":"%s","challengeProof":"%s"}' \
+printf '{"pid":"%s","instance":"%s","commit":"%s","dirty":false,"bind":"%s","sms":"%s","capturedAt":%s,"independentDatabase":true,"productionFileAccess":false,"productionNetworkAccess":false,"realKeysPresent":false,"operationalIsolationVerified":true,"stagingEffectiveSettingsVerified":true,"stagingSecretIndependenceVerified":false,"sqlite":{"namespace":"%s","inode":"%s","fd":"%s","path":"%s"},"evidenceChallenge":"%s","challengeProof":"%s"}' \
   "$PKSHO_PID" "$PKSHO_INSTANCE" "$PKSHO_COMMIT" "$PKSHO_BIND" "$PKSHO_SMS" "$PKSHO_CAPTURED_AT" \
   "$PKSHO_MNT_NS" "$PKSHO_SQLITE_INODE" "$PKSHO_SQLITE_FD" "$PKSHO_SQLITE_PATH" "$PKSHO_CHALLENGE" "$PKSHO_CHALLENGE_PROOF"
 `;
