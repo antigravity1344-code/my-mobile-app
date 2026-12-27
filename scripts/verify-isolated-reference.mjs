@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { readApprovedReference, verifyIsolatedDevice, verifyStagingDevice } from './device-version.cjs';
 
 import { collectRuntimeBadge, createFreshStagingHostEvidenceCollector, inspectIsolatedListener,
-  inspectIsolatedStagingTarget, isolatedStagingApi } from './isolated-live-evidence.mjs';
+  inspectIsolatedStagingTarget, isolatedStagingApi, validateIsolatedStagingHostEvidence } from './isolated-live-evidence.mjs';
 
 const roles = ['customer', 'worker'];
 const runtime = '1.1.0-isolated-ota-20261213';
@@ -76,7 +76,37 @@ export function validateApprovedIsolatedStaging(approved) {
   if (server?.mapAvailable !== true || !serverFields.slice(4).every(field => sha(server[field]))) {
     errors.push('Approved isolated staging functional reference');
   }
+  if (!sha(server?.stagingDeploymentEvidenceSha256)) {
+    errors.push('Approved isolated staging deployment evidence SHA-256 is required');
+  }
   if (errors.length) throw Error(errors.join('\n'));
+}
+
+export function readStagingDeploymentEvidence(bytes, approved) {
+  validateApprovedIsolatedStaging(approved);
+  return readApprovedReference(bytes, approved.server.stagingDeploymentEvidenceSha256);
+}
+
+export function assertStagingDeploymentAndHostEvidence(approved, referenceDigest, hostEvidence, deploymentBytes,
+  { challenge } = {}) {
+  if (!Buffer.isBuffer(deploymentBytes) && typeof deploymentBytes !== 'string') {
+    throw Error('Staging deployment evidence is required for acceptance.');
+  }
+  const buffer = Buffer.isBuffer(deploymentBytes) ? deploymentBytes : Buffer.from(deploymentBytes);
+  const deployment = readStagingDeploymentEvidence(buffer, approved);
+  if (deployment.code !== approved.code) {
+    throw Error('Staging deployment evidence source commit mismatch.');
+  }
+  if (deployment.referenceDigest !== referenceDigest) {
+    throw Error('Staging deployment evidence does not match the approved reference digest.');
+  }
+  if (deployment.stagingSecretIndependenceVerified !== true) {
+    throw Error('Staging secret independence was not verified at deployment.');
+  }
+  validateIsolatedStagingHostEvidence({
+    ...hostEvidence,
+    stagingSecretIndependenceVerified: true,
+  }, challenge ? { challenge } : {});
 }
 
 export function validateIsolatedStagingEvidence(approved, observed) {
@@ -251,14 +281,18 @@ function sameStagingHost(left, right) {
   return sameListener(left, right) && isDeepStrictEqual(left.sqlite, right.sqlite);
 }
 
-async function observeStagingIdentity(approved, serial, recordPaths, confirmForeground,
+async function observeStagingIdentity(approved, referenceDigest, serial, recordPaths, confirmForeground,
   { verifyDevice = verifyStagingDevice, readRuntime = collectRuntimeBadge, collectStagingHostEvidence,
-    requestReceipt, now = Date.now, expectedListener } = {}) {
+    requestReceipt, now = Date.now, expectedListener, stagingDeploymentEvidenceBytes } = {}) {
   validateApprovedIsolatedStaging(approved);
+  if (!sha(referenceDigest)) throw Error('Approved reference digest is required.');
   if (typeof collectStagingHostEvidence !== 'function') {
     throw Error('Fresh independent staging host evidence is required for each checkpoint.');
   }
   const listener = await collectStagingHostEvidence();
+  assertStagingDeploymentAndHostEvidence(approved, referenceDigest, listener, stagingDeploymentEvidenceBytes, {
+    challenge: listener.evidenceChallenge,
+  });
   if (!listener.instance || listener.commit !== approved.server.commit) throw Error('Live isolated staging server source mismatch.');
   for (const field of stagingSqliteFields) {
     const observed = field === 'sqliteNamespace' ? listener.sqlite?.namespace
@@ -295,6 +329,9 @@ async function observeStagingIdentity(approved, serial, recordPaths, confirmFore
   }
 
   const after = await collectStagingHostEvidence();
+  assertStagingDeploymentAndHostEvidence(approved, referenceDigest, after, stagingDeploymentEvidenceBytes, {
+    challenge: after.evidenceChallenge,
+  });
   if (!sameStagingHost(after, listener)) throw Error('Isolated staging server changed during verification.');
   return { listener, apps };
 }
@@ -304,8 +341,8 @@ export async function beginIsolatedStagingAcceptance(approved, referenceDigest, 
   validateApprovedIsolatedStaging(approved);
   if (!sha(referenceDigest)) throw Error('Approved reference digest is required.');
   const collectStagingHostEvidence = buildStagingHostCollector(stagingHostEvidencePath, options);
-  const identity = await observeStagingIdentity(approved, serial, recordPaths, confirmForeground,
-    { ...options, collectStagingHostEvidence });
+  const identity = await observeStagingIdentity(approved, referenceDigest, serial, recordPaths, confirmForeground,
+    { ...options, collectStagingHostEvidence, stagingDeploymentEvidenceBytes: options.stagingDeploymentEvidenceBytes });
   return {
     kind: 'paksho-isolated-staging-start-v1', sessionId: randomBytes(32).toString('hex'),
     startedAt: (options.now ?? Date.now)(), referenceDigest, code: approved.code, serial, ...identity,
@@ -325,8 +362,9 @@ export async function finishIsolatedStagingAcceptance(approved, referenceDigest,
     throw Error('Functional evidence is not bound to this stage-one session, device and time window.');
   }
   const collectStagingHostEvidence = buildStagingHostCollector(stagingHostEvidencePath, options);
-  const current = await observeStagingIdentity(approved, serial, recordPaths, confirmForeground,
-    { ...options, collectStagingHostEvidence, expectedListener: session.listener });
+  const current = await observeStagingIdentity(approved, referenceDigest, serial, recordPaths, confirmForeground,
+    { ...options, collectStagingHostEvidence, expectedListener: session.listener,
+      stagingDeploymentEvidenceBytes: options.stagingDeploymentEvidenceBytes });
   if (!isDeepStrictEqual(current.apps, session.apps)) throw Error('APK or runtime identity changed since stage one.');
 }
 
@@ -367,14 +405,16 @@ async function main([phase, approvedPath, digest, ...args]) {
   }
   if (phase === 'start-staging' || phase === 'finish-staging') {
     const starting = phase === 'start-staging';
-    const usage = 'Use start-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <staging-ssh-user@host>\n' +
-      'or finish-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <stage-one-session-sha256> <observed.json> <staging-ssh-user@host>';
-    if (args.length !== (starting ? 5 : 7)) throw Error(usage);
+    const usage = 'Use start-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <staging-deployment-evidence.json> <staging-ssh-user@host>\n' +
+      'or finish-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <stage-one-session-sha256> <observed.json> <staging-deployment-evidence.json> <staging-ssh-user@host>';
+    if (args.length !== (starting ? 6 : 8)) throw Error(usage);
     const [serial, customer, worker, sessionPath] = args;
     const sessionDigest = starting ? undefined : args[4];
     const observedPath = starting ? undefined : args[5];
-    const stagingSshTarget = starting ? args[4] : args[6];
+    const deploymentPath = starting ? args[4] : args[6];
+    const stagingSshTarget = starting ? args[5] : args[7];
     const approved = readApprovedReference(readFileSync(approvedPath), digest);
+    const stagingDeploymentEvidenceBytes = readFileSync(deploymentPath);
     if (!stdin.isTTY) throw Error('An interactive terminal is required to observe each foreground app.');
     const prompt = createInterface({ input: stdin, output: stderr });
     const recordPaths = { customer, worker };
@@ -382,6 +422,7 @@ async function main([phase, approvedPath, digest, ...args]) {
       await prompt.question('Bring the staging ' + role + ' app to the foreground and expand its version badge, then press Enter. ');
     };
     const options = {
+      stagingDeploymentEvidenceBytes,
       requestReceipt: async (role, nonce) => {
         await prompt.question('Paste ' + nonce + ' into the ' + role + ' app, request the QA receipt, then press Enter. ');
       },
