@@ -3,9 +3,12 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { validateIsolatedEvidence, beginIsolatedAcceptance, finishIsolatedAcceptance,
   validateApprovedIsolatedStaging, validateIsolatedStagingEvidence, beginIsolatedStagingAcceptance,
-  finishIsolatedStagingAcceptance } from './verify-isolated-reference.mjs';
+  finishIsolatedStagingAcceptance, readStagingDeploymentEvidence } from './verify-isolated-reference.mjs';
 
 import { buildStagingHostEvidence, collectRuntimeBadge, createFreshStagingHostEvidenceCollector,
   inspectIsolatedListener, inspectIsolatedStagingTarget, validateIsolatedStagingHostEvidence } from './isolated-live-evidence.mjs';
@@ -224,30 +227,57 @@ const stagingApp = role => ({
   packageId: 'com.paksho.' + role, apkSha256: digest, signerSha256: digest, versionCode: '2', versionName: '1.1.0',
   runtime: '1.1.0', channel: 'staging', api: stagingApi, bundleCommit: code, bundleSource: 'embedded', updateId: null,
 });
-function buildStagingDeploymentEvidence(referenceDigest) {
-  const bytes = Buffer.from(JSON.stringify({
+function stagingDeploymentRecord(overrides = {}) {
+  return {
+    kind: 'paksho-staging-deployment-evidence-v1',
     code,
-    referenceDigest,
-    stagingSecretIndependenceVerified: true,
-  }) + '\n');
-  return { bytes, sha256: createHash('sha256').update(bytes).digest('hex') };
-}
-const stagingDeployment = buildStagingDeploymentEvidence(digest);
-const stagingApproved = {
-  kind: 'paksho-approved-isolated-staging-v1', status: 'approved', code,
-  apps: { customer: stagingApp('customer'), worker: stagingApp('worker') },
-  server: {
-    commit: code, bind: '127.0.0.1:4005', sms: 'fake', independentDatabase: true, mapAvailable: true,
-    fixtureSha256: digest, tariffSha256: digest, tileManifestSha256: digest, addressIndexSha256: digest,
-    sqliteNamespace: 'mnt:[staging]', sqliteInode: '42', sqliteFd: '7',
+    commit: code,
+    bind: '127.0.0.1:4005',
+    sms: 'fake',
+    sqliteNamespace: 'mnt:[staging]',
+    sqliteInode: '42',
+    sqliteFd: '7',
     sqlitePath: '/var/lib/paksho-staging/data/paksho.sqlite',
-    stagingDeploymentEvidenceSha256: stagingDeployment.sha256,
-  },
-  screens: {
-    customerBooking: digest, customerMap: digest, workerOrder: digest, workerMap: digest,
-    workerDocuments: digest, workerBank: digest, workerActualHours: digest,
-  },
-};
+    independentDatabase: true,
+    productionFileAccess: false,
+    productionNetworkAccess: false,
+    realKeysPresent: false,
+    operationalIsolationVerified: true,
+    stagingEffectiveSettingsVerified: true,
+    stagingSecretIndependenceVerified: true,
+    ...overrides,
+  };
+}
+function serializeJson(value) {
+  return Buffer.from(JSON.stringify(value, null, 2) + '\n');
+}
+function sha256Bytes(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+function buildStagingDeploymentEvidence(overrides = {}) {
+  const bytes = serializeJson(stagingDeploymentRecord(overrides));
+  return { bytes, sha256: sha256Bytes(bytes) };
+}
+function buildStagingApproved(deploymentSha256, overrides = {}) {
+  return {
+    kind: 'paksho-approved-isolated-staging-v1', status: 'approved', code,
+    apps: { customer: stagingApp('customer'), worker: stagingApp('worker') },
+    server: {
+      commit: code, bind: '127.0.0.1:4005', sms: 'fake', independentDatabase: true, mapAvailable: true,
+      fixtureSha256: digest, tariffSha256: digest, tileManifestSha256: digest, addressIndexSha256: digest,
+      sqliteNamespace: 'mnt:[staging]', sqliteInode: '42', sqliteFd: '7',
+      sqlitePath: '/var/lib/paksho-staging/data/paksho.sqlite',
+      stagingDeploymentEvidenceSha256: deploymentSha256,
+    },
+    screens: {
+      customerBooking: digest, customerMap: digest, workerOrder: digest, workerMap: digest,
+      workerDocuments: digest, workerBank: digest, workerActualHours: digest,
+    },
+    ...overrides,
+  };
+}
+const stagingDeployment = buildStagingDeploymentEvidence();
+const stagingApproved = buildStagingApproved(stagingDeployment.sha256);
 const stagingHostBase = {
   pid: '42', instance: 'process-A', commit: code, dirty: false, bind: '127.0.0.1:4005', sms: 'fake',
   independentDatabase: true, productionFileAccess: false, productionNetworkAccess: false, realKeysPresent: false,
@@ -326,6 +356,57 @@ test('staging HTTPS approval requires current packages and the exact approved AP
   }
 });
 
+test('serialized staging deployment evidence and approved reference hashes permit start and finish', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'paksho-staging-deploy-'));
+  const deploymentPath = join(dir, 'staging-deployment-evidence.json');
+  const approvedPath = join(dir, 'approved-staging.json');
+  writeFileSync(deploymentPath, serializeJson(stagingDeploymentRecord()));
+  const deploymentBytes = readFileSync(deploymentPath);
+  const deploymentSha256 = sha256Bytes(deploymentBytes);
+  writeFileSync(approvedPath, serializeJson(buildStagingApproved(deploymentSha256)));
+  const approvedBytes = readFileSync(approvedPath);
+  const trustedDigest = sha256Bytes(approvedBytes);
+  const approved = JSON.parse(approvedBytes.toString('utf8'));
+  assert.equal(approved.server.stagingDeploymentEvidenceSha256, deploymentSha256);
+  assert.equal(Object.hasOwn(JSON.parse(deploymentBytes.toString('utf8')), 'referenceDigest'), false);
+  assert.notEqual(trustedDigest, deploymentSha256);
+  readStagingDeploymentEvidence(deploymentBytes, approved);
+
+  const session = {
+    ...stagingReceiptSession(),
+    stagingDeploymentEvidenceBytes: deploymentBytes,
+  };
+  const permit = await beginIsolatedStagingAcceptance(approved, trustedDigest, 'serial',
+    { customer: 'c.json', worker: 'w.json' }, async () => {}, null, session);
+  assert.equal(permit.kind, 'paksho-isolated-staging-start-v1');
+  assert.equal(permit.referenceDigest, trustedDigest);
+  const finishSession = {
+    ...stagingReceiptSession(),
+    stagingDeploymentEvidenceBytes: deploymentBytes,
+    collectStagingHostEvidence: freshStagingHostCollector(),
+  };
+  await finishIsolatedStagingAcceptance(approved, trustedDigest, permit, fullObservedStaging(permit), 'serial',
+    { customer: 'c.json', worker: 'w.json' }, async () => {}, null, finishSession);
+});
+
+test('serialized staging deployment evidence rejects a database identity that does not match live host', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'paksho-staging-deploy-neg-'));
+  const deploymentPath = join(dir, 'staging-deployment-evidence.json');
+  const approvedPath = join(dir, 'approved-staging.json');
+  writeFileSync(deploymentPath, serializeJson(stagingDeploymentRecord({ sqliteInode: '99' })));
+  const deploymentBytes = readFileSync(deploymentPath);
+  writeFileSync(approvedPath, serializeJson(buildStagingApproved(sha256Bytes(deploymentBytes))));
+  const approvedBytes = readFileSync(approvedPath);
+  const approved = JSON.parse(approvedBytes.toString('utf8'));
+  await assert.rejects(
+    beginIsolatedStagingAcceptance(approved, sha256Bytes(approvedBytes), 'serial',
+      { customer: 'c.json', worker: 'w.json' }, async () => {}, null, {
+        ...stagingReceiptSession(),
+        stagingDeploymentEvidenceBytes: deploymentBytes,
+      }),
+    /database identity mismatch/);
+});
+
 test('start-staging and finish-staging reject acceptance without deployment evidence', async () => {
   const session = stagingReceiptSession();
   const { stagingDeploymentEvidenceBytes, ...withoutDeployment } = session;
@@ -397,7 +478,7 @@ test('staging acceptance rejects a different session, server or independent data
       request: stagingStagingRequest,
       challenge: stagingHostChallenge,
     }),
-  }), /server source mismatch/);
+  }), /server source mismatch|live server identity mismatch/);
 });
 
 test('staging SSH collector rejects timestamp bumps without a valid challenge proof', async () => {
@@ -456,6 +537,15 @@ test('staging HTTPS inspector talks only to the approved target and keeps loopba
   };
   const host = await inspectIsolatedStagingTarget({ request, hostEvidence: stagingHost, challenge: stagingHostChallenge });
   assert.equal(host.pid, '42');
+  assert.equal(host.operationalIsolationVerified, true);
+  assert.equal(host.stagingEffectiveSettingsVerified, true);
+  assert.equal(host.independentDatabase, true);
+  assert.equal(host.productionFileAccess, false);
+  assert.equal(host.productionNetworkAccess, false);
+  assert.equal(host.realKeysPresent, false);
+  assert.equal(host.evidenceChallenge, stagingHostChallenge);
+  assert.equal(host.challengeProof, stagingHost.challengeProof);
+  assert.equal(host.dirty, false);
   assert.deepEqual(requests, ['https://staging.pakshu.ir/api/services/enabled']);
   await assert.rejects(inspectIsolatedStagingTarget({
     request: async () => {

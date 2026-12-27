@@ -248,19 +248,7 @@ export async function inspectIsolatedStagingTarget({ request = fetch, hostEviden
   });
   await response.body?.cancel();
   assertApprovedHttpsProbe(response, isolatedStagingHealthUrl);
-  return {
-    ...host,
-    operationalIsolationVerified: hostEvidence.operationalIsolationVerified,
-    stagingEffectiveSettingsVerified: hostEvidence.stagingEffectiveSettingsVerified,
-    stagingSecretIndependenceVerified: hostEvidence.stagingSecretIndependenceVerified,
-    independentDatabase: hostEvidence.independentDatabase,
-    productionFileAccess: hostEvidence.productionFileAccess,
-    productionNetworkAccess: hostEvidence.productionNetworkAccess,
-    realKeysPresent: hostEvidence.realKeysPresent,
-    evidenceChallenge: hostEvidence.evidenceChallenge,
-    challengeProof: hostEvidence.challengeProof,
-    dirty: hostEvidence.dirty,
-  };
+  return { ...hostEvidence, ...host };
 }
 
 export function stagingHostEvidenceRemoteBash() {

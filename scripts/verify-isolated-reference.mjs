@@ -82,23 +82,60 @@ export function validateApprovedIsolatedStaging(approved) {
   if (errors.length) throw Error(errors.join('\n'));
 }
 
+function stagingSqliteIdentity(source) {
+  return {
+    namespace: String(source?.sqliteNamespace ?? source?.sqlite?.namespace ?? ''),
+    inode: String(source?.sqliteInode ?? source?.sqlite?.inode ?? ''),
+    fd: String(source?.sqliteFd ?? source?.sqlite?.fd ?? ''),
+    path: source?.sqlitePath ?? source?.sqlite?.path ?? '',
+  };
+}
+
 export function readStagingDeploymentEvidence(bytes, approved) {
   validateApprovedIsolatedStaging(approved);
   return readApprovedReference(bytes, approved.server.stagingDeploymentEvidenceSha256);
 }
 
-export function assertStagingDeploymentAndHostEvidence(approved, referenceDigest, hostEvidence, deploymentBytes,
+export function assertStagingDeploymentAndHostEvidence(approved, hostEvidence, deploymentBytes,
   { challenge } = {}) {
   if (!Buffer.isBuffer(deploymentBytes) && typeof deploymentBytes !== 'string') {
     throw Error('Staging deployment evidence is required for acceptance.');
   }
   const buffer = Buffer.isBuffer(deploymentBytes) ? deploymentBytes : Buffer.from(deploymentBytes);
   const deployment = readStagingDeploymentEvidence(buffer, approved);
-  if (deployment.code !== approved.code) {
+  if (Object.hasOwn(deployment, 'referenceDigest')) {
+    throw Error('Staging deployment evidence must not depend on the approved reference digest.');
+  }
+  if (deployment.kind !== 'paksho-staging-deployment-evidence-v1') {
+    throw Error('Staging deployment evidence kind is invalid.');
+  }
+  if (deployment.code !== approved.code || deployment.commit !== approved.server.commit) {
     throw Error('Staging deployment evidence source commit mismatch.');
   }
-  if (deployment.referenceDigest !== referenceDigest) {
-    throw Error('Staging deployment evidence does not match the approved reference digest.');
+  if (deployment.bind !== approved.server.bind || deployment.sms !== approved.server.sms ||
+      hostEvidence.bind !== deployment.bind || hostEvidence.sms !== deployment.sms ||
+      hostEvidence.commit !== deployment.commit) {
+    throw Error('Staging deployment evidence live server identity mismatch.');
+  }
+  const approvedSqlite = stagingSqliteIdentity(approved.server);
+  const deployedSqlite = stagingSqliteIdentity(deployment);
+  const liveSqlite = stagingSqliteIdentity(hostEvidence);
+  for (const field of ['namespace', 'inode', 'fd', 'path']) {
+    if (approvedSqlite[field] !== deployedSqlite[field] || liveSqlite[field] !== deployedSqlite[field]) {
+      throw Error('Staging deployment evidence database identity mismatch: ' + field);
+    }
+  }
+  if (deployment.independentDatabase !== true || deployment.operationalIsolationVerified !== true ||
+      deployment.stagingEffectiveSettingsVerified !== true ||
+      deployment.productionFileAccess !== false || deployment.productionNetworkAccess !== false ||
+      deployment.realKeysPresent !== false) {
+    throw Error('Staging deployment isolation conditions were not verified.');
+  }
+  if (hostEvidence.independentDatabase !== true || hostEvidence.operationalIsolationVerified !== true ||
+      hostEvidence.stagingEffectiveSettingsVerified !== true ||
+      hostEvidence.productionFileAccess !== false || hostEvidence.productionNetworkAccess !== false ||
+      hostEvidence.realKeysPresent !== false) {
+    throw Error('Live staging isolation conditions do not match deployment evidence.');
   }
   if (deployment.stagingSecretIndependenceVerified !== true) {
     throw Error('Staging secret independence was not verified at deployment.');
@@ -290,7 +327,7 @@ async function observeStagingIdentity(approved, referenceDigest, serial, recordP
     throw Error('Fresh independent staging host evidence is required for each checkpoint.');
   }
   const listener = await collectStagingHostEvidence();
-  assertStagingDeploymentAndHostEvidence(approved, referenceDigest, listener, stagingDeploymentEvidenceBytes, {
+  assertStagingDeploymentAndHostEvidence(approved, listener, stagingDeploymentEvidenceBytes, {
     challenge: listener.evidenceChallenge,
   });
   if (!listener.instance || listener.commit !== approved.server.commit) throw Error('Live isolated staging server source mismatch.');
@@ -329,7 +366,7 @@ async function observeStagingIdentity(approved, referenceDigest, serial, recordP
   }
 
   const after = await collectStagingHostEvidence();
-  assertStagingDeploymentAndHostEvidence(approved, referenceDigest, after, stagingDeploymentEvidenceBytes, {
+  assertStagingDeploymentAndHostEvidence(approved, after, stagingDeploymentEvidenceBytes, {
     challenge: after.evidenceChallenge,
   });
   if (!sameStagingHost(after, listener)) throw Error('Isolated staging server changed during verification.');
