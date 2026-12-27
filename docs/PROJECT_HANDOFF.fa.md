@@ -1751,3 +1751,9 @@ Back داخل صفحه و Android ابتدا جزئیات را می‌بندند
 - این شکاف از آزمون موفق بازیابی فایل‌محور دفتر تعرفه جداست: دوام دفتر تعرفه روی فایل با چهار پردازش مستقل READY ثبت شده است ([8079372654](https://github.com/antigravity1344-code/my-mobile-app/issues/13#issuecomment-8079372654)) و ۱۳ آزمون `node --test server/backupRestore.test.js` در PR #77 (۱۳/۱۳ در [job 160687833571](https://github.com/antigravity1344-code/my-mobile-app/actions/runs/51971687110/job/160687833571)) موفق‌اند؛ این دو وضعیت نباید یکی گرفته شوند.
 - گام بعدی طبق ممیزی: بازبینی مستقل دقیقاً روی HEAD همین PR مستنداتی؛ سپس با مجوز جداگانهٔ مالک، تکمیل طرح موجود آماده‌سازی staging [8081666058](https://github.com/antigravity1344-code/my-mobile-app/issues/13#issuecomment-8081666058) فقط برای DNS/TLS/ورودی محدود، دادهٔ مستقل، پیامک ساختگی، پرداخت غیرفعال و rollback.
 
+## آماده‌سازی ابزار احراز اتصال HTTPS آزمایشی — ۲۷ دسامبر ۲۰۲۶
+
+مبنا `main` در `f119884ad719bf3b9a9aa48521f3e164acf334ea` پس از ادغام PR #79. مجوز مقصد و ابزار پذیرش: [8108574385](https://github.com/antigravity1344-code/my-mobile-app/issues/13#issuecomment-8108574385) و طرح [8079762798](https://github.com/antigravity1344-code/my-mobile-app/issues/13#issuecomment-8079762798). این تغییر فقط ابزار پذیرش و محدودیت HTTPS را آماده می‌کند.
+
+علت ریشه‌ای: پس از تصویب `https://staging.pakshu.ir/api`، preflight پروفایل isolated-staging را گرفت؛ اما `IsolatedConnectionReceipt.tsx`، `app.config.js`، `device-version.cjs`، `verify-isolated-reference.mjs` و `isolated-live-evidence.mjs` هنوز فقط HTTP loopback تاریخی را برای رسید و هویت زنده می‌پذیرفتند. مسیر تاریخی `0aa04be` و کنترل production `https://pakshu.ir/api` حفظ شد. پروفایل جداگانهٔ staging احراز SHA، نقش، رسید تازه، PID/start-time و SQLite مستقل را نگه می‌دارد و به `/admin` عمومی وابسته نیست. هیچ APK، OTA، SSH، تغییر سرور یا ادغام انجام نشد. پذیرش عملی گوشی و وجود DNS/TLS هنوز NOT VERIFIED است.
+

@@ -65,6 +65,9 @@ function expectedRecord(stage, role, record, artifact) {
   if (stage === 'release-isolated') {
     requireMatch(record.serverEnvironment === 'http://127.0.0.1:4000/api', 'Isolated API is not the approved target.');
   }
+  if (stage === 'release-staging') {
+    requireMatch(record.serverEnvironment === 'https://staging.pakshu.ir/api', 'Staging API is not the approved target.');
+  }
   if (stage === 'release-production') {
     requireMatch(record.serverEnvironment === 'https://pakshu.ir/api', 'Production API is not the approved target.');
   }
@@ -128,9 +131,10 @@ function verify(stage, role, serial, recordPath, tools, approvalPath, approvalDi
 function verifyDevice(stage, role, serial, record, artifact, execute, approval) {
   expectedRecord(stage, role, record, artifact);
   if (stage === 'release-production') verifyApprovedProduction(role, record, artifact, approval);
-  if (stage === 'release-isolated' && approval) {
+  if ((stage === 'release-isolated' || stage === 'release-staging') && approval) {
     for (const key of ['packageId', 'apkSha256', 'signerSha256', 'versionCode', 'versionName', 'runtime', 'channel']) {
-      requireMatch(approval[key] === artifact[key], 'Approved isolated mismatch: ' + key);
+      requireMatch(approval[key] === artifact[key],
+        (stage === 'release-staging' ? 'Approved staging mismatch: ' : 'Approved isolated mismatch: ') + key);
     }
   }
   const devices = execute(['devices']).split(/\r?\n/);
@@ -168,7 +172,12 @@ function verifyIsolatedDevice(role, serial, recordPath, approval) {
   verify('release-isolated', role, serial, recordPath, findTools(), undefined, undefined, approval);
 }
 
-module.exports = { verifyDevice, readApprovedReference, verifyIsolatedDevice };
+function verifyStagingDevice(role, serial, recordPath, approval) {
+  requireMatch(approval, 'Independent staging APK approval is required.');
+  verify('release-staging', role, serial, recordPath, findTools(), undefined, undefined, approval);
+}
+
+module.exports = { verifyDevice, readApprovedReference, verifyIsolatedDevice, verifyStagingDevice };
 if (require.main === module) {
   try { console.log(JSON.stringify(main(process.argv.slice(2)), null, 2)); }
   catch (error) {

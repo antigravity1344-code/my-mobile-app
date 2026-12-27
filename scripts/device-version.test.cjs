@@ -155,6 +155,41 @@ test('isolated approval pins the actual artifact for both roles even if its arch
   }
 });
 
+test('staging worker requires the current package, staging channel, and approved HTTPS API', () => {
+  const stage = 'release-staging';
+  const apk = { ...artifact, packageId: 'com.paksho.worker', channel: 'staging', runtime: '1.1.0' };
+  const manifest = { ...record, ...apk, stage, serverEnvironment: 'https://staging.pakshu.ir/api' };
+  const { execute } = device({ foreground: apk.packageId });
+  assert.equal(verifyDevice(stage, 'worker', serial, manifest, apk, execute).foregroundVerified, true);
+  assert.throws(() => verifyDevice(stage, 'worker', serial, manifest, { ...apk, channel: 'production' }, execute), /OTA channel/);
+  assert.throws(() => verifyDevice(stage, 'worker', serial,
+    { ...manifest, serverEnvironment: 'https://pakshu.ir/api' }, apk, execute), /Staging API/);
+  assert.throws(() => verifyDevice(stage, 'worker', serial,
+    { ...manifest, serverEnvironment: 'http://127.0.0.1:4000/api' }, apk, execute), /Staging API/);
+  assert.throws(() => verifyDevice(stage, 'worker', serial,
+    { ...manifest, serverEnvironment: 'http://staging.pakshu.ir/api' }, apk, execute), /Staging API/);
+});
+
+test('staging customer keeps production and historical isolated API gates intact', () => {
+  const stage = 'release-staging';
+  const role = 'customer';
+  const apk = { ...artifact, packageId: 'com.paksho.customer', channel: 'staging', runtime: '1.1.0' };
+  const manifest = { ...record, ...apk, stage, role, serverEnvironment: 'https://staging.pakshu.ir/api' };
+  const matching = device({ foreground: apk.packageId });
+  assert.equal(verifyDevice(stage, role, serial, manifest, apk, matching.execute).installedApkVerified, true);
+  const production = device();
+  assert.equal(verifyDevice('release-production', 'worker', serial, record, artifact, production.execute, approval).foregroundVerified, true);
+  assert.throws(() => verifyDevice('release-production', 'worker', serial,
+    { ...record, serverEnvironment: 'https://staging.pakshu.ir/api' }, artifact, production.execute, approval), /Production API/);
+  const isolatedApk = { ...artifact, packageId: 'com.paksho.customer.isolatedrelease', channel: 'isolated-ota-20261213' };
+  const isolatedManifest = { ...record, ...isolatedApk, stage: 'release-isolated', role, serverEnvironment: 'http://127.0.0.1:4000/api' };
+  assert.equal(verifyDevice('release-isolated', role, serial, isolatedManifest, isolatedApk,
+    device({ foreground: isolatedApk.packageId }).execute).foregroundVerified, true);
+  assert.throws(() => verifyDevice('release-isolated', role, serial,
+    { ...isolatedManifest, serverEnvironment: 'https://staging.pakshu.ir/api' }, isolatedApk,
+    device({ foreground: isolatedApk.packageId }).execute), /Isolated API/);
+});
+
 test('an isolated app merely resumed on another display is not the top app', () => {
   const stage = 'release-isolated';
   const apk = { ...artifact, packageId: 'com.paksho.worker.isolatedrelease', channel: 'isolated-ota-20261213' };

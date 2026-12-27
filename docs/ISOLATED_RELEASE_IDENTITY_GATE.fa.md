@@ -30,6 +30,23 @@ node scripts/verify-isolated-reference.mjs approved.json TRUSTED_REFERENCE_SHA25
 
 Workflow `Release identity checks` آزمون کنترل را بدون ساخت یا گوشی اجرا می‌کند. این workflow تنظیمات branch protection را تغییر نمی‌دهد و جایگزین اجرای پذیرش روی دستگاه نیست.
 
+## پروفایل آزمایشی HTTPS برای مقصد مصوب staging — ۲۷ دسامبر ۲۰۲۶
+
+مسیر تاریخی بالا، از جمله API `http://127.0.0.1:4000/api`، شناسه‌های `*.isolatedrelease` و نامزد ثابت `0aa04be`، بدون تغییر می‌ماند. کنترل production همچنان فقط `https://pakshu.ir/api` را می‌پذیرد.
+
+برای نسخهٔ آزمایشی گوشی با هویت جاری `com.paksho.customer` و `com.paksho.worker`، کانال `staging` و مقصد مصوب `https://staging.pakshu.ir/api`، مرجع جداگانه با `kind: paksho-approved-isolated-staging-v1` لازم است. مقدار خام API باید عیناً همین HTTPS باشد. HTTP، loopback، production، اسلش پایانی و میزبان دیگر رد می‌شوند. `device-version.cjs` در مرحلهٔ `release-staging` همین مقصد را الزام می‌کند و مرحلهٔ `release-isolated` را به loopback تاریخی مقید نگه می‌دارد.
+
+رسید اتصال در اپ فقط وقتی فعال است که `EXPO_PUBLIC_API_URL` یکی از دو مقدار دقیق loopback تاریخی یا HTTPS مصوب staging باشد. سرور رسید همچنان bind روی `127.0.0.1:4005`، پیامک ساختگی و احراز نقش را حفظ می‌کند. `/admin` روی ورودی عمومی staging خوانده نمی‌شود.
+
+احراز زندهٔ این پروفایل PID، زمان شروع فرایند، SHA تمیز سرور، inode/FD/namespace فایل SQLite مستقل زیر `/var/lib/paksho-staging/`، نبود دسترسی فایل/شبکهٔ production و نبود کلید واقعی را از شواهد میزبانِ جداگانه می‌گیرد. ابزار به سرور SSH نمی‌زند و محتوای پایگاه را نمی‌خواند. رسید تازهٔ هر نقش، یکسانی start/finish و تطبیق APK/باندل حفظ می‌شود.
+
+```sh
+node scripts/verify-isolated-reference.mjs start-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json host-evidence.json
+node scripts/verify-isolated-reference.mjs finish-staging approved.json TRUSTED_SHA SERIAL customer.json worker.json session.json SESSION_SHA observed.json host-evidence.json
+```
+
+این پروفایل APK نمی‌سازد، سرور را تغییر نمی‌دهد و وجود DNS/TLS را به‌تنهایی اثبات نمی‌کند. تا تصویب کامل، ساخت APK متوقف است.
+
 
 ## مسیر مرجع ثابت و مستقل از OTA — ۱۸ دسامبر
 برای نامزد ثابت 0aa04be1d1e0ce0e800e929475d8995fa72f4d31، مرجع مستقل و SHA آن را از مالک دریافت کنید. هر دو نقش باید embedded و updateId=null باشند؛ کامیت سرور نیز دقیقاً همان نامزد باشد. برای پیش‌بررسی فقط‌خواندنی فایل‌های immutable:

@@ -6,14 +6,18 @@ import { stdin, stderr } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { readApprovedReference, verifyIsolatedDevice } from './device-version.cjs';
+import { readApprovedReference, verifyIsolatedDevice, verifyStagingDevice } from './device-version.cjs';
 
-import { collectRuntimeBadge, inspectIsolatedListener } from './isolated-live-evidence.mjs';
+import { collectRuntimeBadge, inspectIsolatedListener, inspectIsolatedStagingTarget,
+  isolatedStagingApi } from './isolated-live-evidence.mjs';
 
 const roles = ['customer', 'worker'];
 const runtime = '1.1.0-isolated-ota-20261213';
 const channel = 'isolated-ota-20261213';
 const api = 'http://127.0.0.1:4000/api';
+const stagingRuntime = '1.1.0';
+const stagingChannel = 'staging';
+const stagingSqliteFields = ['sqliteNamespace', 'sqliteInode', 'sqliteFd', 'sqlitePath'];
 const sha = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const commit = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
@@ -41,6 +45,33 @@ function validateApprovedIdentity(approved) {
   const server = approved?.server;
   if (!commit(server?.commit) || server?.bind !== '127.0.0.1:4005' || server?.sms !== 'fake') {
     errors.push('Approved isolated server identity is required');
+  }
+  if (errors.length) throw Error(errors.join('\n'));
+}
+
+export function validateApprovedIsolatedStaging(approved) {
+  const errors = [];
+  if (approved?.kind !== 'paksho-approved-isolated-staging-v1' || approved.status !== 'approved' || !commit(approved.code)) {
+    errors.push('Approved isolated staging reference and full source commit are required');
+  }
+  for (const role of roles) {
+    const target = approved?.apps?.[role];
+    if (target?.packageId !== 'com.paksho.' + role || !sha(target?.apkSha256) ||
+        !sha(target?.signerSha256) || typeof target?.versionCode !== 'string' || !/^\d+$/.test(target.versionCode) ||
+        typeof target?.versionName !== 'string' || !target.versionName.trim() ||
+        target?.runtime !== stagingRuntime || target?.channel !== stagingChannel || target?.api !== isolatedStagingApi ||
+        target?.bundleCommit !== approved?.code ||
+        !(target?.bundleSource === 'ota' && uuid(target.updateId) ||
+          target?.bundleSource === 'embedded' && target.updateId === null)) {
+      errors.push(role + ' approved staging app identity is incomplete or inconsistent');
+    }
+  }
+  const server = approved?.server;
+  if (!commit(server?.commit) || server?.bind !== '127.0.0.1:4005' || server?.sms !== 'fake' ||
+      server?.independentDatabase !== true || typeof server?.sqliteNamespace !== 'string' || !server.sqliteNamespace.trim() ||
+      !/^[1-9]\d*$/.test(String(server?.sqliteInode ?? '')) || !/^\d+$/.test(String(server?.sqliteFd ?? '')) ||
+      typeof server?.sqlitePath !== 'string' || !server.sqlitePath.startsWith('/var/lib/paksho-staging/')) {
+    errors.push('Approved isolated staging server, PID namespace and independent SQLite identity are required');
   }
   if (errors.length) throw Error(errors.join('\n'));
 }
@@ -160,6 +191,94 @@ async function observeIdentity(approved, serial, recordPaths, confirmForeground,
   return { listener, apps };
 }
 
+function sameStagingHost(left, right) {
+  return sameListener(left, right) && isDeepStrictEqual(left.sqlite, right.sqlite);
+}
+
+async function observeStagingIdentity(approved, serial, recordPaths, confirmForeground, hostEvidence,
+  { verifyDevice = verifyStagingDevice, readRuntime = collectRuntimeBadge,
+    readListener = evidence => inspectIsolatedStagingTarget({ hostEvidence: evidence }),
+    requestReceipt, now = Date.now, expectedListener } = {}) {
+  validateApprovedIsolatedStaging(approved);
+  const listener = await readListener(hostEvidence);
+  if (!listener.instance || listener.commit !== approved.server.commit) throw Error('Live isolated staging server source mismatch.');
+  for (const field of stagingSqliteFields) {
+    const observed = field === 'sqliteNamespace' ? listener.sqlite?.namespace
+      : field === 'sqliteInode' ? listener.sqlite?.inode
+      : field === 'sqliteFd' ? listener.sqlite?.fd
+      : listener.sqlite?.path;
+    if (String(approved.server[field]) !== String(observed ?? '')) {
+      throw Error('Live isolated staging database mismatch: ' + field);
+    }
+  }
+  if (expectedListener && !sameStagingHost(listener, expectedListener)) {
+    throw Error('Isolated staging server changed since stage one.');
+  }
+  const apps = {};
+  for (const role of roles) {
+    await confirmForeground(role);
+    const target = approved.apps[role];
+    verifyDevice(role, serial, recordPaths[role], target);
+    if (!requestReceipt) throw Error('A live connection receipt prompt is required.');
+    const issued = now();
+    const nonce = issued + '.' + randomBytes(16).toString('hex');
+    await requestReceipt(role, nonce);
+    const active = readRuntime(serial, target.packageId);
+    for (const field of ['packageId', 'runtime', 'channel', 'bundleSource', 'bundleCommit', 'updateId']) {
+      if (!active || active[field] !== target[field]) throw Error(role + ' live runtime mismatch: ' + field);
+    }
+    const expectedReceipt = 'PAKSHO-QA-RECEIPT ' + [nonce, role.toUpperCase(), listener.pid, listener.commit, target.api].join(' ');
+    if (now() - issued >= 120000 || active.connectionReceipt !== expectedReceipt) {
+      throw Error(role + ' live connection receipt is missing, expired or does not match this role and server.');
+    }
+    apps[role] = Object.fromEntries(
+      ['packageId', 'apkSha256', 'signerSha256', 'runtime', 'channel', 'bundleSource', 'bundleCommit', 'updateId']
+        .map(field => [field, target[field]]));
+  }
+
+  const after = await readListener(hostEvidence);
+  if (!sameStagingHost(after, listener)) throw Error('Isolated staging server changed during verification.');
+  return { listener, apps };
+}
+
+export async function beginIsolatedStagingAcceptance(approved, referenceDigest, serial, recordPaths, confirmForeground,
+  hostEvidence, options = {}) {
+  validateApprovedIsolatedStaging(approved);
+  if (!sha(referenceDigest)) throw Error('Approved reference digest is required.');
+  const identity = await observeStagingIdentity(approved, serial, recordPaths, confirmForeground, hostEvidence, options);
+  return {
+    kind: 'paksho-isolated-staging-start-v1', sessionId: randomBytes(32).toString('hex'),
+    startedAt: (options.now ?? Date.now)(), referenceDigest, code: approved.code, serial, ...identity,
+  };
+}
+
+export async function finishIsolatedStagingAcceptance(approved, referenceDigest, session, observed, serial,
+  recordPaths, confirmForeground, hostEvidence, options = {}) {
+  validateApprovedIsolatedStaging(approved);
+  const now = (options.now ?? Date.now)();
+  if (session?.kind !== 'paksho-isolated-staging-start-v1' || !sha(session.sessionId) ||
+      !sha(referenceDigest) || session.referenceDigest !== referenceDigest || session.code !== approved.code ||
+      session.serial !== serial || !session.listener?.instance ||
+      observed?.sessionId !== session.sessionId || observed?.code !== approved.code ||
+      !Number.isSafeInteger(session.startedAt) ||
+      !Number.isSafeInteger(observed.capturedAt) || observed.capturedAt < session.startedAt || observed.capturedAt > now) {
+    throw Error('Functional evidence is not bound to this stage-one session, device and time window.');
+  }
+  for (const role of roles) {
+    if (observed?.apps?.[role]?.api !== isolatedStagingApi || observed.apps[role].packageId !== approved.apps[role].packageId) {
+      throw Error(role + ' observed staging mismatch');
+    }
+  }
+  if (observed?.server?.commit !== approved.server.commit ||
+      String(observed?.server?.sqliteInode) !== String(approved.server.sqliteInode) ||
+      observed?.server?.sqlitePath !== approved.server.sqlitePath) {
+    throw Error('Observed staging server or independent database mismatch');
+  }
+  const current = await observeStagingIdentity(approved, serial, recordPaths, confirmForeground, hostEvidence,
+    { ...options, expectedListener: session.listener });
+  if (!isDeepStrictEqual(current.apps, session.apps)) throw Error('APK or runtime identity changed since stage one.');
+}
+
 
 export async function beginIsolatedAcceptance(approved, referenceDigest, serial, recordPaths, confirmForeground, options = {}) {
   validateApprovedIdentity(approved);
@@ -193,6 +312,46 @@ async function main([phase, approvedPath, digest, ...args]) {
     const approved = readApprovedReference(readFileSync(approvedPath), digest);
     verifyReferenceInputs(approved, Object.fromEntries(serverFields.slice(4).map((field, i) => [field, args[i]])));
     console.log('Fixed embedded reference and immutable input hashes match; live server and APK acceptance remain pending.');
+    return;
+  }
+  if (phase === 'start-staging' || phase === 'finish-staging') {
+    const starting = phase === 'start-staging';
+    const usage = 'Use start-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <host-evidence.json>\n' +
+      'or finish-staging <approved.json> <trusted-reference-sha256> <serial> <customer-archive.json> <worker-archive.json> <session.json> <stage-one-session-sha256> <observed.json> <host-evidence.json>';
+    if (args.length !== (starting ? 5 : 7)) throw Error(usage);
+    const [serial, customer, worker, sessionPath] = args;
+    const sessionDigest = starting ? undefined : args[4];
+    const observedPath = starting ? undefined : args[5];
+    const hostEvidencePath = starting ? args[4] : args[6];
+    const approved = readApprovedReference(readFileSync(approvedPath), digest);
+    const hostEvidence = JSON.parse(readFileSync(hostEvidencePath, 'utf8').replace(/^\uFEFF/, ''));
+    if (!stdin.isTTY) throw Error('An interactive terminal is required to observe each foreground app.');
+    const prompt = createInterface({ input: stdin, output: stderr });
+    const recordPaths = { customer, worker };
+    const foreground = async role => {
+      await prompt.question('Bring the staging ' + role + ' app to the foreground and expand its version badge, then press Enter. ');
+    };
+    const options = { requestReceipt: async (role, nonce) => {
+      await prompt.question('Paste ' + nonce + ' into the ' + role + ' app, request the QA receipt, then press Enter. ');
+    } };
+    try {
+      if (phase === 'start-staging') {
+        const session = await beginIsolatedStagingAcceptance(approved, digest, serial, recordPaths, foreground, hostEvidence, options);
+        const bytes = JSON.stringify(session, null, 2) + '\n';
+        writeFileSync(sessionPath, bytes, { flag: 'wx', mode: 0o600 });
+        console.log('Phone testing may start. Final staging acceptance is pending.');
+        console.log('Session ID: ' + session.sessionId);
+        console.log('Session SHA-256: ' + createHash('sha256').update(bytes).digest('hex'));
+      } else {
+        const session = readApprovedReference(readFileSync(sessionPath), sessionDigest);
+        const observed = JSON.parse(readFileSync(observedPath, 'utf8').replace(/^\uFEFF/, ''));
+        await finishIsolatedStagingAcceptance(approved, digest, session, observed, serial, recordPaths, foreground,
+          hostEvidence, options);
+        console.log('Both live staging identities and the submitted functional evidence match the stage-one session.');
+      }
+    } finally {
+      prompt.close();
+    }
     return;
   }
   const embedded = phase === 'start-reference' || phase === 'finish-reference';

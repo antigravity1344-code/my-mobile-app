@@ -112,3 +112,56 @@ export async function inspectIsolatedListener({ execute = run, request = fetch, 
   if (!instance || processInstance(listener.pid) !== instance) throw Error('Server process changed during the listener check.');
   return { pid: listener.pid, commit: source.commit, instance };
 }
+
+export const isolatedStagingApi = 'https://staging.pakshu.ir/api';
+const isolatedStagingHealthUrl = isolatedStagingApi + '/services/enabled';
+
+export function validateIsolatedStagingHostEvidence(evidence) {
+  if (!evidence || typeof evidence !== 'object') throw Error('Independent staging host evidence is required.');
+  const pid = String(evidence.pid ?? '');
+  if (!/^[1-9]\d*$/.test(pid)) throw Error('Staging server PID was not verified.');
+  if (typeof evidence.instance !== 'string' || !evidence.instance.trim()) {
+    throw Error('Staging server start time was not verified.');
+  }
+  if (!/^[a-f0-9]{40}$/.test(evidence.commit ?? '') || evidence.dirty !== false) {
+    throw Error('Staging server did not report a clean source commit.');
+  }
+  if (evidence.bind !== '127.0.0.1:4005' || evidence.sms !== 'fake') {
+    throw Error('Staging server bind or SMS mode is not isolated.');
+  }
+  if (evidence.independentDatabase !== true) throw Error('Independent staging database was not verified.');
+  if (evidence.productionFileAccess !== false || evidence.productionNetworkAccess !== false) {
+    throw Error('Production file or network access is not allowed for isolated staging.');
+  }
+  if (evidence.realKeysPresent !== false) throw Error('Real operational keys must be absent from isolated staging.');
+  const sqlite = evidence.sqlite;
+  if (!sqlite || typeof sqlite.namespace !== 'string' || !sqlite.namespace.trim() ||
+      !/^[1-9]\d*$/.test(String(sqlite.inode ?? '')) || !/^\d+$/.test(String(sqlite.fd ?? '')) ||
+      typeof sqlite.path !== 'string') {
+    throw Error('Live staging SQLite inode, descriptor and namespace were not verified.');
+  }
+  if (!sqlite.path.startsWith('/var/lib/paksho-staging/') || sqlite.path.includes('..') ||
+      sqlite.path.includes('\\') || /(?:^|\/)production(?:\/|$)/.test(sqlite.path)) {
+    throw Error('Staging SQLite path is not the independent staging database.');
+  }
+  return {
+    pid, commit: evidence.commit, instance: evidence.instance, bind: evidence.bind, sms: evidence.sms,
+    sqlite: {
+      namespace: sqlite.namespace, inode: String(sqlite.inode), fd: String(sqlite.fd), path: sqlite.path,
+    },
+  };
+}
+
+export async function inspectIsolatedStagingTarget({ request = fetch, hostEvidence } = {}) {
+  const host = validateIsolatedStagingHostEvidence(hostEvidence);
+  const response = await request(isolatedStagingHealthUrl, {
+    redirect: 'error', signal: AbortSignal.timeout(5000),
+  });
+  await response.body?.cancel();
+  if (response.status !== 200) throw Error('The isolated staging HTTPS target did not return HTTP 200.');
+  if (typeof response.url === 'string' && response.url &&
+      response.url !== isolatedStagingHealthUrl && !response.url.startsWith(isolatedStagingApi + '/')) {
+    throw Error('The isolated staging HTTPS target redirected away from the approved API.');
+  }
+  return host;
+}
