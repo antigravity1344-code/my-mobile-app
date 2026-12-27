@@ -26,8 +26,11 @@ function writeNsLink(root, pid, kind, target) {
   }
 }
 
-function writeFixture(root, { extraFd, secretEnv, sharedNetNs, stagingCryptoKey, netEstablished } = {}) {
+function writeFixture(root, {
+  extraFd, secretEnv, sharedNetNs, stagingCryptoKey, netEstablished, sharedProductionSecret, omitProductionOrigin, ssToolFails,
+} = {}) {
   const pid = '42';
+  const productionPid = '1';
   mkdirSync(join(root, 'bin'), { recursive: true });
   writeFileSync(join(root, 'bin', 'nsenter'), `#!/bin/sh
 while [ "$1" != "" ]; do
@@ -37,6 +40,17 @@ while [ "$1" != "" ]; do
     *) shift;;
   esac
 done
+case "$1" in
+  ss)
+    ss_path="\${PKSHO_EVIDENCE_FIXTURE_ROOT}/proc/${pid}/net/ss-established"
+    if [ "\${PKSHO_EVIDENCE_FIXTURE_SS_FAIL:-}" = "1" ]; then
+      echo "ss inspection failed" >&2
+      exit 1
+    fi
+    if [ -f "$ss_path" ]; then cat "$ss_path"; fi
+    exit 0
+    ;;
+esac
 if [ "$1" = "sh" ] && [ "$2" = "-c" ]; then
   case "$3" in
     *ss*)
@@ -52,6 +66,22 @@ exec "$@"
 
   mkdirSync(join(root, 'systemd'), { recursive: true });
   writeFileSync(join(root, 'systemd', 'main-pid'), pid + '\n');
+  if (!omitProductionOrigin) {
+    writeFileSync(join(root, 'systemd', 'production-main-pid'), productionPid + '\n');
+    mkdirSync(join(root, 'proc', productionPid), { recursive: true });
+    const productionEnv = {
+      PAKSHO_DATA_ENCRYPTION_KEY: 'production-encryption-key-material',
+      PAKSHO_QUOTE_SECRET: 'production-quote-secret',
+      PAKSHO_ADMIN_PASSWORD: 'production-admin-secret',
+      PAKSHO_SQLITE_PATH: '/var/lib/paksho/data/paksho.sqlite',
+      PAKSHO_TARIFF_FILE: '/var/lib/paksho/tariff.json',
+    };
+    writeFileSync(join(root, 'proc', productionPid, 'environ'),
+      Object.entries(productionEnv).map(([key, value]) => `${key}=${value}`).join('\n') + '\n');
+  }
+  if (ssToolFails) {
+    writeFileSync(join(root, 'fixture-ss-fail'), '1\n');
+  }
   mkdirSync(join(root, 'proc', pid, 'fd'), { recursive: true });
   mkdirSync(join(root, 'proc', 'sys', 'kernel', 'random'), { recursive: true });
   mkdirSync(join(root, 'admin'), { recursive: true });
@@ -87,7 +117,12 @@ exec "$@"
     PORT: '4005',
     PAKSHO_SMS_MODE: 'fake',
     PAKSHO_SQLITE_PATH: '/var/lib/paksho-staging/data/paksho.sqlite',
-    ...(stagingCryptoKey ? { PAKSHO_DATA_ENCRYPTION_KEY: 'staging-only-material' } : {}),
+    PAKSHO_TARIFF_FILE: '/var/lib/paksho-staging/tariff.json',
+    PAKSHO_QUOTE_SECRET: sharedProductionSecret ? 'production-quote-secret' : 'staging-quote-secret',
+    PAKSHO_ADMIN_PASSWORD: 'staging-admin-secret',
+    ...(stagingCryptoKey ? { PAKSHO_DATA_ENCRYPTION_KEY: 'staging-only-material' } : {
+      PAKSHO_DATA_ENCRYPTION_KEY: 'staging-encryption-secret',
+    }),
     ...(secretEnv ? { KAVENEGAR_API_KEY: 'present-but-not-logged' } : {}),
   };
   writeFileSync(join(root, 'proc', pid, 'environ'),
@@ -151,6 +186,27 @@ bashTests('staging host evidence bash stops on established non-loopback sessions
     /Production file or network access/);
 });
 
+bashTests('staging host evidence bash stops when ss inspection fails', () => {
+  const root = mkdtempSync(join(tmpdir(), 'paksho-staging-evidence-'));
+  writeFixture(root, { ssToolFails: true });
+  assert.throws(() => runStagingHostEvidenceRemoteBash(challenge, { fixtureRoot: root, bash, ssToolFails: true }),
+    /Could not inspect staging network sessions/);
+});
+
+bashTests('staging host evidence bash stops when quote secret matches production origin', () => {
+  const root = mkdtempSync(join(tmpdir(), 'paksho-staging-evidence-'));
+  writeFixture(root, { sharedProductionSecret: true });
+  assert.throws(() => runStagingHostEvidenceRemoteBash(challenge, { fixtureRoot: root, bash }),
+    /not independent from production/);
+});
+
+bashTests('staging host evidence bash stops when production origin is missing', () => {
+  const root = mkdtempSync(join(tmpdir(), 'paksho-staging-evidence-'));
+  writeFixture(root, { omitProductionOrigin: true });
+  assert.throws(() => runStagingHostEvidenceRemoteBash(challenge, { fixtureRoot: root, bash }),
+    /Production origin for staging isolation was not verified/);
+});
+
 bashTests('staging host evidence bash rejects an invalid checkpoint challenge', () => {
   const root = mkdtempSync(join(tmpdir(), 'paksho-staging-evidence-'));
   writeFixture(root);
@@ -164,6 +220,16 @@ bashTests('parseStagingHostEvidenceJson rejects stderr-like isolation regression
     productionFileAccess: false,
     productionNetworkAccess: false,
     realKeysPresent: false,
+    productionOriginVerified: true,
+    independentOperationalSecrets: true,
+  })), /unverified isolation state/);
+  assert.throws(() => parseStagingHostEvidenceJson(JSON.stringify({
+    independentDatabase: true,
+    productionFileAccess: false,
+    productionNetworkAccess: false,
+    realKeysPresent: false,
+    productionOriginVerified: false,
+    independentOperationalSecrets: true,
   })), /unverified isolation state/);
 });
 
@@ -172,6 +238,7 @@ test('buildStagingHostEvidence remains compatible with validator challenge proof
     pid: '42', instance: 'fixture-boot-id:54321', commit: code, dirty: false,
     bind: '127.0.0.1:4005', sms: 'fake', independentDatabase: true,
     productionFileAccess: false, productionNetworkAccess: false, realKeysPresent: false,
+    productionOriginVerified: true, independentOperationalSecrets: true,
     sqlite: { namespace: 'mnt:[4026532186]', inode: '7', fd: '7', path: '/var/lib/paksho-staging/data/paksho.sqlite' },
   }, challenge, { capturedAt: Date.now() });
   validateIsolatedStagingHostEvidence(evidence, { challenge });

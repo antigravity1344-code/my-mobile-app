@@ -241,6 +241,7 @@ const stagingApproved = {
 const stagingHostBase = {
   pid: '42', instance: 'process-A', commit: code, dirty: false, bind: '127.0.0.1:4005', sms: 'fake',
   independentDatabase: true, productionFileAccess: false, productionNetworkAccess: false, realKeysPresent: false,
+  productionOriginVerified: true, independentOperationalSecrets: true,
   sqlite: { namespace: 'mnt:[staging]', inode: '42', fd: '7', path: '/var/lib/paksho-staging/data/paksho.sqlite' },
 };
 const stagingHostChallenge = 'c'.repeat(64);

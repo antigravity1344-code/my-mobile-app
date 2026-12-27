@@ -174,6 +174,12 @@ export function validateIsolatedStagingHostEvidence(evidence, { challenge } = {}
     throw Error('Production file or network access is not allowed for isolated staging.');
   }
   if (evidence.realKeysPresent !== false) throw Error('Real operational keys must be absent from isolated staging.');
+  if (evidence.productionOriginVerified !== true) {
+    throw Error('Production origin for staging isolation was not verified.');
+  }
+  if (evidence.independentOperationalSecrets !== true) {
+    throw Error('Staging encryption, quote, and admin settings are not independent from production.');
+  }
   const sqlite = evidence.sqlite;
   if (!sqlite || typeof sqlite.namespace !== 'string' || !sqlite.namespace.trim() ||
       !/^[1-9]\d*$/.test(String(sqlite.inode ?? '')) || !/^\d+$/.test(String(sqlite.fd ?? '')) ||
@@ -214,7 +220,8 @@ export function parseStagingHostEvidenceJson(raw) {
     throw Error('Staging host evidence collection returned invalid JSON.');
   }
   if (evidence?.productionFileAccess === true || evidence?.productionNetworkAccess === true ||
-      evidence?.realKeysPresent === true || evidence?.independentDatabase !== true) {
+      evidence?.realKeysPresent === true || evidence?.independentDatabase !== true ||
+      evidence?.productionOriginVerified !== true || evidence?.independentOperationalSecrets !== true) {
     throw Error('Staging host evidence collection returned unverified isolation state.');
   }
   return evidence;
@@ -275,7 +282,8 @@ PKSHO_norm_path() {
 
 PKSHO_env_get() {
   PKSHO_NAME="$1"
-  PKSHO_ENV_FILE="$(PKSHO_path "/proc/\${PKSHO_PID}/environ")"
+  PKSHO_ENV_PID="\${2:-\${PKSHO_PID}}"
+  PKSHO_ENV_FILE="$(PKSHO_path "/proc/\${PKSHO_ENV_PID}/environ")"
   if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
     sed -n "s/^\${PKSHO_NAME}=//p" "$PKSHO_ENV_FILE" | head -n1
   else
@@ -288,6 +296,29 @@ with open(sys.argv[2], 'rb') as handle:
             print(entry.decode().split('=', 1)[1])
             break
 PKSHO_ENV_PY
+  fi
+}
+
+PKSHO_secret_fingerprint() {
+  PKSHO_NAME="$1"
+  PKSHO_ENV_PID="$2"
+  PKSHO_VAL="$(PKSHO_env_get "$PKSHO_NAME" "$PKSHO_ENV_PID")"
+  if [ -z "$PKSHO_VAL" ]; then
+    printf ''
+    return
+  fi
+  printf '%s' "$PKSHO_VAL" | sha256sum | awk '{print $1}'
+}
+
+PKSHO_production_pid() {
+  if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
+    if [ ! -f "$(PKSHO_path /systemd/production-main-pid)" ]; then
+      printf ''
+      return
+    fi
+    tr -d '[:space:]' < "$(PKSHO_path /systemd/production-main-pid)"
+  else
+    systemctl show -p MainPID --value "\${PAKSHO_PRODUCTION_SYSTEMD_UNIT:-paksho.service}" 2>/dev/null || true
   fi
 }
 
@@ -324,9 +355,13 @@ if ! command -v nsenter >/dev/null 2>&1; then
 fi
 if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ]; then
   PKSHO_ADMIN_SOURCE="$(PKSHO_path /admin/admin.html)"
-  PKSHO_HTML="$(nsenter -t "$PKSHO_PID" -n cat "$PKSHO_ADMIN_SOURCE")"
+  if ! PKSHO_HTML="$(nsenter -t "$PKSHO_PID" -n cat "$PKSHO_ADMIN_SOURCE" 2>&1)"; then
+    PKSHO_FAIL "Could not read the staging admin surface through its network namespace."
+  fi
 else
-  PKSHO_HTML="$(nsenter -t "$PKSHO_PID" -n curl -fsS --max-time 5 http://127.0.0.1:4005/admin)"
+  if ! PKSHO_HTML="$(nsenter -t "$PKSHO_PID" -n curl -fsS --max-time 5 http://127.0.0.1:4005/admin 2>&1)"; then
+    PKSHO_FAIL "Could not read the staging admin surface through its network namespace."
+  fi
 fi
 PKSHO_COMMIT="$(printf '%s' "$PKSHO_HTML" | sed -n 's/.*"commit"[[:space:]]*:[[:space:]]*"\\([a-f0-9]\\{40\\}\\)".*/\\1/p' | head -n1)"
 PKSHO_DIRTY="$(printf '%s' "$PKSHO_HTML" | sed -n 's/.*"dirty"[[:space:]]*:[[:space:]]*\\([^,"} ]*\\).*/\\1/p' | head -n1)"
@@ -397,27 +432,28 @@ PKSHO_ROOT_DB_PATH="$(PKSHO_path "/proc/\${PKSHO_PID}/root\${PKSHO_SQLITE_PATH}"
 if [ ! -e "$PKSHO_ROOT_DB_PATH" ]; then
   PKSHO_FAIL "Independent staging database was not verified."
 fi
-PKSHO_FD_DEREF="$(readlink -f "$PKSHO_FD_PATH" 2>/dev/null || true)"
 if [ -n "\${PKSHO_EVIDENCE_FIXTURE_ROOT:-}" ] && [ ! -L "$PKSHO_FD_PATH" ] && [ -f "$PKSHO_FD_PATH" ]; then
-  PKSHO_FD_DEREF="$(PKSHO_norm_path "$(tr -d '[:space:]' < "$PKSHO_FD_PATH")")"
+  PKSHO_FD_STAT_PATH="$(PKSHO_norm_path "$(tr -d '[:space:]' < "$PKSHO_FD_PATH")")"
+else
+  PKSHO_FD_STAT_PATH="$PKSHO_FD_PATH"
 fi
-PKSHO_ROOT_DEREF="$(readlink -f "$PKSHO_ROOT_DB_PATH" 2>/dev/null || true)"
-PKSHO_FD_DEREF="$(PKSHO_norm_path "$PKSHO_FD_DEREF")"
-PKSHO_ROOT_DEREF="$(PKSHO_norm_path "$PKSHO_ROOT_DEREF")"
-if [ -z "$PKSHO_FD_DEREF" ] || [ -z "$PKSHO_ROOT_DEREF" ] || [ "$PKSHO_FD_DEREF" != "$PKSHO_ROOT_DEREF" ]; then
+PKSHO_FD_INODE="$(stat -L -c '%i' "$PKSHO_FD_STAT_PATH" 2>/dev/null || true)"
+PKSHO_FD_DEV="$(stat -L -c '%d' "$PKSHO_FD_STAT_PATH" 2>/dev/null || true)"
+PKSHO_SQLITE_INODE="$(stat -c '%i' "$PKSHO_ROOT_DB_PATH" 2>/dev/null || true)"
+PKSHO_SQLITE_DEV="$(stat -c '%d' "$PKSHO_ROOT_DB_PATH" 2>/dev/null || true)"
+if [ -z "$PKSHO_FD_INODE" ] || [ -z "$PKSHO_SQLITE_INODE" ]; then
   PKSHO_FAIL "Live staging SQLite inode, descriptor and namespace were not verified."
 fi
-PKSHO_SQLITE_INODE="$(stat -c '%i' "$PKSHO_ROOT_DEREF")"
-PKSHO_SQLITE_DEV="$(stat -c '%d' "$PKSHO_ROOT_DEREF")"
-PKSHO_FD_INODE="$(stat -c '%i' "$PKSHO_FD_DEREF")"
-PKSHO_FD_DEV="$(stat -c '%d' "$PKSHO_FD_DEREF")"
 if [ "$PKSHO_SQLITE_INODE" != "$PKSHO_FD_INODE" ] || [ "$PKSHO_SQLITE_DEV" != "$PKSHO_FD_DEV" ]; then
   PKSHO_FAIL "Live staging SQLite inode, descriptor and namespace were not verified."
 fi
 PKSHO_INDEP_DB=1
 
 PKSHO_NET_BAD=0
-if nsenter -t "$PKSHO_PID" -n sh -c 'ss -H -tn state established' 2>/dev/null | grep -Ev '(^127\.|^[[:space:]]*$)' | grep -q .; then
+if ! PKSHO_SS_OUT="$(nsenter -t "$PKSHO_PID" -n ss -H -tn state established 2>&1)"; then
+  PKSHO_FAIL "Could not inspect staging network sessions."
+fi
+if printf '%s' "$PKSHO_SS_OUT" | grep -Ev '(^127\.|^[[:space:]]*$)' | grep -q .; then
   PKSHO_NET_BAD=1
 fi
 
@@ -437,6 +473,46 @@ if [ -n "$PKSHO_STAGING_CRYPTO" ]; then
   esac
 fi
 
+PKSHO_PROD_PID="$(PKSHO_production_pid)"
+PKSHO_PRODUCTION_ORIGIN_VERIFIED=0
+PKSHO_INDEPENDENT_OPS=0
+if ! printf '%s' "$PKSHO_PROD_PID" | grep -Eq '^[1-9][0-9]*$'; then
+  PKSHO_FAIL "Production origin for staging isolation was not verified."
+fi
+if [ "$PKSHO_PROD_PID" = "$PKSHO_PID" ]; then
+  PKSHO_FAIL "Production origin for staging isolation was not verified."
+fi
+if [ ! -d "$(PKSHO_path "/proc/\${PKSHO_PROD_PID}")" ]; then
+  PKSHO_FAIL "Production origin for staging isolation was not verified."
+fi
+PKSHO_PRODUCTION_ORIGIN_VERIFIED=1
+
+PKSHO_TARIFF_PATH="$(PKSHO_env_get PAKSHO_TARIFF_FILE)"
+case "$PKSHO_TARIFF_PATH" in
+  /var/lib/paksho-staging/*) ;;
+  *)
+    PKSHO_FAIL "Staging effective settings are not independent from production."
+    ;;
+esac
+PKSHO_STAGING_QUOTE="$(PKSHO_env_get PAKSHO_QUOTE_SECRET)"
+PKSHO_STAGING_ADMIN="$(PKSHO_env_get PAKSHO_ADMIN_PASSWORD)"
+if [ -z "$PKSHO_STAGING_QUOTE" ] || [ -z "$PKSHO_STAGING_ADMIN" ]; then
+  PKSHO_FAIL "Staging effective settings were not verified."
+fi
+
+PKSHO_SHARED_SECRETS=0
+for PKSHO_ISOLATION_SECRET in PAKSHO_DATA_ENCRYPTION_KEY PAKSHO_QUOTE_SECRET PAKSHO_ADMIN_PASSWORD; do
+  PKSHO_STAGING_FP="$(PKSHO_secret_fingerprint "$PKSHO_ISOLATION_SECRET" "$PKSHO_PID")"
+  PKSHO_PROD_FP="$(PKSHO_secret_fingerprint "$PKSHO_ISOLATION_SECRET" "$PKSHO_PROD_PID")"
+  if [ -n "$PKSHO_STAGING_FP" ] && [ -n "$PKSHO_PROD_FP" ] && [ "$PKSHO_STAGING_FP" = "$PKSHO_PROD_FP" ]; then
+    PKSHO_SHARED_SECRETS=1
+  fi
+done
+if [ "$PKSHO_SHARED_SECRETS" -ne 0 ]; then
+  PKSHO_FAIL "Staging encryption, quote, and admin settings are not independent from production."
+fi
+PKSHO_INDEPENDENT_OPS=1
+
 PKSHO_CAPTURED_AT="$(date +%s%3N 2>/dev/null || python3 -c 'import time; print(int(time.time()*1000))')"
 PKSHO_PROOF_INPUT="\${PKSHO_CHALLENGE}:\${PKSHO_PID}:\${PKSHO_INSTANCE}:\${PKSHO_COMMIT}:\${PKSHO_MNT_NS}:\${PKSHO_SQLITE_INODE}:\${PKSHO_SQLITE_FD}:\${PKSHO_SQLITE_PATH}"
 PKSHO_CHALLENGE_PROOF="$(printf '%s' "$PKSHO_PROOF_INPUT" | sha256sum | awk '{print $1}')"
@@ -451,7 +527,7 @@ if [ "$PKSHO_REAL_KEYS" -ne 0 ]; then
   PKSHO_FAIL "Real operational keys must be absent from isolated staging."
 fi
 
-printf '{"pid":"%s","instance":"%s","commit":"%s","dirty":false,"bind":"%s","sms":"%s","capturedAt":%s,"independentDatabase":true,"productionFileAccess":false,"productionNetworkAccess":false,"realKeysPresent":false,"sqlite":{"namespace":"%s","inode":"%s","fd":"%s","path":"%s"},"evidenceChallenge":"%s","challengeProof":"%s"}' \
+printf '{"pid":"%s","instance":"%s","commit":"%s","dirty":false,"bind":"%s","sms":"%s","capturedAt":%s,"independentDatabase":true,"productionFileAccess":false,"productionNetworkAccess":false,"realKeysPresent":false,"productionOriginVerified":true,"independentOperationalSecrets":true,"sqlite":{"namespace":"%s","inode":"%s","fd":"%s","path":"%s"},"evidenceChallenge":"%s","challengeProof":"%s"}' \
   "$PKSHO_PID" "$PKSHO_INSTANCE" "$PKSHO_COMMIT" "$PKSHO_BIND" "$PKSHO_SMS" "$PKSHO_CAPTURED_AT" \
   "$PKSHO_MNT_NS" "$PKSHO_SQLITE_INODE" "$PKSHO_SQLITE_FD" "$PKSHO_SQLITE_PATH" "$PKSHO_CHALLENGE" "$PKSHO_CHALLENGE_PROOF"
 `;
@@ -487,6 +563,7 @@ export function runStagingHostEvidenceRemoteBash(challenge, options = {}) {
   if (options.fixtureRoot) {
     env.PKSHO_EVIDENCE_FIXTURE_ROOT = options.fixtureRoot;
     env.PATH = join(options.fixtureRoot, 'bin') + pathDelimiter + (env.PATH || '');
+    if (options.ssToolFails) env.PKSHO_EVIDENCE_FIXTURE_SS_FAIL = '1';
   }
   if (options.systemdUnit) env.PAKSHO_STAGING_SYSTEMD_UNIT = options.systemdUnit;
   return execute(bash, ['-s', '--', challenge], {
