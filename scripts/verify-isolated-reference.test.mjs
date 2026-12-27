@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { validateIsolatedEvidence, beginIsolatedAcceptance, finishIsolatedAcceptance,
-  validateApprovedIsolatedStaging, beginIsolatedStagingAcceptance, finishIsolatedStagingAcceptance } from './verify-isolated-reference.mjs';
+  validateApprovedIsolatedStaging, validateIsolatedStagingEvidence, beginIsolatedStagingAcceptance,
+  finishIsolatedStagingAcceptance } from './verify-isolated-reference.mjs';
 
-import { collectRuntimeBadge, inspectIsolatedListener, inspectIsolatedStagingTarget,
-  validateIsolatedStagingHostEvidence } from './isolated-live-evidence.mjs';
+import { collectRuntimeBadge, createFreshStagingHostEvidenceCollector, inspectIsolatedListener,
+  inspectIsolatedStagingTarget, validateIsolatedStagingHostEvidence } from './isolated-live-evidence.mjs';
 
 const code = 'a'.repeat(40);
 const digest = 'b'.repeat(64);
@@ -226,22 +230,46 @@ const stagingApproved = {
   kind: 'paksho-approved-isolated-staging-v1', status: 'approved', code,
   apps: { customer: stagingApp('customer'), worker: stagingApp('worker') },
   server: {
-    commit: code, bind: '127.0.0.1:4005', sms: 'fake', independentDatabase: true,
+    commit: code, bind: '127.0.0.1:4005', sms: 'fake', independentDatabase: true, mapAvailable: true,
+    fixtureSha256: digest, tariffSha256: digest, tileManifestSha256: digest, addressIndexSha256: digest,
     sqliteNamespace: 'mnt:[staging]', sqliteInode: '42', sqliteFd: '7',
     sqlitePath: '/var/lib/paksho-staging/data/paksho.sqlite',
+  },
+  screens: {
+    customerBooking: digest, customerMap: digest, workerOrder: digest, workerMap: digest,
+    workerDocuments: digest, workerBank: digest, workerActualHours: digest,
   },
 };
 const stagingHost = {
   pid: '42', instance: 'process-A', commit: code, dirty: false, bind: '127.0.0.1:4005', sms: 'fake',
+  capturedAt: 1_700_000_000_000,
   independentDatabase: true, productionFileAccess: false, productionNetworkAccess: false, realKeysPresent: false,
   sqlite: { namespace: 'mnt:[staging]', inode: '42', fd: '7', path: '/var/lib/paksho-staging/data/paksho.sqlite' },
 };
+const stagingChecks = {
+  knownOrder: true, hostHttp: true, deviceHttp: true, customerAuthenticated: true, workerAuthenticated: true,
+  customerMap: true, workerMap: true, gps: true, addressSearch: true, addressSaved: true, existingCashOrderContinued: true,
+};
+
+function stagingStagingRequest(url, opts) {
+  assert.equal(opts.redirect, 'error');
+  return new Response('{}', { status: 200, url });
+}
+
+function freshStagingHostCollector(request = stagingStagingRequest) {
+  let n = 0;
+  return async () => {
+    n++;
+    const evidence = { ...stagingHost, capturedAt: 1_700_000_000_000 + n };
+    return inspectIsolatedStagingTarget({ hostEvidence: evidence, request });
+  };
+}
 
 function stagingReceiptSession(mutate = value => value) {
   const receipts = new Map();
   return {
     verifyDevice: () => {},
-    readListener: async () => ({ pid: '42', commit: code, instance: 'process-A', sqlite: stagingHost.sqlite }),
+    collectStagingHostEvidence: freshStagingHostCollector(),
     requestReceipt: async (role, nonce) => {
       receipts.set(role, mutate([nonce, role.toUpperCase(), '42', code, stagingApi], role));
     },
@@ -251,6 +279,16 @@ function stagingReceiptSession(mutate = value => value) {
       return { ...stagingApp(role), connectionReceipt: fields && 'PAKSHO-QA-RECEIPT ' + fields.join(' ') };
     },
   };
+}
+
+function fullObservedStaging(permit, mutate = value => value) {
+  return mutate({
+    kind: 'paksho-observed-isolated-staging-v1', code, sessionId: permit.sessionId, capturedAt: permit.startedAt,
+    apps: { customer: stagingApp('customer'), worker: stagingApp('worker') },
+    server: { ...stagingApproved.server },
+    checks: { ...stagingChecks },
+    screens: { ...stagingApproved.screens },
+  });
 }
 
 test('historical isolated approval still rejects the HTTPS staging API', () => {
@@ -274,16 +312,25 @@ test('staging HTTPS approval requires current packages and the exact approved AP
 });
 
 test('fresh staging receipts agree for both roles on the approved HTTPS API', async () => {
+  const session = stagingReceiptSession();
   const permit = await beginIsolatedStagingAcceptance(stagingApproved, digest, 'serial',
-    { customer: 'c.json', worker: 'w.json' }, async () => {}, stagingHost, stagingReceiptSession());
+    { customer: 'c.json', worker: 'w.json' }, async () => {}, null, session);
   assert.equal(permit.kind, 'paksho-isolated-staging-start-v1');
-  const observedStaging = {
+  const finishSession = { ...stagingReceiptSession(), collectStagingHostEvidence: freshStagingHostCollector() };
+  await finishIsolatedStagingAcceptance(stagingApproved, digest, permit, fullObservedStaging(permit), 'serial', {},
+    async () => {}, null, finishSession);
+});
+
+test('staging finish rejects connection-only evidence without functional checks and screenshots', () => {
+  const permit = { sessionId: 'c'.repeat(64), startedAt: 1_700_000_000_000 };
+  const thin = {
     kind: 'paksho-observed-isolated-staging-v1', code, sessionId: permit.sessionId, capturedAt: permit.startedAt,
     apps: { customer: { packageId: 'com.paksho.customer', api: stagingApi }, worker: { packageId: 'com.paksho.worker', api: stagingApi } },
-    server: { commit: code, sqliteInode: '42', sqlitePath: stagingHost.sqlite.path },
+    server: { commit: code, bind: '127.0.0.1:4005', sms: 'fake', mapAvailable: true,
+      fixtureSha256: digest, tariffSha256: digest, tileManifestSha256: digest, addressIndexSha256: digest,
+      sqliteNamespace: 'mnt:[staging]', sqliteInode: '42', sqliteFd: '7', sqlitePath: stagingHost.sqlite.path },
   };
-  await finishIsolatedStagingAcceptance(stagingApproved, digest, permit, observedStaging, 'serial', {},
-    async () => {}, stagingHost, stagingReceiptSession());
+  assert.throws(() => validateIsolatedStagingEvidence(stagingApproved, thin), /Missing live staging evidence|Unverified staging screenshot/);
 });
 
 for (const [label, mutate] of [
@@ -294,31 +341,48 @@ for (const [label, mutate] of [
 ]) {
   test(label + ' blocks staging HTTPS acceptance', async () => {
     await assert.rejects(beginIsolatedStagingAcceptance(stagingApproved, digest, 'serial', {}, async () => {},
-      stagingHost, stagingReceiptSession((fields, role) => role === 'worker' ? mutate(fields) : fields)),
+      null, stagingReceiptSession((fields, role) => role === 'worker' ? mutate(fields) : fields)),
     /worker live connection receipt/);
   });
 }
 
 test('staging acceptance rejects a different session, server or independent database', async () => {
   const permit = await beginIsolatedStagingAcceptance(stagingApproved, digest, 'serial', {}, async () => {},
-    stagingHost, stagingReceiptSession());
-  const observedStaging = {
-    code, sessionId: permit.sessionId, capturedAt: permit.startedAt,
-    apps: { customer: { packageId: 'com.paksho.customer', api: stagingApi }, worker: { packageId: 'com.paksho.worker', api: stagingApi } },
-    server: { commit: code, sqliteInode: '42', sqlitePath: stagingHost.sqlite.path },
-  };
+    null, stagingReceiptSession());
+  const finishSession = { ...stagingReceiptSession(), collectStagingHostEvidence: freshStagingHostCollector() };
   await assert.rejects(finishIsolatedStagingAcceptance(stagingApproved, digest, permit,
-    { ...observedStaging, sessionId: 'f'.repeat(64) }, 'serial', {}, async () => {}, stagingHost, stagingReceiptSession()), /not bound/);
+    fullObservedStaging(permit, value => ({ ...value, sessionId: 'f'.repeat(64) })), 'serial', {}, async () => {},
+    null, finishSession), /not bound/);
   await assert.rejects(finishIsolatedStagingAcceptance(stagingApproved, digest, permit,
-    { ...observedStaging, server: { ...observedStaging.server, sqliteInode: '99' } }, 'serial', {},
-    async () => {}, stagingHost, stagingReceiptSession()), /independent database/);
-  await assert.rejects(beginIsolatedStagingAcceptance(stagingApproved, digest, 'serial', {}, async () => {},
-    stagingHost, { ...stagingReceiptSession(), readListener: async () => ({ pid: '42', commit: 'c'.repeat(40), instance: 'process-A', sqlite: stagingHost.sqlite }) }),
-  /server source mismatch/);
+    fullObservedStaging(permit, value => ({ ...value, server: { ...value.server, sqliteInode: '99' } })),
+    'serial', {}, async () => {}, null, finishSession), /Observed staging database mismatch|staging server mismatch/);
+  await assert.rejects(beginIsolatedStagingAcceptance(stagingApproved, digest, 'serial', {}, async () => {}, null, {
+    ...stagingReceiptSession(),
+    collectStagingHostEvidence: async () => ({
+      pid: '42', commit: 'c'.repeat(40), instance: 'process-A', bind: '127.0.0.1:4005', sms: 'fake',
+      capturedAt: 1_700_000_000_100, sqlite: stagingHost.sqlite,
+    }),
+  }), /server source mismatch/);
+});
+
+test('staging host evidence file must be refreshed between checkpoints', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'paksho-staging-host-'));
+  const path = join(dir, 'host-evidence.json');
+  const write = capturedAt => writeFileSync(path, JSON.stringify({ ...stagingHost, capturedAt }) + '\n');
+  write(1_700_000_000_001);
+  const collector = createFreshStagingHostEvidenceCollector(path, {
+    now: () => 1_700_000_000_050, request: stagingStagingRequest,
+  });
+  await collector();
+  await assert.rejects(collector(), /not refreshed|newer capturedAt/);
+  write(1_700_000_000_002);
+  const host = await collector();
+  assert.equal(host.pid, '42');
 });
 
 test('staging host evidence requires PID, start time, SHA, independent SQLite and no production access', () => {
   validateIsolatedStagingHostEvidence(stagingHost);
+  assert.throws(() => validateIsolatedStagingHostEvidence({ ...stagingHost, capturedAt: undefined }));
   for (const patch of [
     { pid: '0' }, { instance: '' }, { commit: 'nope' }, { dirty: true },
     { independentDatabase: false }, { productionFileAccess: true }, { productionNetworkAccess: true },
@@ -334,11 +398,19 @@ test('staging HTTPS inspector talks only to the approved target and keeps loopba
   const request = async (url, opts) => {
     requests.push(url);
     assert.equal(opts.redirect, 'error');
-    return new Response('{}', { status: 200 });
+    return new Response('{}', { status: 200, url });
   };
   const host = await inspectIsolatedStagingTarget({ request, hostEvidence: stagingHost });
   assert.equal(host.pid, '42');
   assert.deepEqual(requests, ['https://staging.pakshu.ir/api/services/enabled']);
+  await assert.rejects(inspectIsolatedStagingTarget({
+    request: async () => {
+      const response = new Response('{}', { status: 200 });
+      Object.defineProperty(response, 'url', { value: 'https://pakshu.ir/api/services/enabled' });
+      return response;
+    },
+    hostEvidence: stagingHost,
+  }), /redirected away/);
   await assert.rejects(inspectIsolatedStagingTarget({
     request: async () => new Response('{}', { status: 200 }),
     hostEvidence: { ...stagingHost, productionNetworkAccess: true },

@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -118,6 +119,9 @@ const isolatedStagingHealthUrl = isolatedStagingApi + '/services/enabled';
 
 export function validateIsolatedStagingHostEvidence(evidence) {
   if (!evidence || typeof evidence !== 'object') throw Error('Independent staging host evidence is required.');
+  if (!Number.isSafeInteger(evidence.capturedAt) || evidence.capturedAt < 1) {
+    throw Error('Staging host evidence must include a fresh capturedAt timestamp.');
+  }
   const pid = String(evidence.pid ?? '');
   if (!/^[1-9]\d*$/.test(pid)) throw Error('Staging server PID was not verified.');
   if (typeof evidence.instance !== 'string' || !evidence.instance.trim()) {
@@ -146,10 +150,23 @@ export function validateIsolatedStagingHostEvidence(evidence) {
   }
   return {
     pid, commit: evidence.commit, instance: evidence.instance, bind: evidence.bind, sms: evidence.sms,
+    capturedAt: evidence.capturedAt,
     sqlite: {
       namespace: sqlite.namespace, inode: String(sqlite.inode), fd: String(sqlite.fd), path: sqlite.path,
     },
   };
+}
+
+function assertApprovedHttpsProbe(response, requestedUrl) {
+  if (response.status < 200 || response.status >= 300) {
+    throw Error('The isolated staging HTTPS target did not return HTTP 200.');
+  }
+  if (response.redirected === true) {
+    throw Error('The isolated staging HTTPS target redirected away from the approved API.');
+  }
+  if (typeof response.url === 'string' && response.url && response.url !== requestedUrl) {
+    throw Error('The isolated staging HTTPS target redirected away from the approved API.');
+  }
 }
 
 export async function inspectIsolatedStagingTarget({ request = fetch, hostEvidence } = {}) {
@@ -158,10 +175,34 @@ export async function inspectIsolatedStagingTarget({ request = fetch, hostEviden
     redirect: 'error', signal: AbortSignal.timeout(5000),
   });
   await response.body?.cancel();
-  if (response.status !== 200) throw Error('The isolated staging HTTPS target did not return HTTP 200.');
-  if (typeof response.url === 'string' && response.url &&
-      response.url !== isolatedStagingHealthUrl && !response.url.startsWith(isolatedStagingApi + '/')) {
-    throw Error('The isolated staging HTTPS target redirected away from the approved API.');
-  }
+  assertApprovedHttpsProbe(response, isolatedStagingHealthUrl);
   return host;
+}
+
+export function createFreshStagingHostEvidenceCollector(path, { readFile = readFileSync, request = fetch,
+  onBeforeRead, maxAgeMs = 120000, now = () => Date.now() } = {}) {
+  if (typeof path !== 'string' || !path.trim()) throw Error('A staging host evidence file path is required.');
+  let lastCapturedAt = -1;
+  let previousContentHash;
+  return async function collectFreshStagingHostEvidence() {
+    if (onBeforeRead) await onBeforeRead();
+    statSync(path);
+    const bytes = readFile(path);
+    const contentHash = createHash('sha256').update(bytes).digest('hex');
+    const evidence = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
+    if (!Number.isSafeInteger(evidence.capturedAt) || evidence.capturedAt <= lastCapturedAt) {
+      throw Error('Staging host evidence must be collected again with a newer capturedAt timestamp.');
+    }
+    if (previousContentHash === contentHash) {
+      throw Error('Staging host evidence file was not refreshed before this checkpoint.');
+    }
+    const age = now() - evidence.capturedAt;
+    if (!Number.isFinite(age) || age < 0 || age >= maxAgeMs) {
+      throw Error('Staging host evidence is stale or from the future.');
+    }
+    const host = await inspectIsolatedStagingTarget({ hostEvidence: evidence, request });
+    lastCapturedAt = evidence.capturedAt;
+    previousContentHash = contentHash;
+    return host;
+  };
 }
