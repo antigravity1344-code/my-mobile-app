@@ -5,9 +5,29 @@ import os from 'node:os';
 import path from 'node:path';
 import {validateTarget,checkConfig} from './release-preflight.mjs';
 const valid={role:'customer',flavor:'customer',channel:'production',api:'https://pakshu.ir/api'};
+const isolatedBase={role:'customer',flavor:'customer',channel:'staging',api:'https://staging.pakshu.ir/api',isolatedStaging:true};
 test('approved production target',()=>assert.equal(validateTarget(valid),valid.api));
 for(const [name,patch] of Object.entries({empty:{api:''},http:{api:'http://pakshu.ir/api'},local:{api:'http://127.0.0.1:3000/api'},other:{api:'https://example.com/api'},query:{api:valid.api+'?token=secret'},wrongRole:{role:'admin'},wrongFlavor:{flavor:'worker'},missingFlavor:{flavor:undefined},wrongChannel:{channel:'preview'},stagingWithProductionApi:{channel:'staging'},diagnosticProduction:{diagnostic:true,api:'https://paksho-ci.invalid/api'}}))test(name,()=>assert.throws(()=>validateTarget({...valid,...patch})));
 test('isolated diagnostic target',()=>assert.equal(validateTarget({role:'worker',flavor:'worker',channel:'staging',api:'https://paksho-ci.invalid/api',diagnostic:true}),'https://paksho-ci.invalid/api'));
+test('approved isolated staging target customer',()=>assert.equal(validateTarget(isolatedBase),isolatedBase.api));
+test('approved isolated staging target worker',()=>assert.equal(validateTarget({...isolatedBase,role:'worker',flavor:'worker'}),isolatedBase.api));
+test('isolated staging tolerates trailing slash',()=>assert.equal(validateTarget({...isolatedBase,api:'https://staging.pakshu.ir/api/'}),isolatedBase.api));
+for(const [name,patch,message] of [
+  ['isolated with production channel',{channel:'production'},/staging channel/],
+  ['isolated with production api',{api:'https://pakshu.ir/api'},/isolated staging/],
+  ['isolated with diagnostic api',{api:'https://paksho-ci.invalid/api'},/isolated staging/],
+  ['isolated http',{api:'http://staging.pakshu.ir/api'},/HTTPS/],
+  ['isolated localhost',{api:'https://localhost/api'},/Unsafe API URL/],
+  ['isolated loopback ip',{api:'https://127.0.0.1/api'},/Unsafe API URL/],
+  ['isolated wrong host',{api:'https://evil.pakshu.ir/api'},/isolated staging/],
+  ['isolated wrong path',{api:'https://staging.pakshu.ir/v1/api'},/isolated staging/],
+  ['isolated wrong port',{api:'https://staging.pakshu.ir:8443/api'},/isolated staging/],
+  ['isolated with query',{api:'https://staging.pakshu.ir/api?x=1'},/Unsafe API URL/],
+  ['isolated with hash',{api:'https://staging.pakshu.ir/api#x'},/Unsafe API URL/],
+  ['isolated with credentials',{api:'https://user:pass@staging.pakshu.ir/api'},/Unsafe API URL/],
+  ['isolated conflicting diagnostic',{diagnostic:true},/Conflicting preflight modes/],
+  ['production url in isolated mode without flag',{...isolatedBase,isolatedStaging:false,channel:'staging',api:'https://staging.pakshu.ir/api'},/Production check requires production channel/],
+]) test(name,()=>assert.throws(()=>validateTarget({...isolatedBase,...patch}),message));
 test('repository configuration',()=>assert.equal(checkConfig(process.cwd()).worker.package,'com.paksho.worker'));
 
 // Each mutation uses a disposable copy, never the tracked project or native build files.
