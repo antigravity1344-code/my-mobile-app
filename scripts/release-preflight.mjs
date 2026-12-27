@@ -4,7 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
 export const roles = ['customer', 'worker'];
-export function validateTarget({role, flavor, channel, api, diagnostic=false}) {
+const APPROVED = {
+  production: 'https://pakshu.ir/api',
+  diagnostic: 'https://paksho-ci.invalid/api',
+  isolatedStaging: 'https://staging.pakshu.ir/api',
+};
+
+export function validateTarget({role, flavor, channel, api, diagnostic=false, isolatedStaging=false}) {
+  if (diagnostic && isolatedStaging) throw new Error('Conflicting preflight modes');
   if (!roles.includes(role)) throw new Error('Invalid app role');
   if (flavor !== role) throw new Error('App flavor must match app role');
   if (!['staging','production'].includes(channel)) throw new Error('Invalid update channel');
@@ -12,10 +19,18 @@ export function validateTarget({role, flavor, channel, api, diagnostic=false}) {
   let u;
   try { u = new URL(api); } catch { throw new Error('Invalid API URL'); }
   if (u.username || u.password || u.search || u.hash) throw new Error('Unsafe API URL');
-  const expected = diagnostic ? 'https://paksho-ci.invalid/api' : 'https://pakshu.ir/api';
+  const normalized = u.href.replace(/\/$/,'');
+  if (isolatedStaging) {
+    if (channel !== 'staging') throw new Error('Isolated staging requires staging channel');
+    if (api !== APPROVED.isolatedStaging) throw new Error('API target not approved for isolated staging');
+    if (u.protocol !== 'https:') throw new Error('Isolated staging requires HTTPS');
+    if (['localhost','127.0.0.1','::1'].includes(u.hostname)) throw new Error('Unsafe API URL');
+    return APPROVED.isolatedStaging;
+  }
+  const expected = diagnostic ? APPROVED.diagnostic : APPROVED.production;
   if (diagnostic && channel !== 'staging') throw new Error('Diagnostic channel must be staging');
   if (!diagnostic && channel !== 'production') throw new Error('Production check requires production channel');
-  if (u.href.replace(/\/$/,'') !== expected) throw new Error('API target not approved for this check');
+  if (normalized !== expected) throw new Error('API target not approved for this check');
   return expected;
 }
 export function checkConfig(root) {
@@ -85,7 +100,10 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
   try {
     const role=process.env.PAKSHO_APP_VARIANT;
     const channel=process.env.PAKSHO_UPDATE_CHANNEL;
-    validateTarget({role,flavor:process.env.EXPO_PUBLIC_APP_FLAVOR,channel,api:process.env.EXPO_PUBLIC_API_URL,diagnostic:process.argv.includes('--diagnostic')});
+    const diagnostic=process.argv.includes('--diagnostic');
+    const isolatedStaging=process.argv.includes('--isolated-staging');
+    if (diagnostic && isolatedStaging) throw new Error('Conflicting preflight modes');
+    validateTarget({role,flavor:process.env.EXPO_PUBLIC_APP_FLAVOR,channel,api:process.env.EXPO_PUBLIC_API_URL,diagnostic,isolatedStaging});
     console.log(JSON.stringify(checkConfig(process.cwd()),null,2));
   } catch(e) { console.error('Release preflight:', e.message); process.exitCode=1; }
 }
